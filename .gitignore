@@ -15,3 +15,6 @@
 /spec/fixtures/index.html
 /spec/fixtures/print.html
 /spec/fixtures/sw.js
+
+# Word files to print, written by ./word.
+/*.docx

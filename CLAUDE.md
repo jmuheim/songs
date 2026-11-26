@@ -16,7 +16,7 @@ These are not descriptions of how things happen to work — they are commitments
 - **Behaviour changes come with tests.** If you change the build pipeline, the chord regex, the multiplex logic, or anything in `style/*.js`, add or update the spec that pins that behaviour before considering the change done — and run `bundle exec rspec`. New behaviour with no covering spec is unfinished work. For the browser specs, follow the `songs-browser-specs` skill.
 - **Keep the golden fixtures in sync.** `all-songs.md`, `index.html`, `print.html` and the fixtures under `spec/fixtures/` (except `golden/`) are build outputs — they are generated, not committed (gitignored; the specs regenerate the fixture HTML themselves). The one committed reference is `spec/fixtures/golden/`: when you change the markup or the generator, regenerate it with `bundle exec rake golden:update` in the same change — the golden specs exist to catch exactly the drift you'd otherwise leave behind.
 - **One source of truth.** Don't copy logic that already lives in `lib/build_helpers.rb` (or anywhere else) into a second place. If the build and a spec both need a transformation, both call the same helper, so the spec tests what ships.
-- **Skills are living artefacts.** The skills in `.claude/skills/` (`tab-to-song`, `songs-browser-specs`, `songs-log-decision`) describe real, current behaviour of this repo. When the song format, the build, or a workflow they document changes, update the matching skill in the same change. If a task reveals a repeatable workflow the skills don't yet cover, propose one.
+- **Skills are living artefacts.** The skills in `.claude/skills/` (`tab-to-song`, `songs-browser-specs`, `songs-log-decision`, `songs-word-export`) describe real, current behaviour of this repo. When the song format, the build, or a workflow they document changes, update the matching skill in the same change. If a task reveals a repeatable workflow the skills don't yet cover, propose one.
 - **Docs track reality.** This file and `README.md` must match what the code actually does. If you change a command, a dependency, or a default, update both.
 - **Knowledge lives in the repo, not in a private store.** Record decisions, conventions, gotchas and working practices here, in [`decisions/`](decisions/), or in `README.md` — never in Claude Code's per-project memory. Repo files travel with the code, are reviewable, and are visible to everyone; a private memory is none of those. If something is worth remembering, commit it.
 - **Push `master` only when asked, and only after a green local run; then watch CI.** A push deploys, so whether a commit goes live is the user's call, separate from their OK to commit it. After a commit, say how many commits `master` is ahead of `origin/master`. `bundle exec rspec` passes before every push. The push itself starts CI, which deploys to songs.josh.ch once its own run is green (`needs: rspec`, see [Deploy](#deploy)). A red run deploys nothing, so the site stays on the last green build. Watch it with `gh run watch <id> --exit-status`, and if it goes red, fix forward on `master` straight away. `master` has no branch protection and no required checks; this discipline is the gate.
@@ -28,6 +28,7 @@ These are not descriptions of how things happen to work — they are commitments
 ./build --deploy  # HTML + deploy to songs.josh.ch
 ./build --dev     # Without the service worker (what ./dev builds)
 ./dev             # Watch, rebuild, and live-reload on every change (local only, no deploy)
+./word OUT.docx SONG...  # Songs into a Word file to print, see Word export
 ```
 
 Dependencies: Ruby 3.x, Pandoc (`brew install pandoc`), fswatch (`brew install fswatch`), browser-sync (`npm install -g browser-sync`).
@@ -310,6 +311,17 @@ The password is embedded in the generated HTML (visible in source). This is inte
 - **Specs:** `spec_helper.rb` turns it off on every page (`window.SERVICE_WORKER_OFF`, through Ferrum's `extensions`, like `CONTROLS_STAY`), since its cache would outlast an example and serve the next. `spec/browser/offline_spec.rb` turns it on. It stands for offline by stopping the file server (`FileServer.stop`), since emulating the network on the page needn't reach the worker, which fetches from a target of its own. It also lets the worker's target run: Ferrum attaches to every new target with `waitForDebuggerOnStart`, but resumes only pages and iframes, and a paused worker never settles its registration. `spec/unit/service_worker_spec.rb` covers the file list and the version.
 
 See [decisions/2026-11-12-the-song-book-opens-from-a-service-workers-cache.md](decisions/2026-11-12-the-song-book-opens-from-a-service-workers-cache.md).
+
+## Word export
+
+**`./word OUT.docx SONG...` writes songs into a Word file to print and practise from**, in the order given, a song by its file name in `content/songs/` (with or without `.md`) or a path. `lib/word_export.rb` writes the `.docx`'s XML parts itself and zips them with `zip` (`-D`: no folder entries, which Word has refused), so it needs no Word library. It reads the songs the build's way: `CHORD_REGEX` for the chords (a link or a lowercase `[x]` is none), `song_sections` for the sections, `title_and_artist` for the H1, and the pills' colours from `style/shared.css` (`chord_colours`), so the book and the printout can't disagree.
+
+- **Layout:** A4, Calibri 12pt. Each song starts on a page of its own: its title, the artist below it in grey, a rule, then each section's heading and its lines. Every line of a stanza is kept with the next (`keepNext`), so a stanza never splits across two pages, and a long song runs on to the next page instead of shrinking. Page numbers in the footer. Proofing is off (Mundart).
+- **Chords** stay inline, as in the book, bold on their pill's colour, a no-break space either side. Each letter has a character style of its own („Akkord A" … „Akkord G", and „Akkord Sonstige" for any other letter), so a colour changed in Word changes every chord of that letter.
+- **Left out:** `## Infos über das Lied` and `## Spielhinweise`, as in `print.html`.
+- **Formatting:** `_italic_`, `**bold**` and `~~strikethrough~~` (they may span lines), a link shows its text, `'` and `...` become `’` and `…` as Pandoc makes them.
+
+`.docx` files in the repo root are gitignored. `spec/unit/word_export_spec.rb` covers it; the `songs-word-export` skill is the workflow from a list of song names to the file. See [decisions/2026-11-26-the-word-export-writes-the-docx-itself.md](decisions/2026-11-26-the-word-export-writes-the-docx-itself.md).
 
 ## Legacy songs
 

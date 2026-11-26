@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+
+# Writes songs into a Word file to print and practise from, in the order given:
+#   ./word "Lieder zum Üben.docx" lueget_vo_baerg_und_tal stets_in_truure
+# A song is its file name in content/songs/ (with or without .md), or a path.
+
+require_relative 'lib/word_export'
+
+Encoding.default_external = Encoding::UTF_8
+
+out, *songs = ARGV
+unless out&.end_with?('.docx') && songs.any?
+  abort 'Usage: ./word OUTPUT.docx SONG...  (a song by its file name in content/songs/, or a path)'
+end
+
+files = songs.map do |song|
+  File.file?(song) ? song : File.join(__dir__, 'content', 'songs', "#{song.delete_suffix('.md')}.md")
+end
+missing = songs.zip(files).reject { |_, file| File.file?(file) }.map(&:first)
+abort "No such song in content/songs/: #{missing.join(', ')}" if missing.any?
+
+WordExport.write!(out, files)
+puts "📄 #{out} (#{files.size} #{files.size == 1 ? 'Lied' : 'Lieder'})"

@@ -184,8 +184,8 @@ module BuildHelpers
   def split_song_artist(html)
     doc = Nokogiri::HTML(html)
     doc.css('section.level1 > h1').each do |h1|
-      title, sep, artist = h1.text.rpartition(' - ')
-      next if sep.empty?
+      title, artist = title_and_artist(h1.text)
+      next unless artist
 
       h1.content = title
       p = Nokogiri::XML::Node.new('p', doc)
@@ -194,6 +194,14 @@ module BuildHelpers
       h1.add_next_sibling(p)
     end
     doc.to_html
+  end
+
+  # A song's H1 is "Title - Artist", or just "Title" when there is nobody to
+  # credit (see song file format in CLAUDE.md). Returns [title, artist], the
+  # artist nil for a bare title.
+  def title_and_artist(h1)
+    title, sep, artist = h1.rpartition(' - ')
+    sep.empty? ? [h1, nil] : [title, artist]
   end
 
   # Carries the per-song tags (parsed from each ABOUT_HEADING section with song_tags,
