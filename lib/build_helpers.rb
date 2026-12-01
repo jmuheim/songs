@@ -511,9 +511,10 @@ module BuildHelpers
   # room agrees on, and the same button stands in the table of contents and
   # on the song's title slide (inject_song_wishes). The count is for the eye;
   # the hidden label is what a screen reader hears, kept current by wishes.js.
-  # Only a session has a room to count: outside one the buttons are hidden
-  # (shared.css), so the markup is always there. See
-  # decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md.
+  # Outside a session, wishes.js makes it a ⭐, the song's place on the
+  # device's own playlist. See
+  # decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md
+  # and decisions/2026-12-01-every-device-has-a-playlist-of-its-own.md.
   WISH_LABEL = 'Lied wünschen'
 
   def wish_button(doc, song:)

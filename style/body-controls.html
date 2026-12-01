@@ -782,6 +782,7 @@
     </fieldset>
     <div class="settings-footer">
       <label class="settings-checkbox"><input type="checkbox" id="show-chords-checkbox"> Akkorde anzeigen</label>
+      <button type="button" id="open-playlist" aria-haspopup="dialog">Playlist</button>
       <button type="button" id="open-background" aria-haspopup="dialog">Hintergrund</button>
       <button id="settings-close">Schliessen</button>
     </div>
@@ -867,7 +868,7 @@
     <div class="modal-buttons modal-buttons-stacked">
       <button id="live-toggle" aria-haspopup="dialog" aria-pressed="false" aria-describedby="live-toggle-hint" hidden><span aria-hidden="true">🚀</span> <span id="live-toggle-label">Live-Scrollen starten</span></button>
       <p id="live-toggle-hint" hidden>Live-Scrollen lässt sich nur auf einem Lied starten.</p>
-      <button id="playlist-open" aria-haspopup="dialog" hidden><span aria-hidden="true">⭐</span> Playlist</button>
+      <label class="settings-checkbox" id="wish-mode-label" hidden><input type="checkbox" id="wish-mode"> Gäste dürfen Lieder wünschen</label>
       <button id="show-qr" aria-haspopup="dialog" hidden><span aria-hidden="true">🔗</span> QR-Code zeigen</button>
       <button id="session-join" aria-haspopup="dialog"><span aria-hidden="true">🎟️</span> Mit Code beitreten</button>
       <button id="host-login" aria-haspopup="dialog"><span aria-hidden="true">🔑</span> <span id="host-login-label">Als Gastgeber anmelden</span></button>
@@ -878,15 +879,13 @@
   </div>
 </dialog>
 
-<!-- A host's hearts are its playlist (kept on its device); whether the guests'
-     count too is its to say, for the session it hosts and the next one this
-     device opens -->
+<!-- Every device's stars are its playlist, kept on it (⚙️ › „Playlist"). In
+     a session the host's counts, and the guests' waits for afterwards. -->
 <dialog id="playlist-modal" class="overlay-modal" aria-labelledby="playlist-title">
   <div class="modal-box">
     <h2 id="playlist-title" tabindex="-1" autofocus>Playlist</h2>
     <p id="playlist-info">Deine Sterne sind deine Playlist, der Reihe nach, wie du sie setzt. Am Ende eines Lieds geht es mit „Nächstes Lied" weiter.</p>
-    <label class="settings-checkbox"><input type="checkbox" id="wish-mode"> Gäste dürfen Lieder wünschen</label>
-    <p id="wish-mode-info">Dann werden die Sterne zu Herzen: deines zählt wie jedes andere, und als Nächstes kommt das Lied mit den meisten.</p>
+    <p id="playlist-session-info">In einer Runde gilt die Playlist des Gastgebers, deine bleibt dir für danach. Dürfen die Gäste wünschen, werden die Sterne zu Herzen, und als Nächstes kommt das Lied mit den meisten.</p>
     <div class="modal-buttons">
       <button type="button" id="playlist-clear">Playlist leeren</button>
       <button type="button" id="playlist-close">OK</button>
@@ -1035,8 +1034,8 @@ window.addEventListener('load', function() {
   var joinModal   = document.getElementById('join-modal');
   var joinCode    = document.getElementById('join-code');
   var joinInfo    = document.getElementById('join-info');
-  var playlistOpenBtn  = document.getElementById('playlist-open');
   var playlistModal    = document.getElementById('playlist-modal');
+  var wishModeLabel    = document.getElementById('wish-mode-label');
   var wishModeBox      = document.getElementById('wish-mode');
   var playlistClearBtn = document.getElementById('playlist-clear');
 
@@ -1092,12 +1091,14 @@ window.addEventListener('load', function() {
   var WISH_SYNC_MS = 8000;
   var myWishes = [];
   var wishSets = {};
-  // A host's hearts are its playlist instead, in the order they were set,
-  // and kept on the device rather than with the session (localStorage
-  // 'playlist'): made days ahead, it is there for the evening, and the next.
-  // The host says whether the guests' hearts count too (wishMode 'all': the
-  // most wished comes next) or the playlist alone ('host'), and keeps which
-  // songs were played: those whose last slide the live scroll reached.
+  // Every device's stars are its playlist, in the order they were set, and
+  // kept on the device rather than with a session (localStorage 'playlist'):
+  // made at home, to play through alone or days ahead of an evening. In a
+  // session the host's is the room's, and a guest's waits for afterwards, its
+  // hearts this evening's wishes instead. The host says whether the guests'
+  // hearts count too (wishMode 'all': the most wished comes next) or the
+  // playlist alone ('host'), and keeps which songs were played: those whose
+  // last slide the live scroll reached.
   var playlist = [];
   try { playlist = JSON.parse(localStorage.getItem('playlist')) || []; } catch (e) {}
   if (!Array.isArray(playlist)) playlist = [];
@@ -1688,17 +1689,16 @@ window.addEventListener('load', function() {
   // (leaveSession) — the next evening starts from none. See
   // decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md.
   //
-  // The host's hearts are its playlist (above), sent and counted like any
-  // device's wishes. Outside a session they show only where the password
-  // was entered, for the playlist to be made ahead, as ⭐ with each song's
-  // place on it rather than a count; so do everyone's while the host alone
-  // makes it (wishMode 'host'), the guests' then only to read. See
-  // decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md.
+  // The host's playlist (above) is sent and counted like any device's
+  // wishes. Outside a session every device's stars are its own playlist, ⭐
+  // with each song's place on it rather than a count; so are everyone's
+  // while the host alone makes it (wishMode 'host'), the guests' then only
+  // to read. See decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md
+  // and decisions/2026-12-01-every-device-has-a-playlist-of-its-own.md.
   function wishSyncMs() { return cfg.wishSync || WISH_SYNC_MS; }
 
-  function ownsPlaylist() { return isHost || (!secret && authed); }
+  function ownsPlaylist() { return isHost || !secret; }
   function ownSet() { return ownsPlaylist() ? playlist : myWishes; }
-  function heartsShown() { return !!secret || authed; }
   function byPlaylist() { return !secret || wishMode === 'host'; }
   // The host's playlist, as this device knows it: its own, or as last heard
   function hostsPlaylist() {
@@ -1745,13 +1745,12 @@ window.addEventListener('load', function() {
       mine: byPlaylist() ? list : ownSet(), counts: counts, ranks: ranks, played: played,
       enabled: !secret || wishMode === 'all' || isHost
     });
-    songWishes.setActive(heartsShown());
     updateNextButtons();
   }
 
   if (window.songWishes) {
     songWishes.onToggle(function(slug) {
-      if (!heartsShown() || (secret && wishMode === 'host' && !isHost)) return;
+      if (secret && wishMode === 'host' && !isHost) return;
       var set = ownSet(), i = set.indexOf(slug);
       if (i === -1) set.push(slug); else set.splice(i, 1);
       if (ownsPlaylist()) savePlaylist(); else persistSession();
@@ -1807,7 +1806,7 @@ window.addEventListener('load', function() {
   }
 
   function updateNextButtons() {
-    var order = heartsShown() && navMode !== 'follower' ? ranking() : [];
+    var order = navMode !== 'follower' ? ranking() : [];
     Array.prototype.forEach.call(nextButtons, function(button) {
       var from = songOf(button.closest('.slides > section'));
       var next = order.filter(function(slug) {
@@ -1894,7 +1893,7 @@ window.addEventListener('load', function() {
     broadcastHost();
     broadcastWishes(); // its hearts are its playlist now, not its wishes as a guest
     applyTocFilter(); // who is present, Sprache and Genre: the host's to set now (taken over: as they were)
-    renderWishes(); // a new session: the hearts show from now on
+    renderWishes(); // its stars are hearts now, while the guests may wish
     updateControls();
     updateStatus();
     restartHeartbeat();
@@ -2008,11 +2007,10 @@ window.addEventListener('load', function() {
     leaveSession(['Die Runde ist beendet'], true);
   }
 
-  // What the 🔥 dialog offers depends on the role: 🚀 and „Runde beenden"
-  // to the host, 🔗 to anyone in a session, „Runde verlassen" to anyone in
-  // it but the host, the login to anyone but the host, ⭐ „Playlist" to
-  // whoever has one: the host, or outside a session a device the password
-  // was entered on.
+  // What the 🔥 dialog offers depends on the role: 🚀, „Gäste dürfen Lieder
+  // wünschen" and „Runde beenden" to the host, 🔗 to anyone in a session,
+  // „Runde verlassen" to anyone in it but the host, the login to anyone but
+  // the host.
   function updateControls() {
     var inSession = !!secret;
     var active = isHost && !!live;
@@ -2032,8 +2030,8 @@ window.addEventListener('load', function() {
     sessionEndBtn.hidden = !isHost;
     multiplexInfoJoin.hidden = inSession;
     sessionJoinBtn.hidden = inSession;
-    playlistOpenBtn.hidden = !ownsPlaylist();
-    wishModeBox.checked = (isHost ? wishMode : storedWishMode()) === 'all';
+    wishModeLabel.hidden = !isHost;
+    wishModeBox.checked = wishMode === 'all';
     playlistClearBtn.disabled = !playlist.length;
   }
 
@@ -2153,8 +2151,10 @@ window.addEventListener('load', function() {
     endSession();
   });
 
-  playlistOpenBtn.addEventListener('click', function() {
-    multiplexModal.close();
+  // ⚙️ › „Playlist": the settings close first, so the focus returns to ⚙️
+  // afterwards, as from „Hintergrund"
+  document.getElementById('open-playlist').addEventListener('click', function() {
+    document.getElementById('settings-modal').close();
     updateControls();
     playlistModal.showModal();
   });
@@ -2266,7 +2266,7 @@ window.addEventListener('load', function() {
   restartHeartbeat();
   updateControls();
   updateStatus();
-  renderWishes(); // the hearts, if this device is back in a session
+  renderWishes(); // this device's playlist, or its session's hearts
 
   // 🚀 is only live on a song: re-check whenever the slide moves.
   Reveal.on('slidechanged', updateControls);

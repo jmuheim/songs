@@ -463,15 +463,21 @@ RSpec.describe 'index.html', :js, type: :feature do
     # screen edge, less the content's own padding at the scale it is shown at:
     # [0, 0] for a title that fills the width. Measured on the text's own line
     # boxes (a Range): a wrapped title's box spans the full width either way.
+    # Not the ⭐'s label, for a screen reader alone, which runs on far past its
+    # 1px box.
     TITLE_FILL = <<~JS.freeze
       (function () {
         var content = Reveal.getCurrentSlide().querySelector('.slide-content');
         var range = document.createRange(), left = Infinity, right = -Infinity, lines = 0;
         Array.prototype.forEach.call(content.children, function (child) {
-          range.selectNodeContents(child);
-          Array.prototype.forEach.call(range.getClientRects(), function (r) {
-            lines++; left = Math.min(left, r.left); right = Math.max(right, r.right);
-          });
+          var texts = document.createTreeWalker(child, NodeFilter.SHOW_TEXT), text;
+          while ((text = texts.nextNode())) {
+            if (text.parentElement.closest('.visually-hidden')) continue;
+            range.selectNodeContents(text);
+            Array.prototype.forEach.call(range.getClientRects(), function (r) {
+              lines++; left = Math.min(left, r.left); right = Math.max(right, r.right);
+            });
+          }
         });
         var padding = parseFloat(getComputedStyle(content).paddingLeft) *
                       content.getBoundingClientRect().width / content.offsetWidth;
@@ -554,11 +560,12 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(widest).to be true
 
       # A song's title takes as many lines as make it largest. Here, that's
-      # three: on one line, it filled the width at scale(1.26673) and left most
-      # of the height empty.
+      # two: on one line, it filled the width and left most of the height
+      # empty, and a third line, under it the ⭐, would cost more height than
+      # it saves width.
       page.evaluate_script("Reveal.slide(6, 0)") # Imagine (John Lennon)
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(2.29221);"]', visible: :all)
-      expect(page.evaluate_script(HEADING_LINES)).to eq(3)
+      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(2.01378);"]', visible: :all)
+      expect(page.evaluate_script(HEADING_LINES)).to eq(2)
 
       page.evaluate_script("Reveal.slide(0, 0)")
       page.driver.browser.resize(width: 480, height: 600)
@@ -575,12 +582,17 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.evaluate_script("Reveal.slide(3, 0)") # 74-75 (The Connells)
       expect_wrapped_title_to_fill_the_width
 
-      # On a screen as wide and short as a phone held sideways, the same title
-      # takes two: a third line would cost more height than it saves width
+      # On a screen as narrow as a phone held upright, the same title as on
+      # the desktop takes three lines: there the width is short, not the height
       page.evaluate_script("Reveal.slide(6, 0)") # Imagine (John Lennon)
+      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.37456);"]', visible: :all)
+      expect(page.evaluate_script(HEADING_LINES)).to eq(3)
+
+      # On a screen as wide and short as a phone held sideways, two: a third
+      # line would cost more height than it saves width
       page.driver.browser.resize(width: 844, height: 390)
       page.evaluate_script("window.dispatchEvent(new Event('resize'))")
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.2772);"]', visible: :all)
+      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.0963);"]', visible: :all)
       expect(page.evaluate_script(HEADING_LINES)).to eq(2)
 
       expect(page.evaluate_script('window._errors')).to eq([])
@@ -1282,14 +1294,13 @@ RSpec.describe 'index.html', :js, type: :feature do
       pick_scheme('Dunkel')
 
       # The table of contents' own background would show over the picture as
-      # a band and a column: the filter bar wears the veil, the rows' fading
-      # overlay is off, and a long title fades out by its own letters
+      # a band and a column: the filter bar wears the veil, the stars wear no
+      # fade, and a long title fades out by its own letters
       load_presentation
       expect(page).to have_css('body.custom-background')
       page.evaluate_script('Reveal.slide(1)')
       expect_colour(rgba("getComputedStyle(document.getElementById('toc-filter')).backgroundColor"), [17, 17, 17, 0.7])
       expect(style_of('#toc-filter', 'backdropFilter')).to start_with('blur(')
-      expect(style_of('#TOC ol li', 'display', '::after')).to eq('none')
       expect(style_of('#TOC ol li a', 'backgroundClip')).to eq('text')
       expect(style_of('#TOC ol li a', 'webkitTextFillColor')).to eq('rgba(0, 0, 0, 0)')
       expect(style_of('#TOC ol li a', 'backgroundImage')).to start_with('linear-gradient(to right, ')
@@ -1304,7 +1315,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(active_element_id).to eq('background-choose') # not lost with the button pressed
       click_button('OK')
       # The table of contents as it was
-      expect(style_of('#TOC ol li', 'display', '::after')).to eq('block')
+      expect(style_of('#TOC ol li button.song-wish', 'backgroundImage')).to start_with('linear-gradient(')
       expect(style_of('#TOC ol li a', 'backgroundClip')).to eq('border-box')
 
       load_presentation

@@ -53,16 +53,22 @@
 
   // The widest line of text among a content's children (but `except`), in
   // layout pixels, or 0 for none: from a Range's rects, the lines themselves,
-  // not their boxes.
+  // not their boxes. Text for a screen reader alone (.visually-hidden, the
+  // ⭐'s label) sits in a 1px box but runs on far past it: left out, or a
+  // song's title was fitted off centre, past the screen's right edge.
   function widestLine(content, except) {
     var range = document.createRange(), left = Infinity, right = -Infinity;
     Array.prototype.forEach.call(content.children, function (child) {
       if (child === except) return;
-      range.selectNodeContents(child);
-      Array.prototype.forEach.call(range.getClientRects(), function (r) {
-        left = Math.min(left, r.left);
-        right = Math.max(right, r.right);
-      });
+      var texts = document.createTreeWalker(child, NodeFilter.SHOW_TEXT), text;
+      while ((text = texts.nextNode())) {
+        if (text.parentElement.closest('.visually-hidden')) continue;
+        range.selectNodeContents(text);
+        Array.prototype.forEach.call(range.getClientRects(), function (r) {
+          left = Math.min(left, r.left);
+          right = Math.max(right, r.right);
+        });
+      }
     });
     return right > left ? (right - left) / ratio(content) : 0;
   }

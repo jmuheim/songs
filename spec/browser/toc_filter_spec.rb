@@ -229,21 +229,21 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     expect(marker).to eq('none')
     expect(left_gap).to be_within(1).of(right_gap)
 
-    # A title wider than its row is cut, not wrapped, and fades out under an
-    # overlay at the row's end in the list's own background instead of ending
+    # A title wider than its row is cut, not wrapped, and fades out at the
+    # row's end, under its ⭐, in the list's own background instead of ending
     # in "…"
     link_style, fade, list_background = page.evaluate_script(<<~JS)
       (function() {
         var li = document.querySelector('#TOC nav ol li');
         var cs = getComputedStyle(li.querySelector('a'));
-        var after = getComputedStyle(li, '::after');
+        var star = getComputedStyle(li.querySelector('button.song-wish'));
         return [[cs.whiteSpace, cs.overflow, cs.textOverflow],
-                [after.display, after.position, after.right, after.backgroundImage],
+                [star.display, star.position, star.right, star.backgroundImage],
                 getComputedStyle(document.body).backgroundColor];
       })()
     JS
     expect(link_style).to eq(%w[nowrap hidden clip])
-    expect(fade[0..2]).to eq(%w[block absolute 0px])
+    expect(fade[0..2]).to eq(%w[flex absolute 0px])
     expect(fade[3]).to start_with('linear-gradient').and include(list_background)
   end
 end

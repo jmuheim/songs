@@ -15,7 +15,7 @@ A live version is at [songs.josh.ch](https://songs.josh.ch).
 - Tag songs (language, genre, …) and filter the table of contents by tag
 - A song's YouTube video plays right in the song book, in a dialog of its own; its other links (tab sources, …) open in a new tab, so the song book stays open and never has to load again
 - **Live sync** — open the song book on your phone and follow along as the host, or a volunteer, scrolls through the evening's songs (see below)
-- **Song wishes and the playlist** — in a session, tap the ❤️ on a song (in the table of contents or on its title slide) to wish for it; everyone sees how many want each song, and the wishes are gone with the evening. The host's hearts are its playlist, made ahead and kept on its device; „Nächstes Lied" on a song's last slide goes on to the next one
+- **A playlist, and song wishes** — tap the ⭐ on a song (in the table of contents or on its title slide) to put it on your playlist, kept on your device; „Nächstes Lied" on a song's last slide goes on to the next one, to play the book through alone or for an evening. In a session the host's playlist is everyone's, and the stars become ❤️: tap one to wish for the song, everyone sees how many want each song, and the wishes are gone with the evening
 - **Offline** — once a device has opened the song book, it opens again without the network, and at once on a slow one: a service worker keeps it. A new version shows from the second visit after it went live, or at once: as soon as the device has fetched it, a dialog offers „Neu laden"
 - Print-friendly version: open `print.html?print-pdf` in Chrome and print
 
@@ -96,7 +96,7 @@ Each evening is a **session** („Runde" on screen) of its own. Whoever leads it
 | 📖 | Top left | Jump to the table of contents (hidden while you follow someone else's live scrolling) |
 | ↕️ | Top right | Full screen, and back |
 | 🔥 | Bottom left | Live scrolling: a badge shows your connection/role at a glance; tap for the details, the login, 🚀 and 🔗 |
-| ⚙️ | Bottom right | Settings („Einstellungen") — colours, background picture, fonts, chord visibility |
+| ⚙️ | Bottom right | Settings („Einstellungen") — colours, fonts, chord visibility, your playlist, background picture |
 
 They fade out while they aren't needed: tap anywhere to bring them back.
 
@@ -107,7 +107,7 @@ In the 🔥 dialog:
 | 🎟️ | Outside a session: „Mit Code beitreten" — type the code shown under the session's QR code (case and dashes don't matter) |
 | 🔑 | „Als Gastgeber anmelden" (asks for the password once per device), or, in a session, „Gastgeber übernehmen" |
 | 🚀 | Host only: start live scrolling on the current song (songs only), or end it, wherever the room is |
-| ⭐ | Host only (and, outside a session, a device the password was entered on): „Playlist" — whether the guests may wish too, and „Playlist leeren" |
+| ☑️ | Host only: „Gäste dürfen Lieder wünschen" — whether the guests' hearts count, or the host's playlist alone |
 | 🔗 | In a session: show its QR code — scan to join — and below it the session's code, to type in instead |
 | 🚪 | Guests: „Runde verlassen" — this device leaves the session |
 | 🏁 | Host only: „Runde beenden" — everyone leaves the session |
@@ -118,9 +118,9 @@ While live scrolling, followers are held on the scroller's slide — their own n
 
 As soon as you are logged in as host, a „Lieder von" dialog asks whose songs the evening has: every Gastgeber is ticked at first; untick whoever is not here tonight and confirm with „OK", and the QR code follows. Every list in the session then shows only the songs that can be played. Guests find the choice behind the „Lieder von" button in the table of contents (and can read it, not change it). Sprache and Genre are the host's too: a language or genre the host picks, every list in the session shows, and that dropdown is greyed out for the guests — so a host who filters just to look something up changes everyone's list. Where the host leaves „Alle", each guest filters on their own. Outside a session, all of it is a plain filter of one's own.
 
-In a session, every song carries a ❤️ — at the right end of its row in the table of contents and under its title on the song's own slide. Tap it to wish for the song, tap again to take the wish back; the number beside it is how many devices in the session wish for it right now, so the host can see what the room is in the mood for. Each device keeps its own wishes across a reload; they are counted only within this session and forgotten when it ends or you leave it — next evening starts from none. Outside a session the hearts are not shown: there is nobody to count.
+Every song carries a ⭐ — at the right end of its row in the table of contents and under its title on the song's own slide. On any device, no password needed, it puts the song on that device's **playlist**, in the order the stars were set, numbered „1.", „2.", …; it stays on the device until emptied (⚙️ › „Playlist" › „Playlist leeren"). So a playlist can be played through alone, or made days ahead of an evening.
 
-The host's hearts are different: they are its **playlist**, in the order they were set, and stay on the host's device until it empties them (🔥 › ⭐ „Playlist" › „Playlist leeren"). So the playlist can be made days ahead: on a device where the password was entered once, they show outside a session too, as ⭐ numbered „1.", „2.", … In 🔥 › ⭐ „Playlist" the host chooses whether **„Gäste dürfen Lieder wünschen"**: if so, everyone's hearts count, the host's among them; if not, every device shows the host's playlist as stars with their numbers, and the guests' are only to read. A song is played once the live scroll has stayed on its last slide for five seconds, or moved on from there to another song: it keeps its mark, gets a ✓, and is not proposed again. On every song's last slide, below „Ende des Lieds", **„Nächstes Lied: «…»"** takes whoever may navigate (not a follower) to the next song: the next on the playlist, or, while the guests wish, the one wished most.
+In a session, the host's playlist is the room's, and on every other device the stars become ❤️. Tap one to wish for the song, tap again to take the wish back; the number beside it is how many devices in the session wish for it right now, so the host can see what the room is in the mood for. Each device keeps its own wishes across a reload; they are counted only within this session and forgotten when it ends or you leave it — next evening starts from none. A guest's own playlist is set aside meanwhile, and is back once the session is over. In 🔥 the host chooses whether **„Gäste dürfen Lieder wünschen"**: if so, everyone's hearts count, the host's playlist among them, one heart each; if not, every device shows the host's playlist as stars with their numbers, and the guests' are only to read. A song is played once the live scroll has stayed on its last slide for five seconds, or moved on from there to another song: it keeps its mark, gets a ✓, and is not proposed again. On every song's last slide, below „Ende des Lieds", **„Nächstes Lied: «…»"** takes whoever may navigate (not a follower) to the next song: the next on the playlist (your own outside a session, the host's in one), or, while the guests wish, the one wished most.
 
 There is one host at a time. Another device in the session can take the role over with 🔥 › 🔑 „Gastgeber übernehmen" (and the password) — no need for the old host to hand anything on, which a phone with a flat battery couldn't. The old host stays in the session as a participant, and live scrolling carries on, its scroller included.
 

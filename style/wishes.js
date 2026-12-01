@@ -1,21 +1,20 @@
-// The ❤️ on each song: a guest's wish to sing it, in a session. The build
-// (wish_button in lib/build_helpers.rb) puts one button.song-wish in the
-// song's row of the table of contents and one on its title slide, both with
-// the song's slug as data-song; this wires them. It owns what shows — the
-// heart's fill (aria-pressed: this device wishes the song), the count of
-// devices in the session that wish it, and whether the hearts show at all —
-// and nothing of the room: body-controls.html keeps this device's wishes,
-// carries them over multiplex and tallies everyone's, and drives this through
-// window.songWishes. Outside a session there is no room to count, so the
-// hearts stay hidden (body.wishes-active, shared.css) — and they stay hidden
-// too should the multiplex script never run — but on a host's device, where
-// they are its playlist. A playlist shows a ⭐ instead of the ❤️, and each
-// song's place on it (ranks) rather than a count: another shape, not just
-// another colour, which not everyone tells apart. The songs played this
-// evening wear a ✓, and a
+// The ⭐ on each song, a device's playlist, and in a session the ❤️, a
+// guest's wish to sing it. The build (wish_button in lib/build_helpers.rb)
+// puts one button.song-wish in the song's row of the table of contents and
+// one on its title slide, both with the song's slug as data-song; this wires
+// them. It owns what shows — the mark's fill (aria-pressed: this device
+// wishes the song, or has it on its playlist), the count of devices in the
+// session that wish it — and nothing of the room: body-controls.html keeps
+// this device's playlist and wishes, carries them over multiplex and tallies
+// everyone's, and drives this through window.songWishes. A playlist shows a
+// ⭐ instead of the ❤️, and each song's place on it (ranks) rather than a
+// count: another shape, not just another colour, which not everyone tells
+// apart. Outside a session there is no room to count, and every device's
+// marks are its own playlist. The songs played this evening wear a ✓, and a
 // guest's hearts are only to read while the host alone makes the playlist.
-// See decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md
-// and decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md.
+// See decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md,
+// decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md and
+// decisions/2026-12-01-every-device-has-a-playlist-of-its-own.md.
 (function () {
   function init() {
     var buttons = Array.prototype.slice.call(document.querySelectorAll('button.song-wish'));
@@ -85,11 +84,6 @@
         (state.played || []).forEach(function (slug) { played[slug] = true; });
         enabled = state.enabled !== false;
         render();
-      },
-      // In a session the hearts show, and on a host's device; elsewhere they
-      // are hidden
-      setActive: function (active) {
-        document.body.classList.toggle('wishes-active', !!active);
       }
     };
 

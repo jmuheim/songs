@@ -1,15 +1,16 @@
 require 'capybara/rspec'
 
-# The ❤️ on each song (wish_button in lib/build_helpers.rb, wired by
-# style/wishes.js, carried over multiplex by style/body-controls.html): in a
-# session, a device's wish to sing the song, counted across the room. One
-# button in the song's TOC row and one on its title slide, under the same slug.
-# Outside a session there is no room to count, so the hearts are hidden, but
-# on a host's device: there they are its playlist, kept on the device, made
-# ahead and numbered. „Nächstes Lied" on a song's last slide goes on by it, or
-# by the most wishes. See
-# decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md
-# and decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md.
+# The ⭐ and ❤️ on each song (wish_button in lib/build_helpers.rb, wired by
+# style/wishes.js, carried over multiplex by style/body-controls.html). One
+# button in the song's TOC row and one on its title slide, under the same
+# slug. Outside a session, every device's stars are its playlist, kept on it
+# and numbered. In a session the host's playlist is the room's, and the
+# guests' hearts are wishes, counted across the room; a guest's own playlist
+# waits for afterwards. „Nächstes Lied" on a song's last slide goes on by the
+# playlist, or by the most wishes. See
+# decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md,
+# decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md and
+# decisions/2026-12-01-every-device-has-a-playlist-of-its-own.md.
 RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
   before(:all) do
     FixtureBuilder.build!
@@ -51,29 +52,24 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
   end
 
-  # 🔥 › ⭐ „Playlist", the host's (and, outside a session, a past host's)
+  # ⚙️ › „Playlist", every device's
   def open_playlist_dialog
-    open_live_scroll_dialog
-    within('#multiplex-info-modal') { click_button('⭐ Playlist') }
+    click_button('⚙️ Einstellungen')
+    within('#settings-modal') { click_button('Playlist') }
     expect(page).to have_visible('#playlist-modal')
   end
 
-  # Its „Gäste dürfen Lieder wünschen"
+  # 🔥 › „Gäste dürfen Lieder wünschen", the host's
   def let_guests_wish(on)
-    open_playlist_dialog
-    within('#playlist-modal') do
+    open_live_scroll_dialog
+    within('#multiplex-info-modal') do
       on ? check('Gäste dürfen Lieder wünschen') : uncheck('Gäste dürfen Lieder wünschen')
-      click_button('OK')
+      click_button('Schliessen')
     end
   end
 
-  # A device the password was entered on before, but in no session
-  def visit_as_past_host
-    visit FixtureBuilder::URL_PATH
-    wait_for_reveal
-    page.execute_script("localStorage.setItem('multiplex-authed', 'yes')")
-    page.refresh
-    wait_for_reveal
+  def expect_symbol(selector, symbol)
+    expect(page).to have_css("#{selector} .song-wish-heart", text: symbol, exact_text: true, visible: :all)
   end
 
   def slide_indices
@@ -87,17 +83,19 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
   NEXT_BUTTON = 'section.present .playlist-next'.freeze
 
-  it 'shows the hearts in a session only; a wish is made from the TOC row or the title slide alike, outlasts a reload, and goes with the session' do
+  it 'stars a song on any device outside a session, and in one wishes for it as a heart: from the TOC row or the title slide alike, outlasting a reload, gone with the session' do
     visit FixtureBuilder::URL_PATH
     wait_for_reveal
     go_to_toc
-    # Outside a session: in the markup, but with no room to count, hidden
-    expect(page).to have_css(toc_heart(IMAGINE), visible: :hidden)
-    expect(page).to have_no_css('body.wishes-active')
+    # Outside a session, password or none: a ⭐, for this device's playlist,
+    # with nothing on it yet
+    expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
+    expect_symbol(toc_heart(IMAGINE), '⭐')
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist', exact_text: true, visible: :all)
 
     log_in_as_host
-    expect(page).to have_css('body.wishes-active')
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
+    expect_symbol(toc_heart(IMAGINE), '❤️')
     expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen, 0 Wünsche', visible: :all)
 
     find(toc_heart(IMAGINE)).click
@@ -109,9 +107,8 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     # In the TOC the hearts stand in one column at the row's right edge, with
     # a count beside them (Imagine) or without, and the title runs on under
     # the heart, fading out into the list's own background instead of ending
-    # in "…". Outside a session the row's own overlay fades it
-    # (toc_filter_spec.rb); here it is off, or it would cover the heart.
-    heart_rights, list_right, overflow, fade, fade_origin, list_background, row_overlay = page.evaluate_script(<<~JS)
+    # in "…" (as under the stars outside a session, toc_filter_spec.rb).
+    heart_rights, list_right, overflow, fade, fade_origin, list_background = page.evaluate_script(<<~JS)
       [Array.from(document.querySelectorAll('#TOC ol li .song-wish-heart')).map(function (heart) {
          return Math.round(heart.getBoundingClientRect().right);
        }),
@@ -119,15 +116,13 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
        getComputedStyle(document.querySelector('#TOC ol li a')).textOverflow,
        getComputedStyle(document.querySelector('#TOC ol li button.song-wish')).backgroundImage,
        getComputedStyle(document.querySelector('#TOC ol li button.song-wish')).backgroundOrigin,
-       getComputedStyle(document.body).backgroundColor,
-       getComputedStyle(document.querySelector('#TOC ol li'), '::after').display]
+       getComputedStyle(document.body).backgroundColor]
     JS
     expect(heart_rights.uniq.size).to eq(1)
     # …ending at the list's edge, as the titles start at it, no wider a gap
     expect(heart_rights.first).to be_within(1).of(list_right)
     expect(overflow).to eq('clip')
     expect(fade).to start_with('linear-gradient').and include(list_background)
-    expect(row_overlay).to eq('none')
     # From the border's outer edge: from the padding's, the gradient repeated
     # its transparent start under the 2px border, and a long title peeked out
     # beside the heart (on a phone)
@@ -158,8 +153,8 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
     end_session
     expect(page.evaluate_script("localStorage.getItem('multiplex-session')")).to be_nil
-    expect(page).to have_css('body.wishes-active')
     expect_heart(title_heart(IMAGINE), pressed: true, count: '1.')
+    expect_symbol(title_heart(IMAGINE), '⭐')
     expect(page).to have_css("#{title_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist, Platz 1', visible: :all)
 
     # …and the next evening starts with them
@@ -167,7 +162,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
   end
 
-  it 'counts the room: every device sees how many wish a song as wishes come and go, a reload included, and a device that fell silent drops out' do
+  it 'counts the room: every device sees how many wish a song as wishes come and go, a reload included, and a device that fell silent drops out; a guest’s own playlist waits for afterwards' do
     secret = nil
     using_session(:host) do
       visit FixtureBuilder::URL_PATH
@@ -180,14 +175,27 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end
 
     using_session(:guest) do
+      # A playlist of its own, made before the evening
+      visit FixtureBuilder::URL_PATH
+      wait_for_reveal
+      go_to_toc
+      find(toc_heart(DREAM)).click
+      expect_heart(toc_heart(DREAM), pressed: true, count: '1.')
+
       join_session(secret)
       # Shortened like the host's (log_in_as_host): a device unheard for three
       # rounds is let go, and the host says its wishes again every round
       page.execute_script('window.MULTIPLEX.wishSync = 300')
       go_to_toc
-      expect(page).to have_css('body.wishes-active')
       # The host's wish is counted here within a round, but is not this device's
       expect_heart(toc_heart(IMAGINE), pressed: false, count: 1)
+      expect_symbol(toc_heart(IMAGINE), '❤️')
+      # Its own playlist is no wish: set aside for the evening, not counted
+      expect_heart(toc_heart(DREAM), pressed: false, count: nil)
+      # Nor the guest's to say whether the guests may wish
+      open_live_scroll_dialog
+      expect(page).to have_no_field('Gäste dürfen Lieder wünschen')
+      within('#multiplex-info-modal') { click_button('Schliessen') }
 
       find(toc_heart(IMAGINE)).click
       expect_heart(toc_heart(IMAGINE), pressed: true, count: 2)
@@ -236,21 +244,24 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end
 
     using_session(:guest) do
-      expect(page).to have_no_css('body.wishes-active')
-      expect(page).to have_css(toc_heart(CONNELLS), visible: :hidden)
+      # The wishes went with the evening, and its own playlist is back
+      expect(page).to have_css('#multiplex-status', text: 'Keine Runde', visible: :all)
       expect(page.evaluate_script("localStorage.getItem('multiplex-session')")).to be_nil
+      expect_heart(toc_heart(CONNELLS), pressed: false, count: nil)
+      expect_heart(toc_heart(DREAM), pressed: true, count: '1.')
+      expect_symbol(toc_heart(DREAM), '⭐')
     end
   end
 
   it "makes the host's playlist: ahead of the evening, starred and numbered, only to read for the guests while the host alone makes it, played after a while at a song's end or on moving on, and „Nächstes Lied“ along it" do
     secret = nil
     using_session(:host) do
-      # Days before, at home: no session, but the device knows the password,
-      # so its marks show, as its playlist: a ⭐ rather than a ❤️ (another
-      # shape, not only another colour), numbered in the order they are set
-      visit_as_past_host
+      # Days before, at home: no session, and no password needed, its marks
+      # are its playlist: a ⭐ rather than a ❤️ (another shape, not only
+      # another colour), numbered in the order they are set
+      visit FixtureBuilder::URL_PATH
+      wait_for_reveal
       go_to_toc
-      expect(page).to have_css('body.wishes-active')
       find(toc_heart(IMAGINE)).click
       find(toc_heart(CONNELLS)).click
       find(toc_heart(RIPTIDE)).click
@@ -260,6 +271,12 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
       expect(page).to have_css("#{toc_heart(CONNELLS)} .song-wish-heart", text: '⭐', exact_text: true)
       expect(page).to have_css("#{toc_heart(CONNELLS)} .visually-hidden", text: 'Auf die Playlist, Platz 2', visible: :all)
+      # Played through alone, „Nächstes Lied" goes along it
+      last = last_slide_of(6) # Imagine
+      page.execute_script("Reveal.slide(6, #{last})")
+      wait_for_js("Reveal.getIndices().h === 6 && Reveal.getIndices().v === #{last}")
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75 (The Connells)»')
+      go_to_toc
 
       # The evening: the playlist is there. While the guests may wish, its
       # marks are hearts again, one vote each…

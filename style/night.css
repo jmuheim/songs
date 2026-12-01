@@ -403,7 +403,7 @@ section#TOC::-webkit-scrollbar-thumb {
   color: initial; /* <option> ignores the select's own color in some browsers */
 }
 
-/* The ❤️ on each song (wishes.js) — colours; layout is in shared.css */
+/* The ⭐ and ❤️ on each song (wishes.js) — colours; layout is in shared.css */
 .song-wish-count {
   color: var(--r-main-color);
 }
@@ -430,30 +430,13 @@ button.song-wish:focus-visible {
 }
 
 /* A title too long for its row of the TOC fades out at the row's end rather
-   than ending in "…": an overlay in the list's own background
-   (--r-background-color, whatever the colours), transparent at
+   than ending in "…": under the row's ⭐, whose button wears the list's own
+   background (--r-background-color, whatever the colours), transparent at
    its left edge. An overlay rather than a mask on the link, which would cut
-   off the link's focus ring. In a session the row's ❤️ is that overlay, and
-   this one, after the button, would cover it. */
-#TOC ol li::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 1.6em;
-  background: linear-gradient(to right, transparent, var(--r-background-color));
-  pointer-events: none;
-}
-
-body.wishes-active #TOC ol li::after {
-  display: none;
-}
-
-/* The heart's button, likewise. border-box: an image starts inside the
-   border and repeats under it, so the button's 2px transparent border
-   showed the gradient's transparent start at its right edge, and a long
-   title peeked out beside the heart. */
+   off the link's focus ring. border-box: an image starts inside the border
+   and repeats under it, so the button's 2px transparent border showed the
+   gradient's transparent start at its right edge, and a long title peeked
+   out beside the heart. */
 #TOC ol li button.song-wish {
   background: linear-gradient(to right, transparent, var(--r-background-color) 1.6em) border-box;
 }
@@ -462,27 +445,20 @@ body.wishes-active #TOC ol li::after {
    filter bar as a band, the fades as a column at the rows' ends. The bar is
    frosted glass instead, and a long title fades out by its own letters, its
    colour a gradient they cut out (background-clip: text; the focus ring is
-   no background, and stays). In a session, they fade out before the ❤️ and
-   its count, a few digits wide, rather than under them. */
+   no background, and stays), before the ⭐ and its place or count, a few
+   digits wide, rather than under them. */
 body.custom-background #toc-filter {
   background: var(--background-veil);
   -webkit-backdrop-filter: blur(0.3em);
   backdrop-filter: blur(0.3em);
 }
 
-body.custom-background #TOC ol li::after {
-  display: none;
-}
-
 body.custom-background #TOC ol li a {
+  padding-right: 2.8em;
   -webkit-text-fill-color: transparent;
   background: linear-gradient(to right, currentColor calc(100% - 1.6em), transparent) content-box no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
-}
-
-body.custom-background.wishes-active #TOC ol li a {
-  padding-right: 2.8em;
 }
 
 body.custom-background #TOC ol li button.song-wish {
@@ -955,19 +931,22 @@ dialog.overlay-modal::backdrop {
 #multiplex-info-join,
 #multiplex-info-legend,
 #playlist-info,
-#wish-mode-info {
+#playlist-session-info {
   font-size: 0.8em;
   opacity: 0.6;
   margin-top: -0.4em;
 }
 
-/* The playlist dialog's checkbox, and what it means under it */
-#playlist-modal .settings-checkbox {
-  margin: 0.5em 0 0.3em;
+/* The host's „Gäste dürfen Lieder wünschen" among the 🔥 dialog's buttons,
+   centred like them. Hidden from everyone else: .settings-checkbox's display
+   outranks the hidden attribute's */
+#wish-mode-label {
+  margin: 0.2em 0;
+  text-align: center;
 }
 
-#wish-mode-info {
-  margin-top: 0;
+#wish-mode-label[hidden] {
+  display: none;
 }
 
 .modal-box input[type="password"],
@@ -1075,27 +1054,26 @@ dialog.overlay-modal::backdrop {
   }
 }
 
-/* The chords' checkbox and the close button share a row: one less */
+/* The chords' checkbox and the buttons share a row: one less */
 .settings-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5em 1em;
+  gap: 0.5em;
 }
 
-/* „Hintergrund" beside „Schliessen", both on the right; on a phone held
-   upright, in a row of their own under the chords' checkbox, narrower so
-   that they fit it side by side */
-#open-background {
+/* „Playlist" and „Hintergrund" beside „Schliessen", all on the right,
+   narrower than the dialogs' other buttons, or the three didn't fit the row
+   beside the checkbox. On a phone held upright they take two rows, still
+   one less than in full width */
+#open-playlist {
   margin-left: auto;
 }
 
-@media (width < 500px) {
-  .modal-box .settings-footer button {
-    padding-left: 0.6em;
-    padding-right: 0.6em;
-  }
+.modal-box .settings-footer button {
+  padding-left: 0.6em;
+  padding-right: 0.6em;
 }
 
 .settings-footer .settings-checkbox {
@@ -1254,11 +1232,12 @@ dialog.overlay-modal::backdrop {
   flex-direction: column;
 }
 
-/* The live-scroll dialog as the host sees it (🚀 and its hint, ⭐, 🔗, 🏁)
-   ran past the bottom of a laptop's low window in its 2rem, and of a phone
-   held sideways in any size: there it is set smaller, and on the phone wider,
-   its buttons two to a row (the hint and „Schliessen" across both; dense, so
-   ⭐ fills the place beside 🚀 that the hint leaves). */
+/* The live-scroll dialog as the host sees it (🚀 and its hint, „Gäste
+   dürfen Lieder wünschen", 🔗, 🏁) ran past the bottom of a laptop's low
+   window in its 2rem, and of a phone held sideways in any size: there it is
+   set smaller, and on the phone wider, its buttons two to a row (the hint
+   and „Schliessen" across both; dense, so the checkbox fills the place
+   beside 🚀 that the hint leaves). */
 @media (width >= 500px) and (height < 800px) {
   #multiplex-info-modal .modal-box {
     font-size: 1.5rem;
@@ -1280,6 +1259,10 @@ dialog.overlay-modal::backdrop {
   #live-toggle-hint,
   #multiplex-info-close {
     grid-column: 1 / -1;
+  }
+
+  #wish-mode-label {
+    align-self: center;
   }
 }
 

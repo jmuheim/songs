@@ -345,8 +345,8 @@ section.level1 h1 {
    whatever the filter currently left standing. Pin it to a constant share of
    the slide instead, and cut any title wider than that rather than letting
    it wrap or push the box wider. It fades out at the row's end rather than
-   ending in "…" (night.css), and the <li> places that fade, and in a
-   session its ❤️. No numbers: the titles say enough, and the number column
+   ending in "…" (night.css), under the row's ⭐, which the <li> places. No
+   numbers: the titles say enough, and the number column
    took room from them. Without it, nothing is left for the theme's margin
    and the list's padding to hold, and the box is centred as it is. */
 #TOC ol {
@@ -373,13 +373,12 @@ section.level1 h1 {
   font-size: 1.5rem;
 }
 
-/* The ❤️ on each song (wishes.js): in the song's TOC row and on its title
-   slide. Hidden until a session has a room to count (body.wishes-active,
-   set by body-controls.html). The heart is grey until this device wishes
-   the song (aria-pressed), and the count beside it shows from 1 on. Colours
-   are theme-specific (night.css). */
+/* The ⭐ on each song, and in a session the ❤️ (wishes.js): in the song's
+   TOC row and on its title slide. Grey until this device has the song on
+   its playlist or wishes it (aria-pressed); the place or the count beside
+   it shows from 1 on. Colours are theme-specific (night.css). */
 button.song-wish {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: .25em;
   font: inherit;
@@ -391,10 +390,6 @@ button.song-wish {
   background: transparent;
   color: inherit;
   cursor: pointer;
-}
-
-body.wishes-active button.song-wish {
-  display: inline-flex;
 }
 
 button.song-wish[aria-pressed="false"] .song-wish-heart {
@@ -460,8 +455,8 @@ section.level1 button.song-wish {
 
 /* With the heart behind it, a title without an artist is no longer the
    slide's last child, and reveal.css's `h1:last-child { margin-bottom: 0 }`
-   stops applying — even while the heart is display: none. Without this, every
-   such title slide was 20px taller and fitted that much smaller. */
+   stops applying. Without this, every such title slide was 20px taller and
+   fitted that much smaller. */
 .reveal section.level1 h1:has(+ button.song-wish:last-child) {
   margin-bottom: 0;
 }

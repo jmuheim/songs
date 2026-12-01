@@ -67,8 +67,9 @@ RSpec.describe 'mobile layout', :js, type: :feature do
               var overflowing = Array.prototype.filter.call(document.querySelectorAll('dialog.overlay-modal'), tooTall)
                 .map(function (dialog) { return dialog.id; });
               // The 🔥 dialog as the host sees it, the most it offers: 🚀
-              // with its hint, ❤️, 🔗 and 🏁, none of a visitor's
-              var shown = ['live-toggle', 'live-toggle-hint', 'playlist-open', 'show-qr', 'session-end'];
+              // with its hint, „Gäste dürfen Lieder wünschen", 🔗 and 🏁,
+              // none of a visitor's
+              var shown = ['live-toggle', 'live-toggle-hint', 'wish-mode-label', 'show-qr', 'session-end'];
               var gone = ['multiplex-info-join', 'session-join', 'host-login'];
               shown.concat(gone).forEach(function (id) { document.getElementById(id).hidden = gone.indexOf(id) >= 0; });
               if (tooTall(document.getElementById('multiplex-info-modal'))) overflowing.push('multiplex-info-modal as host');
