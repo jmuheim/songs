@@ -194,7 +194,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
   end
 
-  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ and dragging by ⠿ put it in order, ✕ takes a song off, a title opens it, and „Playlist fertig“ ends the last one' do
+  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ and dragging by the ⭐ put it in order, ✕ takes a song off, a title opens it, and „Playlist fertig“ ends the last one' do
     visit FixtureBuilder::URL_PATH
     wait_for_reveal
     go_to_toc
@@ -204,6 +204,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
     open_playlist_dialog
     expect_playlist('Imagine (John Lennon)', '74-75 (The Connells)', 'Riptide - Vance Joy')
+    expect(page).to have_css('#playlist-list li .playlist-grip', text: '⭐', exact_text: true, count: 3) # the handles
     expect(page).to have_button('Imagine (John Lennon) nach oben', disabled: true) # first already
     expect(page).to have_button('Riptide - Vance Joy nach unten', disabled: true) # last already
 
@@ -219,7 +220,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_playlist('Riptide - Vance Joy', 'Imagine (John Lennon)', '74-75 (The Connells)')
     expect(page.evaluate_script("document.activeElement.className")).to eq('playlist-down') # likewise
 
-    # Dragged by its ⠿ with a real mouse (CDP's own input, not made-up
+    # Dragged by its ⭐ with a real mouse (CDP's own input, not made-up
     # events: the row holds the pointer captured), a song goes where it is
     # let go: the Connells to the top
     from = point_of('#playlist-list li:nth-child(3) .playlist-grip')

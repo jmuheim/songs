@@ -938,7 +938,7 @@ dialog.overlay-modal::backdrop {
   margin-top: -0.4em;
 }
 
-/* The playlist, a song to a row (body-controls.html): ⠿ to drag it by, its
+/* The playlist, a song to a row (body-controls.html): its ⭐ to drag it by, its
    place, its title (a button: it opens the song), ↑ ↓ and ✕. Wider than the
    other dialogs, for the titles. The list scrolls, as tall as the screen
    leaves room for (svh, a phone's bars shown), and is positioned, so that a
@@ -976,14 +976,14 @@ dialog.overlay-modal::backdrop {
   background: var(--color-surface);
 }
 
-/* A finger's drag on it moves the row, never the list */
+/* The song's ⭐, as in the table of contents, and the handle it is dragged
+   by: a finger's drag on it moves the row, never the list */
 .playlist-grip {
-  padding: 0.2em 0.4em;
+  padding: 0.2em 0.1em;
   cursor: grab;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
-  opacity: 0.6;
 }
 
 .playlist-dragging {
@@ -995,14 +995,29 @@ dialog.overlay-modal::backdrop {
   cursor: grabbing;
 }
 
+/* As wide as the places need, so the titles line up: two digits' width,
+   three from the tenth song on (.playlist-long, body-controls.html) */
 .playlist-place {
-  min-width: 1.6em;
+  min-width: 2ch;
   text-align: right;
   font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.playlist-long .playlist-place {
+  min-width: 3ch;
 }
 
 .modal-box .playlist-item button {
   padding: 0.25em 0.55em;
+}
+
+/* ✕ round, as tall as ↑ ↓: it takes the song off, they only move it */
+.modal-box .playlist-item .playlist-remove {
+  width: 1.75em;
+  height: 1.75em;
+  padding: 0;
+  border-radius: 50%;
 }
 
 .modal-box .playlist-item .playlist-song {
@@ -1012,6 +1027,7 @@ dialog.overlay-modal::backdrop {
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: left;
+  padding-left: 0.3em;
   background: none;
   border-color: transparent;
 }

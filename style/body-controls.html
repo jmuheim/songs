@@ -880,7 +880,7 @@
 </dialog>
 
 <!-- Every device's stars are its playlist, kept on it (⚙️ › „Playlist"),
-     listed here to put in order (↑ ↓, or ⠿ dragged) and to take songs off. In
+     listed here to put in order (↑ ↓, or dragged by the ⭐) and to take songs off. In
      a session the host's counts, and the guests' waits for afterwards, which
      the dialog says only there: a phone held sideways has no room to spare.
      The list is the script's to fill. -->
@@ -2198,7 +2198,7 @@ window.addEventListener('load', function() {
 
   // ---- Playlist: its dialog's list ----
   // The dialog lists this device's playlist, its stars in their order. A song
-  // moves up or down by ↑ ↓, or dragged by its ⠿ (the pointer's way; ↑ ↓ are
+  // moves up or down by ↑ ↓, or dragged by its ⭐ (the pointer's way; ↑ ↓ are
   // the keyboard's and a screen reader's), comes off by ✕, and opens by its
   // title. A song the room has played (on the host's list) wears a ✓ instead
   // of its place. The list is built afresh only when it changed, and never
@@ -2257,7 +2257,7 @@ window.addEventListener('load', function() {
       li.dataset.song = slug;
       grip.className = 'playlist-grip';
       grip.setAttribute('aria-hidden', 'true');
-      grip.textContent = '⠿';
+      grip.textContent = '⭐'; // as in the table of contents, and as its handle
       mark.className = 'playlist-place';
       mark.setAttribute('aria-hidden', 'true');
       mark.textContent = done ? '✓' : ++place + '.';
@@ -2280,6 +2280,7 @@ window.addEventListener('load', function() {
       playlistList.appendChild(li);
     });
     playlistList.hidden = !playlist.length;
+    playlistList.classList.toggle('playlist-long', playlist.length >= 10); // „10." is wider
     playlistEmpty.hidden = !!playlist.length;
   }
 
@@ -2331,7 +2332,7 @@ window.addEventListener('load', function() {
     (!same.disabled ? same : !other.disabled ? other : row.querySelector('.playlist-song')).focus();
   });
 
-  // Dragged by its ⠿: the row follows the pointer, and the others make way
+  // Dragged by its ⭐: the row follows the pointer, and the others make way
   // as its middle passes theirs; let go, the order is taken. Held near the
   // list's top or bottom edge, the list scrolls. touch-action: none on the
   // grip (night.css) keeps a finger's drag from scrolling the list instead.
