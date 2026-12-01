@@ -29,6 +29,15 @@ RSpec.describe 'HTML golden files' do
     expect(section.to_html + "\n").to eq(golden('toc.html'))
   end
 
+  it 'heads the TOC for a screen reader alone, and print.html not at all' do
+    # Where the focus goes on the table of contents (screen-reader.js): the
+    # one slide Pandoc gives no heading
+    heading = doc.at_css('section#TOC > .slide-content > h1:first-child')
+    expect(heading.text).to eq(BuildHelpers::TOC_HEADING)
+    expect(heading['class']).to eq('visually-hidden')
+    expect(print_doc.at_css('#TOC h1')).to be_nil
+  end
+
   it 'tags each TOC entry with its Sprache/Genre/Gastgeber from its Infos-über-das-Lied section' do
     imagine  = doc.at_css('#TOC a[href="#/imagine-john-lennon"]').parent
     connells = doc.at_css('#TOC a[href="#/the-connells"]').parent

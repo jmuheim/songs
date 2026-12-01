@@ -247,7 +247,8 @@ body.controls-intro .controls-bottom .ctrl > .visually-hidden {
    out (body-controls.html), slowly, and come back quickly. Faded, they let a
    tap through to the slide, which brings them back. One the mouse is on, or
    the keyboard's focus, stays; so does 🔥 while its connection is down, or
-   nobody would notice. */
+   nobody would notice. Faded by their opacity, so a screen reader still finds
+   them. */
 .ctrl,
 .reveal .controls {
   transition: opacity 0.2s ease;
@@ -498,16 +499,105 @@ body.custom-background #TOC ol li button.song-wish {
 /* Reveal's own chevrons sit at the screen edges (controlsLayout: 'edges', set
    by post_process_index), clear of the four corner buttons. They are for a
    mouse or a trackpad; a touch screen swipes, and there they would only cover
-   the lyrics' edges — so they are hidden wherever the primary pointer is a
-   finger. Not gated on (hover: hover) instead: headless Chrome on the Linux CI
-   runner reports no hover, and would hide them on the "desktop" the specs
-   test. Hidden below 500px too, where reveal.css drops the edges layout and
-   falls back to its bottom-right cluster, right on top of 🚀. !important,
-   because Reveal sets display on the element itself. */
+   the lyrics' edges. So wherever the primary pointer is a finger they are
+   invisible, take no tap and leave the slide their room (--chevron-gutters,
+   read by slide-zoom.js). They stay in the page, though: with VoiceOver or
+   TalkBack on, the swipes are the screen reader's, and the chevrons the only
+   way to page (screen-reader.js). So by their opacity, not by display or
+   visibility, which would take them from the screen reader too. Not gated on
+   (hover: hover) instead: headless Chrome on the Linux CI runner reports no
+   hover, and would hide them on the "desktop" the specs test. The same below
+   500px, where the slide has no room to give them. */
 @media (pointer: coarse), (width < 500px) {
   .reveal .controls {
-    display: none !important;
+    opacity: 0;
+    --chevron-gutters: none;
   }
+
+  .reveal .controls button {
+    pointer-events: none;
+  }
+}
+
+/* Below 500px reveal.css drops the edges layout for a cluster in the bottom
+   right corner, right on top of ⚙️: a finger feeling its way across the
+   screen with VoiceOver on would find the one where it looks for the other.
+   So the edges it is, at every width. These are reveal.css's own rules for
+   (width >= 500px), copied: copy them again when upgrading reveal.js. */
+@media (width < 500px) {
+  .reveal .controls[data-controls-layout=edges] {
+    inset: 0;
+  }
+
+  .reveal .controls[data-controls-layout=edges] .navigate-left,
+  .reveal .controls[data-controls-layout=edges] .navigate-right,
+  .reveal .controls[data-controls-layout=edges] .navigate-up,
+  .reveal .controls[data-controls-layout=edges] .navigate-down {
+    bottom: auto;
+    right: auto;
+  }
+
+  .reveal .controls[data-controls-layout=edges] .navigate-left {
+    top: 50%;
+    left: var(--r-controls-spacing);
+    margin-top: -1.8em;
+  }
+
+  .reveal .controls[data-controls-layout=edges] .navigate-right {
+    top: 50%;
+    right: var(--r-controls-spacing);
+    margin-top: -1.8em;
+  }
+
+  .reveal .controls[data-controls-layout=edges] .navigate-up {
+    top: var(--r-controls-spacing);
+    left: 50%;
+    margin-left: -1.8em;
+  }
+
+  .reveal .controls[data-controls-layout=edges] .navigate-down {
+    bottom: calc(var(--r-controls-spacing) - 1.4em + .3em);
+    left: 50%;
+    margin-left: -1.8em;
+  }
+}
+
+/* Whoever scrolls a song live may only go up and down it (body-controls.html
+   sets live-scroller). Nobody sees these chevrons either: a sighted scroller
+   has the arrow keys and the swipes, as before, and the slide the whole
+   screen (‹ › gone, slide-zoom.js measures no gutters). */
+body.live-scroller .reveal .controls {
+  opacity: 0;
+}
+
+body.live-scroller .reveal .controls button {
+  pointer-events: none;
+}
+
+body.live-scroller .reveal .controls .navigate-left,
+body.live-scroller .reveal .controls .navigate-right {
+  display: none;
+}
+
+/* The keyboard's focus on a chevron shows them, wherever they are invisible:
+   the selectors of every rule above that hides them, and of the fade's.
+   reveal.css takes the buttons' outline away, so they get the ring the table
+   of contents' controls have. */
+.reveal .controls:has(:focus-visible),
+body.controls-idle .reveal .controls:has(:focus-visible),
+body.live-scroller .reveal .controls:has(:focus-visible) {
+  opacity: 1;
+}
+
+.reveal .controls button:focus-visible {
+  outline: 3px solid var(--r-main-color);
+  outline-offset: 2px;
+}
+
+/* The heading the focus goes to with each slide, for a screen reader to read
+   on from (screen-reader.js): no ring, it is nothing to press. */
+.reveal .slides [data-slide-start]:focus {
+  outline: none;
 }
 
 /* Until slide-zoom.js has fitted it to the screen, a slide's content stays

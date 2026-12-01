@@ -100,6 +100,11 @@ module BrowserHelpers
     page.evaluate_script("document.activeElement && document.activeElement.id")
   end
 
+  # Where the deck is: [song or page, slide within it]
+  def slide_indices
+    page.evaluate_script("[Reveal.getIndices().h, Reveal.getIndices().v]")
+  end
+
   # A slide's next-line preview fades in only a few seconds after the slide is
   # shown (shared.css), and Cuprite counts an element at opacity 0 as
   # invisible. Run that fade to its end, as if the reader had waited.

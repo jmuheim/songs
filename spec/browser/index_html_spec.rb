@@ -91,10 +91,6 @@ RSpec.describe 'index.html', :js, type: :feature do
     page.evaluate_script("getComputedStyle(document.querySelector('##{id} > .visually-hidden')).clipPath") == 'none'
   end
 
-  def slide_indices
-    page.evaluate_script("[Reveal.getIndices().h, Reveal.getIndices().v]")
-  end
-
   # The titles in the table of contents that its filter leaves standing
   def toc_entries
     page.evaluate_script(<<~'JS')
@@ -282,7 +278,8 @@ RSpec.describe 'index.html', :js, type: :feature do
   end
 
   # -----------------------------------------------------------------------
-  # Reveal's chevrons (hidden on a touch screen: mobile_spec.rb)
+  # Reveal's chevrons (on a touch screen they are a screen reader's alone,
+  # invisible: mobile_spec.rb, screen_reader_spec.rb)
   # -----------------------------------------------------------------------
   describe 'navigation chevrons' do
     # Loaded straight onto the Introduction, whose title is wide enough to
@@ -400,9 +397,10 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.execute_script("document.getElementById('multiplex-status-button').classList.remove('multiplex-disconnected')")
 
       # The keyboard's focus brings them back, and keeps its own one up.
-      # Shift+Tab: back from ⚙️, where the focus was last
+      # Shift+Tab from the slide's heading, where the focus went with the
+      # slide (screen-reader.js): ⚙️ comes first, then 🔥
       expect(page).to have_no_css('#multiplex-status-button')
-      press([:shift, :tab])
+      2.times { press([:shift, :tab]) }
       expect(active_element_id).to eq('multiplex-status-button')
       expect(idle?).to be false
       wait_until_idle
@@ -587,8 +585,9 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.evaluate_script("Reveal.slide(0, 0)")
       page.driver.browser.resize(width: 480, height: 600)
       page.evaluate_script("window.dispatchEvent(new Event('resize'))") # Cuprite's resize doesn't fire the browser event
-      # Below 500px the chevrons are hidden (reveal.css has no edges layout
-      # there), so the title gets the whole width again
+      # Below 500px the chevrons are invisible, a screen reader's alone, and
+      # leave the slides their room (night.css: --chevron-gutters: none), so
+      # the title gets the whole width again
       expect(page).to have_css('.reveal .controls', visible: :hidden)
       # Too long for one line at this width, the title wraps. Its box spans
       # the width while its lines don't, so it is fitted by its widest line,
@@ -2081,7 +2080,8 @@ RSpec.describe 'index.html', :js, type: :feature do
           wait_for_js("Reveal.getIndices().h === 5")
           # Free again, the overview is back. Left open as the live scroll
           # starts, it closes: switched off while open, Reveal couldn't close it.
-          # O, not Esc: the focus is back on 🔥, where Esc hides its tooltip.
+          # O, not Esc: until the focus has followed to the song's heading
+          # (screen-reader.js) it is still on 🔥, where Esc hides its tooltip.
           press('o')
           expect(page).to have_css('.reveal.overview')
           start_live(mode: :self)

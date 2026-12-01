@@ -1269,6 +1269,10 @@ window.addEventListener('load', function() {
     // an unwanted flash). The scroller keeps it: it is its way to the next
     // song, the whole room following it there.
     goToTocLink.hidden = mode === 'follower';
+    // Whoever scrolls keeps the up and down chevrons, invisible (night.css):
+    // with a screen reader on, the swipes are its own, and the chevrons the
+    // only way to scroll the song (screen-reader.js).
+    document.body.classList.toggle('live-scroller', mode === 'scroller');
     // Nor is there an overview while live scrolling: a key slips into it
     // mid-song (Esc), and a click on a song there would take the room along.
     // One already open closes first, unheard by the snap-back below, and
@@ -1291,7 +1295,7 @@ window.addEventListener('load', function() {
           Reveal.slide(live.song, 0);
         }
       } finally { applyingRemote = false; }
-      Reveal.configure({ keyboard: SCROLLER_KEYS, touch: true, controls: false, overview: false });
+      Reveal.configure({ keyboard: SCROLLER_KEYS, touch: true, controls: true, overview: false });
       broadcastState();
     } else { // follower: no navigation at all, snapped to the scroller
       // Entering follow restarts the silence grace period. The host becomes a

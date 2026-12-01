@@ -24,14 +24,17 @@
   // more than half the slides ran their lyrics into a side chevron, and a slide
   // filling the height ran its last line into the bottom one. The gutter on
   // each axis is as deep as the chevrons reach in from the edge. Where they
-  // are hidden (a touch screen, a live-scroll session) they measure 0 and the
-  // content gets the whole screen. Layout offsets, not getBoundingClientRect:
-  // Reveal slides a chevron in and out with a transform, which would skew a
-  // measurement taken mid-way.
+  // are gone (a follower's, and the side ones of whoever scrolls a song live)
+  // they measure 0 and the content gets the whole screen. So it does where
+  // they are there for a screen reader alone, invisible (a touch screen):
+  // night.css says so with --chevron-gutters: none. Layout offsets, not
+  // getBoundingClientRect: Reveal slides a chevron in and out with a
+  // transform, which would skew a measurement taken mid-way.
   function chevronGutters() {
     var controls = document.querySelector('.reveal .controls');
     var right = controls && controls.querySelector('.navigate-right');
     if (!right || !right.offsetWidth) return { x: 0, y: 0 };
+    if (getComputedStyle(controls).getPropertyValue('--chevron-gutters').trim() === 'none') return { x: 0, y: 0 };
     var up = controls.querySelector('.navigate-up'), down = controls.querySelector('.navigate-down');
     return {
       x: controls.clientWidth - right.offsetLeft,
@@ -230,4 +233,8 @@
   observer.observe(deck);
   watchChevron();
   if (window.Reveal) Reveal.on('ready', watchChevron); // in case Reveal builds its controls later
+  // The chevrons' room comes and goes with the pointer too (night.css), and a
+  // mouse plugged into a tablet resizes nothing
+  var pointer = window.matchMedia('(pointer: coarse)');
+  if (pointer.addEventListener) pointer.addEventListener('change', function () { fit(all); });
 })();

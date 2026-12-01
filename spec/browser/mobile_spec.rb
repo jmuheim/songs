@@ -86,16 +86,49 @@ RSpec.describe 'mobile layout', :js, type: :feature do
     end
   end
 
-  # --- @media (pointer: coarse) { .reveal .controls { display: none } } ---
+  # --- @media (pointer: coarse), (width < 500px) { .reveal .controls { opacity: 0 } } ---
 
   describe 'navigation chevrons' do
-    it 'hides them on a touch screen, where a swipe pages the deck' do
+    it 'keeps them on a touch screen for a screen reader alone: invisible, out of a finger\'s way, and no room taken from the slide' do
       # Touch emulation is what makes Chrome report a coarse primary pointer;
       # CDP's setEmulatedMedia cannot set the pointer feature.
       page.driver.browser.page.command('Emulation.setTouchEmulationEnabled', enabled: true, maxTouchPoints: 5)
       load_presentation
       expect(page.evaluate_script("matchMedia('(pointer: coarse)').matches")).to be true # else this proves nothing
+
+      # A swipe pages the deck, so nobody sees them. But with VoiceOver or
+      # TalkBack on, the swipes are the screen reader's, and the chevrons the
+      # only way to page: they stay in the page (screen_reader_spec.rb)
       expect(page).to have_css('.reveal .controls', visible: :hidden)
+      display, opacity, pointer_events = page.evaluate_script(<<~JS)
+        (function () {
+          var controls = document.querySelector('.reveal .controls');
+          return [getComputedStyle(controls).display, getComputedStyle(controls).opacity,
+                  getComputedStyle(controls.querySelector('.navigate-right')).pointerEvents];
+        })()
+      JS
+      expect(display).not_to eq('none')
+      expect(opacity).to eq('0')
+      expect(pointer_events).to eq('none')
+
+      # Unseen, they take no tap: one where › is goes to the slide under it
+      expect(page).to have_css('.reveal .controls .navigate-right.enabled', visible: :all) # else it had nowhere to go anyway
+      x, y = page.evaluate_script(<<~JS)
+        (function (r) { return [r.left + r.width / 2, r.top + r.height / 2]; })(
+          document.querySelector('.reveal .controls .navigate-right').getBoundingClientRect())
+      JS
+      page.driver.browser.mouse.click(x: x, y: y)
+      expect(slide_indices).to eq([0, 0])
+
+      # And the slide is fitted to the whole screen, not between them: a
+      # slide of lyrics (its box is its widest line) reaches two of its edges
+      page.execute_script("Reveal.slide(2, 2)") # Grundakkorde
+      expect(page).to have_css('section.present.level2 > .slide-content[data-fitted]')
+      filled = page.evaluate_script(<<~JS)
+        (function (r) { return Math.max(r.width / innerWidth, r.height / innerHeight); })(
+          Reveal.getCurrentSlide().querySelector('.slide-content').getBoundingClientRect())
+      JS
+      expect(filled).to be_within(0.01).of(1)
     end
   end
 

@@ -204,6 +204,8 @@ module BuildHelpers
     sep.empty? ? [h1, nil] : [title, artist]
   end
 
+  TOC_HEADING = 'Inhaltsverzeichnis'
+
   # Carries the per-song tags (parsed from each ABOUT_HEADING section with song_tags,
   # one array of [category, value] pairs per song in the same order the TOC lists
   # them) into the TOC so toc-filter.js can filter it: a `data-sprache`/`data-genre`/
@@ -215,6 +217,7 @@ module BuildHelpers
   # time), and a reset button („Zurücksetzen") at the top of #TOC. The first <li> is the
   # Introduction — it has no song behind it, so it is skipped. See
   # decisions/2026-10-05-gastgeber-filter-uses-checkboxes-not-a-select.md.
+  # The list also gets a heading, TOC_HEADING, for a screen reader alone.
   def inject_toc_filter(html, tags:)
     doc = Nokogiri::HTML(html)
     toc = doc.at_css('section#TOC')
@@ -229,6 +232,14 @@ module BuildHelpers
     # remaining <li>s by plain order.
     list.at_css('li')&.remove
     list.name = 'ol'
+
+    # The one slide Pandoc gives no heading. A screen reader's focus goes to
+    # each new slide's heading (screen-reader.js), so the table of contents
+    # gets one too, for it alone: whoever sees the list knows what it is.
+    heading = Nokogiri::XML::Node.new('h1', doc)
+    heading['class'] = 'visually-hidden'
+    heading.content = TOC_HEADING
+    toc.prepend_child(heading)
 
     list.css('li').each_with_index do |li, i|
       song = Array(tags[i]).map { |(cat, val)| [cat, val.to_s.strip] }.reject { |(_, val)| val.empty? }
@@ -270,7 +281,7 @@ module BuildHelpers
     reset.content = 'Zurücksetzen'
     fieldset.add_child(reset)
 
-    toc.prepend_child(fieldset)
+    heading.add_next_sibling(fieldset)
     # The Gastgeber live in a dialog of their own, outside the slides: it is
     # opened from any slide (a host logging in on a song), and reveal.js keeps
     # every slide but the current one inert.
@@ -656,6 +667,10 @@ module BuildHelpers
     html = html.sub('keyboard: true,', "keyboard: { 83: null }, // 's' disabled (was: speaker notes)")
                .sub("controlsLayout: 'bottom-right',", "controlsLayout: 'edges',")
                .sub("display: 'block',", "display: 'flex',")
+    # Coming back to the page, Reveal would move the focus to <body>, and a
+    # screen reader with it, away from the line it was reading. Reveal reads
+    # this as it starts and never again: a later Reveal.configure is too late.
+    html = html.sub('controls: true,', "controls: true,\n        focusBodyOnPageVisibilityChange: false,")
     # body-controls.html goes in *after* the Reveal-config rewrites above: it
     # configures Reveal too (a `keyboard: true` when a session ends), and a
     # sub that ran first would clobber that line instead of Pandoc's init.
@@ -669,7 +684,7 @@ module BuildHelpers
     # comes from style/ too, not from the relay's host: there, a slow relay
     # held up every script after it (the chords, the TOC filter), and one out
     # of reach left 🔥 dead until a reload.
-    scripts = ["#{assets}slide-zoom.js", "#{assets}socketio/socket.io.js", "#{assets}sha256.js", "#{assets}qrcodejs/qrcode.min.js", "#{assets}chords.js", "#{assets}toc-filter.js", "#{assets}wishes.js"]
+    scripts = ["#{assets}slide-zoom.js", "#{assets}socketio/socket.io.js", "#{assets}sha256.js", "#{assets}qrcodejs/qrcode.min.js", "#{assets}chords.js", "#{assets}toc-filter.js", "#{assets}wishes.js", "#{assets}screen-reader.js"]
     html = html.sub('</body>', scripts.map { |src| %(  <script src="#{src}"></script>\n) }.join + '</body>')
     wrap_slide_content(chord_buttons(inject_next_song_buttons(inject_next_line_previews(inject_song_wishes(inject_toc_filter(external_links(split_song_artist(html)), tags: tags))))))
   end
