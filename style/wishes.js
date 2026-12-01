@@ -24,6 +24,20 @@
     var heart = buttons[0].querySelector('.song-wish-heart').textContent;
     var PLAYLIST_LABEL = 'Auf die Playlist';
     var PLAYLIST_SYMBOL = '⭐';
+    // „Lied wünschen: Imagine": a screen reader that lands on a mark by itself
+    // (by swiping, from the rotor) hears which song it is for. The title is
+    // the song's title slide's, without the artist (split_song_artist).
+    function titleOf(slug) {
+      var slide = document.getElementById(slug);
+      var title = slide && slide.querySelector('h1');
+      return title ? title.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+    function titled(text, slug) {
+      return titleOf(slug) ? text + ': ' + titleOf(slug) : text;
+    }
+    function wishes(count) {
+      return count === 1 ? '1 Wunsch' : count + ' Wünsche';
+    }
     var onToggle = null;
     var mine = {};    // slug → true: this device's wishes (or the playlist's songs)
     var counts = {};  // slug → devices in the session wishing the song
@@ -49,11 +63,11 @@
         if (ranks) {
           var rank = ranks[slug];
           setText(button.querySelector('.song-wish-count'), rank ? rank + '.' : '');
-          text = PLAYLIST_LABEL + (rank ? ', Platz ' + rank : '');
+          text = titled(PLAYLIST_LABEL, slug) + (rank ? ', Platz ' + rank : '');
         } else {
           var count = counts[slug] || 0;
           setText(button.querySelector('.song-wish-count'), count ? String(count) : '');
-          text = label + ', ' + (count === 1 ? '1 Wunsch' : count + ' Wünsche');
+          text = titled(label, slug) + ', ' + wishes(count);
         }
         setText(button.querySelector('.visually-hidden'), text + (played[slug] ? ', gespielt' : ''));
       });
@@ -84,6 +98,18 @@
         (state.played || []).forEach(function (slug) { played[slug] = true; });
         enabled = state.enabled !== false;
         render();
+      },
+      // What a press of a mark did, in words, for a toast: a screen reader
+      // doesn't read out the button's label as it changes, the count with it
+      said: function (slug) {
+        var title = titleOf(slug);
+        if (ranks) {
+          return mine[slug] ? title + ' auf der Playlist' + (ranks[slug] ? ', Platz ' + ranks[slug] : '')
+                            : title + ' von der Playlist genommen';
+        }
+        var count = wishes(counts[slug] || 0);
+        return mine[slug] ? title + ' gewünscht, ' + count
+                          : 'Wunsch für ' + title + ' zurückgenommen, ' + count;
       }
     };
 

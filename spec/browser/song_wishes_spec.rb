@@ -112,16 +112,19 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     # with nothing on it yet
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
     expect_symbol(toc_heart(IMAGINE), '⭐')
-    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist', exact_text: true, visible: :all)
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine (John Lennon)', exact_text: true, visible: :all)
 
     log_in_as_host
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
     expect_symbol(toc_heart(IMAGINE), '❤️')
-    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen, 0 Wünsche', visible: :all)
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen: Imagine (John Lennon), 0 Wünsche', visible: :all)
 
     find(toc_heart(IMAGINE)).click
     expect_heart(toc_heart(IMAGINE), pressed: true, count: 1)
-    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen, 1 Wunsch', visible: :all)
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen: Imagine (John Lennon), 1 Wunsch', visible: :all)
+    # What the press did, for the eye and for a screen reader, which doesn't
+    # read out a label as it changes
+    expect(page).to have_css('#multiplex-toast.visible', text: 'Imagine (John Lennon) gewünscht, 1 Wunsch')
     expect(page).to have_css('#TOC.present') # a wish does not navigate
     expect_heart(toc_heart(CONNELLS), pressed: false, count: nil) # only that song
 
@@ -177,6 +180,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     find(title_heart(IMAGINE)).click
     expect_heart(title_heart(IMAGINE), pressed: false, count: nil)
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil, visible: :all) # the TOC is not the present slide
+    expect(page).to have_css('#multiplex-toast.visible', text: 'Wunsch für Imagine (John Lennon) zurückgenommen, 0 Wünsche')
 
     # Wished again, then the session ends. The host's hearts are its
     # playlist, kept on the device rather than with the session: they stay,
@@ -187,7 +191,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page.evaluate_script("localStorage.getItem('multiplex-session')")).to be_nil
     expect_heart(title_heart(IMAGINE), pressed: true, count: '1.')
     expect_symbol(title_heart(IMAGINE), '⭐')
-    expect(page).to have_css("#{title_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist, Platz 1', visible: :all)
+    expect(page).to have_css("#{title_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine (John Lennon), Platz 1', visible: :all)
 
     # …and the next evening starts with them
     log_in_as_host
@@ -367,7 +371,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(RIPTIDE), pressed: true, count: '3.')
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
       expect(page).to have_css("#{toc_heart(CONNELLS)} .song-wish-heart", text: '⭐', exact_text: true)
-      expect(page).to have_css("#{toc_heart(CONNELLS)} .visually-hidden", text: 'Auf die Playlist, Platz 2', visible: :all)
+      expect(page).to have_css("#{toc_heart(CONNELLS)} .visually-hidden", text: 'Auf die Playlist: 74-75 (The Connells), Platz 2', visible: :all)
       # Played through alone, „Nächstes Lied" goes along it
       last = last_slide_of(6) # Imagine
       page.execute_script("Reveal.slide(6, #{last})")
@@ -432,7 +436,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect(slide_indices).to eq([3, 0])
       # …and the song it left is played: a ✓, and the rest move up one
       expect(page).to have_css("#{toc_heart(IMAGINE)}.song-played", visible: :all)
-      expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist, gespielt', visible: :all)
+      expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine (John Lennon), gespielt', visible: :all)
       expect_heart(toc_heart(CONNELLS), pressed: true, count: '1.', visible: :all)
       expect_heart(toc_heart(RIPTIDE), pressed: true, count: '2.', visible: :all)
     end

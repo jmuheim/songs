@@ -15,6 +15,9 @@
 //   touch screen, invisible. Here they get German names that say where they
 //   lead, the order they are needed in (down first, right after the slide's
 //   last line) and a landmark to jump to.
+// - A dialog that closes gives the focus back to the button that opened it.
+//   Chrome does that by itself; Safari gives a button no focus when it is
+//   pressed, VoiceOver's double tap included, and had nothing to give back.
 //
 // See decisions/2026-11-29-a-screen-reader-reads-a-slide-from-its-heading.md.
 (function () {
@@ -96,6 +99,7 @@
         setTimeout(function () { if (e.defaultPrevented) focusStart(); }, 0);
       });
     }
+    return focusStart;
   }
 
   // ---- The chevrons ----
@@ -141,12 +145,75 @@
     Reveal.on('slidechanged', update);
   }
 
+  // ---- A dialog gives the focus back to what opened it ----
+  // Every <dialog> in the page, wherever it is: the „Lieder von" dialog comes
+  // after this script, and isn't there yet as it starts, so the whole document
+  // is watched. Chrome gives the focus back by itself, to
+  // whatever had it before; Safari gives a pressed button no focus, VoiceOver's
+  // double tap included, so it had nothing to give back. `toSlide` takes the
+  // focus to the current slide's heading.
+  function returnFocusFromDialogs(toSlide) {
+    // The button just pressed: Safari's active element can't say
+    var pressed = null;
+    document.addEventListener('click', function (e) {
+      pressed = e.target.closest ? e.target.closest('button, a') : null;
+      setTimeout(function () { pressed = null; }, 0);
+    }, true);
+
+    var openers = new WeakMap();
+    var last = null;           // where the dialog opened last goes back to
+    var closedAt = -Infinity;  // when one last closed
+
+    // One errand, one way back. A dialog opened from a button outside any
+    // dialog goes back to it. One opened from another's button (🔥 › 🔑,
+    // ⚙️ › Hintergrund), or by itself as another closes (a login's „Lieder
+    // von", then its QR code), goes back where that one would have. One that
+    // opens by itself with none before it (a guest's invitation) has nowhere
+    // to go back to. A single observer, so its records come in the order the
+    // dialogs opened and closed.
+    new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        var dialog = record.target;
+        if (dialog.localName !== 'dialog') return;
+        if (record.oldValue !== null) { closedAt = Date.now(); return; }
+        var opener = pressed && !pressed.closest('dialog') ? pressed
+          : (pressed || Date.now() - closedAt < 1000 ||
+             Array.prototype.some.call(document.querySelectorAll('dialog[open]'), function (d) { return d !== dialog; })) ? last : null;
+        openers.set(dialog, opener);
+        last = opener;
+      });
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'], attributeOldValue: true });
+
+    // A dialog's close doesn't bubble, but it passes the document on its way
+    document.addEventListener('close', function (e) {
+      var dialog = e.target;
+      if (dialog.localName !== 'dialog') return;
+      // Not out of the next dialog, nor off a slide's heading the deck moved
+      // to meanwhile (the live scroll ended). Otherwise even where the browser
+      // has given the focus back: to what had it before the errand, which,
+      // with a pressed button never focused, is the wrong one
+      var el = document.activeElement;
+      if (el && (el.closest('dialog[open]') || el.hasAttribute('data-slide-start'))) return;
+      var to = openers.get(dialog);
+      if (to && to !== el) to.focus({ preventScroll: true });
+      // Nowhere to go back to, or no way there (a link on a slide the deck
+      // has left, 📖 hidden in a live scroll): the slide's heading
+      if (focusIsLost()) toSlide();
+    }, true);
+
+    function focusIsLost() {
+      var el = document.activeElement;
+      var dialog = el && el.closest('dialog');
+      return !el || el === document.body || !!(dialog && !dialog.open);
+    }
+  }
+
   function init() {
     var deck = Reveal.getRevealElement();
     deck.removeAttribute('role');
     var status = deck.querySelector('.aria-status');
     if (status) status.hidden = true;
-    followWithFocus();
+    returnFocusFromDialogs(followWithFocus());
     var controls = deck.querySelector('.controls');
     if (controls) nameChevrons(controls);
   }

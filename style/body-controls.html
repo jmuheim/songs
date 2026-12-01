@@ -5,9 +5,9 @@
 <div id="top-right-controls" class="controls-group">
   <button id="fullscreen-toggle" class="ctrl" aria-pressed="false" hidden><span aria-hidden="true">↕️</span> <span class="visually-hidden">Vollbild</span></button>
 </div>
-<div id="multiplex-toast" role="status" aria-live="polite"></div>
+<div id="multiplex-toast" role="status"></div>
 <div id="bottom-left-controls" class="controls-group controls-bottom">
-  <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">🔥</span> <span class="visually-hidden" id="multiplex-status" role="status">Singrunde starten</span></button>
+  <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">🔥</span> <span class="visually-hidden" id="multiplex-status">Singrunde starten</span></button>
 </div>
 <div id="bottom-right-controls" class="controls-group controls-bottom">
   <button id="open-settings" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">⚙️</span> <span class="visually-hidden">Einstellungen</span></button>
@@ -899,7 +899,7 @@
     <ol id="playlist-list" aria-labelledby="playlist-title"></ol>
     <p id="playlist-empty">Noch leer: Setze Sterne bei den Liedern.</p>
     <p id="playlist-session-info" hidden>In einer Singrunde gilt die Playlist des Gastgebers, deine bleibt dir für danach.</p>
-    <p id="playlist-status" class="visually-hidden" role="status"></p>
+    <p id="playlist-status" role="status"></p>
     <div class="modal-buttons">
       <button type="button" id="playlist-clear">Playlist leeren</button>
       <button type="button" id="playlist-close">OK</button>
@@ -1490,7 +1490,9 @@ window.addEventListener('load', function() {
     // (`fresh`): a latecomer that catches up on a heartbeat just follows.
     if (fresh && s.mode === 'self' && !amScroller() && announcedFor !== s.id) {
       announcedFor = s.id;
-      showToast(['Es geht gleich los!', 'Das nächste Lied ist «' + s.songTitle + '».']);
+      // Half a second late: the room is taken to the song right after this,
+      // and the focus moving to its heading cut off what VoiceOver was saying
+      showToast(['Es geht gleich los!', 'Das nächste Lied ist «' + s.songTitle + '».'], 500);
     }
     persistSession();
     applyNavMode();
@@ -1648,17 +1650,29 @@ window.addEventListener('load', function() {
   }, 500);
 
   // ---- Toast ----
+  // Every announcement is a toast, seen and heard alike: #multiplex-toast is a
+  // live region (role="status"), always in the page and empty while hidden
+  // (night.css), and its words arrive in one change, so a screen reader reads
+  // them once. `delay` holds them back for a slide change that comes with
+  // them, see the self-scroll announcement.
   var toastTimer = null;
-  function showToast(lines) {
-    toastEl.innerHTML = '';
-    lines.forEach(function(line) {
-      var el = document.createElement('div');
-      el.textContent = line;
-      toastEl.appendChild(el);
-    });
-    toastEl.classList.add('visible');
+  function showToast(lines, delay) {
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function() { toastEl.classList.remove('visible'); }, 6000);
+    toastEl.classList.remove('visible');
+    toastEl.replaceChildren(); // so the same words again are a change again
+    toastTimer = setTimeout(function() {
+      toastEl.replaceChildren.apply(toastEl, lines.map(function(line) {
+        var el = document.createElement('div');
+        el.textContent = line;
+        return el;
+      }));
+      toastEl.classList.add('visible');
+      toastTimer = setTimeout(function() {
+        toastEl.classList.remove('visible');
+        // Once it has faded out, or a screen reader would still find it
+        toastTimer = setTimeout(function() { toastEl.replaceChildren(); }, 300);
+      }, 6000);
+    }, delay || 0);
   }
 
   // ---- Persistence ----
@@ -1693,6 +1707,7 @@ window.addEventListener('load', function() {
     tocFilter.setSession(secret ? { present: present, sprache: filter.sprache, genre: filter.genre } : null, isHost);
   }
   if (window.tocFilter) {
+    tocFilter.onResult(function(text) { showToast([text]); });
     tocFilter.onSessionChange(function(chosen) {
       if (!isHost) return;
       present = chosen.present;
@@ -1785,6 +1800,7 @@ window.addEventListener('load', function() {
       broadcastWishes(); // a no-op outside a session
       renderWishes();
       updateControls(); // „Playlist leeren" once there is one
+      showToast([songWishes.said(slug)]); // the label changes unheard
     });
   }
 
@@ -2463,16 +2479,16 @@ window.addEventListener('load', function() {
     if (ownSet().length) broadcastWishes(); // back from a dead spot: the room may have let them lapse
     if (connectionLostShown) {
       connectionLostShown = false;
-      if (live) showToast(['Wieder verbunden']);
+      if (secret) showToast(['Wieder verbunden']);
     }
     updateStatus();
   }
   function onDisconnect() {
-    // Only while something was actually riding on the connection — a drop
-    // while just browsing freely is nobody's concern. The multiplex status
-    // button already shows "Keine Verbindung" for as long as it lasts; this
-    // toast is only the one-off "something changed" moment, on both ends of it.
-    if (live) {
+    // In a session, whether or not a song is live-scrolled: the 🔥 badge
+    // shows it for as long as it lasts, the toast says it as it happens, on
+    // both ends of it, seen and heard alike. Not as the device leaves the
+    // session: its socket closes a moment later, with no session left.
+    if (secret) {
       connectionLostShown = true;
       showToast(['Verbindung verloren']);
     }

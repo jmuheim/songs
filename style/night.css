@@ -715,7 +715,6 @@ body.theme-light #multiplex-status-button.multiplex-following::before {
   bottom: 0;
   z-index: 100;
   margin: 0;
-  width: 100%;
   padding: 0.6em 0.9em;
   background: var(--color-surface);
   border: none;
@@ -724,14 +723,18 @@ body.theme-light #multiplex-status-button.multiplex-following::before {
   font-family: sans-serif;
   font-size: 1rem;
   text-align: center;
+  /* Hidden by its opacity alone, and empty meanwhile (body-controls.html): it
+     is the live region a screen reader hears it from, and must stay in the
+     page for that. Filled while visibility: hidden and shown after, VoiceOver
+     read it out twice. */
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
   transition: opacity 0.3s ease;
 }
 
 #multiplex-toast.visible {
   opacity: 0.95;
-  visibility: visible;
+  pointer-events: auto;
 }
 
 /* ↕️ „Vollbild" on iPhone Safari (body-controls.html): while the runway is up,
@@ -1823,4 +1826,16 @@ body:not(.custom-background) #background-remove {
 
 #background-message:empty {
   display: none;
+}
+
+/* Where a moved song now stands, seen and heard alike: in the dialog, since a
+   toast behind a modal dialog is heard by nobody. Always rendered, a live
+   region, and no height while empty. */
+#playlist-status {
+  margin: 0;
+  font-size: 0.8em;
+}
+
+#playlist-status:not(:empty) {
+  margin-top: 0.4em;
 }

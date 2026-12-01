@@ -582,6 +582,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(2.01378);"]', visible: :all)
       expect(page.evaluate_script(HEADING_LINES)).to eq(2)
 
+
       page.evaluate_script("Reveal.slide(0, 0)")
       page.driver.browser.resize(width: 480, height: 600)
       page.evaluate_script("window.dispatchEvent(new Event('resize'))") # Cuprite's resize doesn't fire the browser event
@@ -2742,15 +2743,23 @@ RSpec.describe 'index.html', :js, type: :feature do
         using_session(:presenter) do
           load_presentation
           log_in_as_host
+
+          # window.MULTIPLEX.socket is a seam for exactly this: Chrome's CDP
+          # offline emulation does not reliably sever an already-open
+          # WebSocket, so the only way to simulate a real drop here is to
+          # disconnect the actual socket the page is using. In a session,
+          # whether or not a song is live-scrolled: a screen reader hears of
+          # it only from the toast
+          page.execute_script("window.MULTIPLEX.socket.disconnect()")
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Verbindung verloren')
+          page.execute_script("window.MULTIPLEX.socket.connect()")
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Wieder verbunden')
+
           page.evaluate_script("Reveal.slide(3, 0)")
           wait_for_js("Reveal.getIndices().h === 3")
           start_live(mode: :self)
           expect(page).to have_css('#multiplex-status', text: 'Du scrollst live')
 
-          # window.MULTIPLEX.socket is a seam for exactly this: Chrome's CDP
-          # offline emulation does not reliably sever an already-open
-          # WebSocket, so the only way to simulate a real drop here is to
-          # disconnect the actual socket the page is using.
           page.execute_script("window.MULTIPLEX.socket.disconnect()")
           expect(page).to have_css('#multiplex-status', text: 'Keine Verbindung')
           expect(page).to have_css('#multiplex-status-button.multiplex-disconnected')
@@ -2760,6 +2769,15 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_css('#multiplex-status', text: 'Du scrollst live')
           expect(page).to have_no_css('#multiplex-status-button.multiplex-disconnected')
           expect(page).to have_css('#multiplex-toast.visible', text: 'Wieder verbunden')
+
+          # Leaving the session closes the socket a moment later (1.2 s), which
+          # is no lost connection
+          open_live_scroll_dialog
+          within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Die Singrunde ist beendet')
+          wait_for_js('!window.MULTIPLEX.socket.connected', timeout: 3)
+          expect(page.evaluate_script('window.MULTIPLEX.socket.connected')).to be false
+          expect(page).to have_no_css('#multiplex-toast', text: 'Verbindung verloren', visible: :all)
         end
       end
 

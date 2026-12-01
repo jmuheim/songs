@@ -150,6 +150,75 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       expect(active_element_id).to eq('runway-title')
       expect(page).to have_no_css('[data-slide-start]', visible: :all)
     end
+
+    it 'goes back to the button that opened a dialog as it closes, through every dialog that opened another, or to the slide\'s heading' do
+      load_presentation
+      # Safari gives a button no focus when it is pressed, VoiceOver's double
+      # tap included, and nor does a click from script: Chrome then has
+      # nothing to give the focus back to either
+      press_button = ->(id) { page.execute_script("document.getElementById('#{id}').click()") }
+      expect_focus_on = lambda do |id|
+        wait_for_js("document.activeElement && document.activeElement.id === #{id.to_json}")
+        expect(active_element_id).to eq(id)
+      end
+
+      # A dialog that opens by itself (a guest's invitation, a new build's
+      # dialog) has nothing to go back to: the slide's heading
+      page.execute_script("document.getElementById('update-modal').showModal()")
+      page.execute_script("document.getElementById('update-modal').close()")
+      expect(page).to have_no_css('#update-modal[open]')
+      wait_for_js("#{FOCUSED_HEADING} !== null")
+      expect(page.evaluate_script(FOCUSED_HEADING)).not_to be_nil
+
+      sleep 1 # another errand: a dialog opened just as one closed belongs to its
+      press_button.('open-settings')
+      expect(page).to have_css('#settings-modal[open]')
+      press_button.('settings-close')
+      expect_focus_on.('open-settings')
+
+      # ⚙️ › Hintergrund: the settings close as the background's dialog opens
+      page.execute_script('document.activeElement.blur()')
+      press_button.('open-settings')
+      press_button.('open-background')
+      expect(page).to have_css('#background-modal[open]')
+      expect(page).to have_no_css('#settings-modal[open]')
+      press_button.('background-close')
+      expect_focus_on.('open-settings')
+
+      # 🔥 › 🎟️, closed by Esc
+      page.execute_script('document.activeElement.blur()')
+      press_button.('multiplex-status-button')
+      press_button.('session-join')
+      expect(page).to have_css('#join-modal[open]')
+      press(:escape)
+      expect(page).to have_no_css('#join-modal[open]')
+      expect_focus_on.('multiplex-status-button')
+
+      # „Lieder von", in the table of contents
+      page.execute_script('Reveal.slide(1, 0)')
+      expect_focus_on_heading('Inhaltsverzeichnis')
+      press_button.('toc-filter-gastgeber-open')
+      expect(page).to have_css('#gastgeber-modal[open]')
+      press_button.('gastgeber-ok')
+      expect_focus_on.('toc-filter-gastgeber-open')
+
+      # Logging in as host: 🔥 › 🔑, the password sent without a click (the
+      # keyboard's Go), „Lieder von" by itself, then the QR code as that
+      # closes. One errand: back to 🔥
+      press_button.('multiplex-status-button')
+      press_button.('host-login')
+      expect(page).to have_css('#host-modal[open]')
+      page.execute_script(<<~JS)
+        document.getElementById('host-pw').value = window.MULTIPLEX.password;
+        document.querySelector('#host-modal form').requestSubmit();
+      JS
+      expect(page).to have_css('#gastgeber-modal[open]')
+      press_button.('gastgeber-ok')
+      expect(page).to have_css('#qr-modal[open]')
+      press_button.('qr-close')
+      expect(page).to have_no_css('#qr-modal[open]')
+      expect_focus_on.('multiplex-status-button')
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -308,6 +377,14 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       using_session(:guest) do
         expect_focus_on_heading('Inhaltsverzeichnis')
         expect(page).to have_css('#multiplex-toast.visible', text: 'Du kannst jetzt wieder frei navigieren')
+        # Seen and heard alike: the toast is the live region. Filled while
+        # visibility: hidden and shown after, VoiceOver read it out twice; it
+        # is hidden by its opacity alone now, and empty meanwhile
+        expect(page).to have_css('#multiplex-toast.visible[role="status"]:not([aria-hidden])')
+        expect(page).to have_no_css('[role="status"].visually-hidden, .visually-hidden [role="status"], [aria-live].visually-hidden', visible: :all)
+        expect(page).to have_no_css('#multiplex-toast.visible', wait: 8)
+        expect(page).to have_css('#multiplex-toast:empty', visible: :all)
+        expect(page.evaluate_script("getComputedStyle(document.getElementById('multiplex-toast')).visibility")).to eq('visible')
       end
     end
   end

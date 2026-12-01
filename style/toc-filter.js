@@ -35,6 +35,8 @@
     var inSession = false;
     var hosting = false; // in a session, as its host
     var onSessionChange = null;
+    var onResult = null;
+    var resultPending = false; // a Gastgeber ticked in the dialog, said once it closes
 
     function matches(li, select, attr) {
       if (!select || !select.value) return true; // that category has no filter active
@@ -58,18 +60,31 @@
         var checked = checkedHosts();
         selection.textContent = checked.length === gastgeber.length ? 'Alle' : checked.join(', ') || 'Niemand';
       }
-      var anyVisible = false;
+      var visible = 0;
       items.forEach(function (li) {
         var shown = matches(li, sprache, 'data-sprache') && matches(li, genre, 'data-genre') && matchesGastgeber(li);
         li.classList.toggle('toc-hidden', !shown);
-        if (shown) anyVisible = true;
+        if (shown) visible++;
       });
-      if (empty) empty.classList.toggle('toc-hidden', anyVisible);
+      if (empty) empty.classList.toggle('toc-hidden', visible > 0);
+      return visible;
+    }
+
+    // How many songs a change of one's own leaves, for the eye and for a
+    // screen reader alike (body-controls.html shows it as a toast). Not while
+    // the Gastgeber dialog is open: what is said behind a modal dialog, nobody
+    // hears. It is said as the dialog closes.
+    function sayResult(visible) {
+      if (dialog && dialog.open) { resultPending = true; return; }
+      resultPending = false;
+      if (onResult) {
+        onResult(visible === 0 ? 'Keine Lieder gefunden' : visible === 1 ? '1 Lied gefunden' : visible + ' Lieder gefunden');
+      }
     }
 
     // A change of one's own. In a session, the host's is every list's
     function changed() {
-      render();
+      sayResult(render());
       if (hosting && onSessionChange) {
         onSessionChange({ present: checkedHosts(), sprache: sprache ? sprache.value : '', genre: genre ? genre.value : '' });
       }
@@ -107,6 +122,7 @@
       dialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
       dialog.addEventListener('keypress', function (e) { e.stopPropagation(); });
       dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+      dialog.addEventListener('close', function () { if (resultPending) sayResult(render()); });
     }
 
     // In a session the filter stops being one's own: the Gastgeber checkboxes
@@ -151,7 +167,9 @@
         return true;
       },
       // The host's own changes, { present, sprache, genre }, to pass on to the session
-      onSessionChange: function (fn) { onSessionChange = fn; }
+      onSessionChange: function (fn) { onSessionChange = fn; },
+      // How many songs a change of one's own leaves, as words: „12 Lieder gefunden"
+      onResult: function (fn) { onResult = fn; }
     };
 
     render();

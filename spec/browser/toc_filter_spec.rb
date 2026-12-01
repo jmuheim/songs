@@ -141,7 +141,11 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
   it 'shows nothing, and says so, with no Gastgeber checked' do
     open_gastgeber
     %w[Daniel Josua Monika].each { |name| uncheck name }
+    # Not said behind the open dialog, where a screen reader wouldn't hear it,
+    # but as it closes
+    expect(page).to have_no_css('#multiplex-toast.visible', visible: :all)
     close_gastgeber
+    expect(page).to have_css('#multiplex-toast.visible', text: 'Keine Lieder gefunden')
     expect(page).to have_no_css(VISIBLE_ENTRY)
     expect(page).to have_css('#toc-filter-empty', text: 'Keine Ergebnisse')
     expect(page).to have_css('#toc-filter-gastgeber-open', text: 'Lieder von: Niemand')
@@ -150,6 +154,15 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
   it 'filters to the selected Sprache, and restores everything on "Alle", without paging the deck' do
     select 'Deutsch', from: 'Sprache'
     expect(visible_entries).to eq(['74-75 (The Connells)']) # Deutsch = {74-75}
+    # How many are left, for the eye and for a screen reader (the toast is
+    # a live region)
+    expect(page).to have_css('#multiplex-toast.visible', text: '1 Lied gefunden')
+    # As wide as the screen, its padding within it: with width: 100% on top of
+    # it, it ran past the right edge, and its words sat off centre
+    toast_edges = page.evaluate_script(<<~JS)
+      (function (r) { return [r.left, r.right - document.documentElement.clientWidth] })(document.getElementById('multiplex-toast').getBoundingClientRect())
+    JS
+    expect(toast_edges).to eq([0, 0])
     expect(page).to have_css('#TOC.present') # a select change must not navigate the deck
 
     select 'Alle', from: 'Sprache'
@@ -165,12 +178,14 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
       'I Have a Dream (ABBA)',
       'Imagine (John Lennon)'
     )
+    expect(page).to have_css('#multiplex-toast.visible', text: '3 Lieder gefunden')
     expect(page).to have_no_css('#toc-filter-empty', visible: :visible)
 
     select 'Rock', from: 'Genre'
     # Englisch ∩ Rock is empty — 74-75 (the only Rock song) is Deutsch, not Englisch.
     expect(page).to have_no_css(VISIBLE_ENTRY, visible: :all)
     expect(page).to have_css('#toc-filter-empty', text: 'Keine Ergebnisse, bitte Filter anpassen')
+    expect(page).to have_css('#multiplex-toast.visible', text: 'Keine Lieder gefunden')
 
     select 'Pop', from: 'Genre'
     expect(page).to have_no_css('#toc-filter-empty', visible: :visible) # results again, message gone
