@@ -344,11 +344,15 @@ module BuildHelpers
   # „Ende des Lieds", that takes whoever may navigate (the scroller, or anyone
   # not following) to the next song on the playlist, or the one wished most
   # (body-controls.html works it out, fills in its title and shows it; with
-  # no playlist it stays hidden). After inject_next_line_previews and before
-  # wrap_slide_content, so it lands in .slide-content below the preview, and
-  # slide-zoom.js fits it with the slide once it shows. See
-  # decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md.
+  # no playlist it stays hidden). Beside it, as hidden, „Playlist fertig",
+  # which the script shows in its place once nothing is left on the list.
+  # After inject_next_line_previews and before wrap_slide_content, so they
+  # land in .slide-content below the preview, and slide-zoom.js fits them
+  # with the slide once they show. See
+  # decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md and
+  # decisions/2026-12-01-the-playlist-dialog-lists-the-songs-to-order-them.md.
   NEXT_SONG_LABEL = 'Nächstes Lied:'
+  PLAYLIST_DONE = 'Playlist fertig'
 
   def inject_next_song_buttons(html)
     doc = Nokogiri::HTML(html)
@@ -370,6 +374,16 @@ module BuildHelpers
       button.add_child(title)
       button.add_child(Nokogiri::XML::Text.new('»', doc))
       last.add_child(button)
+
+      done = Nokogiri::XML::Node.new('p', doc)
+      done['class'] = 'playlist-done'
+      done['hidden'] = ''
+      party = Nokogiri::XML::Node.new('span', doc)
+      party['aria-hidden'] = 'true'
+      party.content = '🎉'
+      done.add_child(party)
+      done.add_child(Nokogiri::XML::Text.new(" #{PLAYLIST_DONE}", doc))
+      last.add_child(done)
     end
     doc.to_html
   end

@@ -52,8 +52,10 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
   end
 
-  # ⚙️ › „Playlist", every device's
+  # ⚙️ › „Playlist", every device's. A toast lifts the bottom corners clear
+  # of it, and a click at the start of that slide misses ⚙️
   def open_playlist_dialog
+    wait_for_js("document.getElementById('bottom-right-controls').getAnimations().length === 0")
     click_button('⚙️ Einstellungen')
     within('#settings-modal') { click_button('Playlist') }
     expect(page).to have_visible('#playlist-modal')
@@ -82,6 +84,25 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
   end
 
   NEXT_BUTTON = 'section.present .playlist-next'.freeze
+  DONE = 'section.present .playlist-done'.freeze
+
+  # The playlist dialog's list, row by row: each song's place and its title
+  def expect_playlist(*names)
+    expect(page).to have_css('#playlist-list li', count: names.size)
+    names.each.with_index(1) do |name, place|
+      expect(page).to have_css("#playlist-list li:nth-child(#{place}) .playlist-place", text: "#{place}.", exact_text: true)
+      expect(page).to have_css("#playlist-list li:nth-child(#{place}) .playlist-song", text: name, exact_text: true)
+    end
+  end
+
+  # The middle of the first element `selector` finds, or its top (`top: 2`
+  # pixels below it), in the window's coordinates
+  def point_of(selector, top: nil)
+    page.evaluate_script(<<~JS)
+      (function (r) { return [r.left + r.width / 2, #{top ? "r.top + #{top}" : 'r.top + r.height / 2'}]; })(
+        document.querySelector(#{selector.to_json}).getBoundingClientRect())
+    JS
+  end
 
   it 'stars a song on any device outside a session, and in one wishes for it as a heart: from the TOC row or the title slide alike, outlasting a reload, gone with the session' do
     visit FixtureBuilder::URL_PATH
@@ -171,6 +192,70 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     # …and the next evening starts with them
     log_in_as_host
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
+  end
+
+  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ and dragging by ⠿ put it in order, ✕ takes a song off, a title opens it, and „Playlist fertig“ ends the last one' do
+    visit FixtureBuilder::URL_PATH
+    wait_for_reveal
+    go_to_toc
+    find(toc_heart(IMAGINE)).click
+    find(toc_heart(CONNELLS)).click
+    find(toc_heart(RIPTIDE)).click
+
+    open_playlist_dialog
+    expect_playlist('Imagine (John Lennon)', '74-75 (The Connells)', 'Riptide - Vance Joy')
+    expect(page).to have_button('Imagine (John Lennon) nach oben', disabled: true) # first already
+    expect(page).to have_button('Riptide - Vance Joy nach unten', disabled: true) # last already
+
+    # ↑ moves a song up a place, the focus staying with it for the next press,
+    # and a screen reader hears where it is now. Its star counts anew.
+    click_button('Riptide - Vance Joy nach oben')
+    expect_playlist('Imagine (John Lennon)', 'Riptide - Vance Joy', '74-75 (The Connells)')
+    expect(page.evaluate_script("document.activeElement.closest('li').dataset.song")).to eq(RIPTIDE)
+    expect(page.evaluate_script("document.activeElement.className")).to eq('playlist-up')
+    expect(page).to have_css('#playlist-status', text: 'Riptide - Vance Joy: Platz 2', visible: :all)
+    expect_heart(toc_heart(RIPTIDE), pressed: true, count: '2.', visible: :all)
+    click_button('Imagine (John Lennon) nach unten')
+    expect_playlist('Riptide - Vance Joy', 'Imagine (John Lennon)', '74-75 (The Connells)')
+    expect(page.evaluate_script("document.activeElement.className")).to eq('playlist-down') # likewise
+
+    # Dragged by its ⠿ with a real mouse (CDP's own input, not made-up
+    # events: the row holds the pointer captured), a song goes where it is
+    # let go: the Connells to the top
+    from = point_of('#playlist-list li:nth-child(3) .playlist-grip')
+    to = point_of('#playlist-list li:nth-child(1)', top: 2)
+    mouse = page.driver.browser.mouse
+    mouse.move(x: from[0], y: from[1])
+    mouse.down
+    mouse.move(x: to[0], y: to[1], steps: 8)
+    mouse.up
+    expect_playlist('74-75 (The Connells)', 'Riptide - Vance Joy', 'Imagine (John Lennon)')
+    expect_heart(toc_heart(CONNELLS), pressed: true, count: '1.', visible: :all)
+    expect(page).to have_visible('#playlist-modal') # a drag is no click on the backdrop
+
+    # ✕ takes a song off, its star with it
+    click_button('Imagine (John Lennon) entfernen')
+    expect_playlist('74-75 (The Connells)', 'Riptide - Vance Joy')
+    expect_heart(toc_heart(IMAGINE), pressed: false, count: nil, visible: :all)
+
+    # A title opens its song, the dialog closed
+    within('#playlist-list') { click_button('74-75 (The Connells)') }
+    expect(page).not_to have_visible('#playlist-modal')
+    wait_for_js('Reveal.getIndices().h === 3')
+    expect(slide_indices).to eq([3, 0])
+
+    # Played through by „Nächstes Lied": at the end of the last song,
+    # „Playlist fertig" in its place
+    last = last_slide_of(3)
+    page.execute_script("Reveal.slide(3, #{last})")
+    expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Riptide»')
+    expect(page).to have_no_css(DONE)
+    find(NEXT_BUTTON).click
+    wait_for_js('Reveal.getIndices().h === 7')
+    last = last_slide_of(7)
+    page.execute_script("Reveal.slide(7, #{last})")
+    expect(page).to have_css(DONE, text: 'Playlist fertig')
+    expect(page).to have_no_css(NEXT_BUTTON)
   end
 
   it 'counts the room: every device sees how many wish a song as wishes come and go, a reload included, and a device that fell silent drops out; a guest’s own playlist waits for afterwards' do
@@ -367,6 +452,21 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     using_session(:guest) do
       expect(page).to have_css("#{toc_heart(CONNELLS)}.song-played", visible: :all)
       expect_heart(toc_heart(RIPTIDE), pressed: true, count: '1.', visible: :all)
+    end
+
+    using_session(:host) do
+      # On to the last song left and played there: the playlist is through,
+      # on its last slide and in a toast, for the whole room
+      find(NEXT_BUTTON).click
+      wait_for_js('Reveal.getIndices().h === 7')
+      last = last_slide_of(7)
+      page.execute_script("Reveal.slide(7, #{last})")
+      expect(page).to have_css(DONE, text: 'Playlist fertig')
+      expect(page).to have_css('#multiplex-toast.visible', text: 'Playlist fertig')
+    end
+    using_session(:guest) do
+      expect(page).to have_css('#multiplex-toast.visible', text: 'Playlist fertig')
+      expect(page).to have_css(DONE, text: 'Playlist fertig') # a follower is told too
     end
 
     using_session(:host) do

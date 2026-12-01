@@ -222,6 +222,12 @@ body.chords-clickable .reveal section button.chord:hover > code,
   cursor: pointer;
 }
 
+/* „Playlist fertig", in the button's place once nothing is left on the list */
+.reveal section .playlist-done {
+  font-size: 0.6em;
+  margin: 0.8em 0 0;
+}
+
 section.stack {
   flex-direction: column;
   justify-content: center;

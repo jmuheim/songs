@@ -931,10 +931,130 @@ dialog.overlay-modal::backdrop {
 #multiplex-info-join,
 #multiplex-info-legend,
 #playlist-info,
+#playlist-empty,
 #playlist-session-info {
   font-size: 0.8em;
   opacity: 0.6;
   margin-top: -0.4em;
+}
+
+/* The playlist, a song to a row (body-controls.html): ⠿ to drag it by, its
+   place, its title (a button: it opens the song), ↑ ↓ and ✕. Wider than the
+   other dialogs, for the titles. The list scrolls, as tall as the screen
+   leaves room for (svh, a phone's bars shown), and is positioned, so that a
+   row's offsetTop is its place in it, which the drag goes by. */
+#playlist-modal .modal-box {
+  width: min(42rem, 94vw);
+}
+
+/* On a large screen set smaller, like the settings: in the dialogs' 2rem,
+   the buttons left a title a third of the row */
+@media (width >= 500px) and (height >= 500px) {
+  #playlist-modal .modal-box {
+    font-size: 1.5rem;
+  }
+}
+
+#playlist-list {
+  position: relative;
+  list-style: none;
+  margin: 0 0 0.8em;
+  padding: 0;
+  max-height: max(4.4em, 100svh - 17em);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+  font-size: 0.8em;
+}
+
+.playlist-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.1em 0;
+  background: var(--color-surface);
+}
+
+/* A finger's drag on it moves the row, never the list */
+.playlist-grip {
+  padding: 0.2em 0.4em;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  opacity: 0.6;
+}
+
+.playlist-dragging {
+  z-index: 1;
+  box-shadow: 0 0.2em 0.6em rgba(0, 0, 0, 0.5);
+}
+
+.playlist-dragging .playlist-grip {
+  cursor: grabbing;
+}
+
+.playlist-place {
+  min-width: 1.6em;
+  text-align: right;
+  font-weight: bold;
+}
+
+.modal-box .playlist-item button {
+  padding: 0.25em 0.55em;
+}
+
+.modal-box .playlist-item .playlist-song {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  background: none;
+  border-color: transparent;
+}
+
+.modal-box .playlist-item .playlist-song:hover {
+  text-decoration: underline;
+}
+
+/* A follower's: the scroller takes the room along */
+.modal-box .playlist-item .playlist-song:disabled {
+  opacity: 1;
+  cursor: default;
+  text-decoration: none;
+}
+
+.playlist-played .playlist-song {
+  opacity: 0.6;
+}
+
+/* In a session the dialog says whose playlist counts, and the list makes
+   room for it */
+#playlist-modal:has(#playlist-session-info:not([hidden])) #playlist-list {
+  max-height: max(4.4em, 100svh - 19.2em);
+}
+
+/* On a phone held upright the buttons leave a title little room, and there
+   is height to spare: it wraps rather than ending in „…". Held sideways,
+   the list takes more of the little height there is. */
+@media (width < 500px) {
+  .modal-box .playlist-item .playlist-song {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (height < 500px) {
+  #playlist-list {
+    max-height: max(4.4em, 100svh - 14.5em);
+  }
+
+  #playlist-modal:has(#playlist-session-info:not([hidden])) #playlist-list {
+    max-height: max(4.4em, 100svh - 16.7em);
+  }
 }
 
 /* The host's „Gäste dürfen Lieder wünschen" among the 🔥 dialog's buttons,

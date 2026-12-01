@@ -879,13 +879,19 @@
   </div>
 </dialog>
 
-<!-- Every device's stars are its playlist, kept on it (⚙️ › „Playlist"). In
-     a session the host's counts, and the guests' waits for afterwards. -->
+<!-- Every device's stars are its playlist, kept on it (⚙️ › „Playlist"),
+     listed here to put in order (↑ ↓, or ⠿ dragged) and to take songs off. In
+     a session the host's counts, and the guests' waits for afterwards, which
+     the dialog says only there: a phone held sideways has no room to spare.
+     The list is the script's to fill. -->
 <dialog id="playlist-modal" class="overlay-modal" aria-labelledby="playlist-title">
   <div class="modal-box">
     <h2 id="playlist-title" tabindex="-1" autofocus>Playlist</h2>
-    <p id="playlist-info">Deine Sterne sind deine Playlist, der Reihe nach, wie du sie setzt. Am Ende eines Lieds geht es mit „Nächstes Lied" weiter.</p>
-    <p id="playlist-session-info">In einer Singrunde gilt die Playlist des Gastgebers, deine bleibt dir für danach. Dürfen die Gäste wünschen, werden die Sterne zu Herzen, und als Nächstes kommt das Lied mit den meisten.</p>
+    <p id="playlist-info">Deine Sterne, der Reihe nach. Am Ende eines Lieds geht es mit „Nächstes Lied" weiter.</p>
+    <ol id="playlist-list" aria-labelledby="playlist-title"></ol>
+    <p id="playlist-empty">Noch leer: Setze Sterne bei den Liedern.</p>
+    <p id="playlist-session-info" hidden>In einer Singrunde gilt die Playlist des Gastgebers, deine bleibt dir für danach.</p>
+    <p id="playlist-status" class="visually-hidden" role="status"></p>
     <div class="modal-buttons">
       <button type="button" id="playlist-clear">Playlist leeren</button>
       <button type="button" id="playlist-close">OK</button>
@@ -1035,6 +1041,9 @@ window.addEventListener('load', function() {
   var joinCode    = document.getElementById('join-code');
   var joinInfo    = document.getElementById('join-info');
   var playlistModal    = document.getElementById('playlist-modal');
+  var playlistList     = document.getElementById('playlist-list');
+  var playlistEmpty    = document.getElementById('playlist-empty');
+  var playlistStatus   = document.getElementById('playlist-status');
   var wishModeLabel    = document.getElementById('wish-mode-label');
   var wishModeBox      = document.getElementById('wish-mode');
   var playlistClearBtn = document.getElementById('playlist-clear');
@@ -1408,10 +1417,12 @@ window.addEventListener('load', function() {
     var heardMode = data.wishMode === 'host' ? 'host' : 'all';
     var heardPlayed = Array.isArray(data.played) ? data.played : [];
     if (data.from !== hostFrom || heardMode !== wishMode || heardPlayed.join(',') !== played.join(',')) {
+      var sameHost = data.from === hostFrom, before = listPlayed();
       hostFrom = data.from;
       wishMode = heardMode;
       played = heardPlayed;
       renderWishes();
+      if (sameHost && !before && listPlayed()) showToast(LIST_PLAYED_TOAST);
     }
     var heardPresent = data.present || allHosts();
     var heardFilter = filterOf(data.filter);
@@ -1750,6 +1761,7 @@ window.addEventListener('load', function() {
       enabled: !secret || wishMode === 'all' || isHost
     });
     updateNextButtons();
+    if (playlistModal.open) renderPlaylist(); // what was played, while it is open
   }
 
   if (window.songWishes) {
@@ -1809,21 +1821,36 @@ window.addEventListener('load', function() {
     });
   }
 
+  // Where nothing is left but the song itself, the list has been played
+  // through: its last slide says „Playlist fertig" (p.playlist-done, built
+  // beside the button), to a follower as well.
   function updateNextButtons() {
-    var order = navMode !== 'follower' ? ranking() : [];
+    var order = ranking().filter(function(slug) { return slug in songIndex; });
     Array.prototype.forEach.call(nextButtons, function(button) {
       var from = songOf(button.closest('.slides > section'));
-      var next = order.filter(function(slug) {
-        return slug !== from && slug in songIndex && played.indexOf(slug) < 0 && passed.indexOf(slug) < 0;
-      })[0];
+      var left = order.filter(function(slug) {
+        return slug !== from && played.indexOf(slug) < 0 && passed.indexOf(slug) < 0;
+      });
+      var next = navMode !== 'follower' && left[0];
       button.hidden = !next;
       button.dataset.next = next || '';
       if (next) {
         var title = button.querySelector('.playlist-next-title'), text = songTitleAt(songIndex[next]);
         if (title.textContent !== text) title.textContent = text;
       }
+      var done = button.parentNode.querySelector('.playlist-done');
+      if (done) done.hidden = !order.length || left.length > 0;
     });
   }
+
+  // In a session, the moment the last song left on the list is played, the
+  // whole room is told: the host as it marks it, a guest as it hears it. Not
+  // a guest that joins once it was (its first word from this host).
+  function listPlayed() {
+    var order = ranking().filter(function(slug) { return slug in songIndex; });
+    return order.length > 0 && order.every(function(slug) { return played.indexOf(slug) >= 0; });
+  }
+  var LIST_PLAYED_TOAST = ['🎉 Playlist fertig'];
 
   document.addEventListener('click', function(e) {
     var button = e.target.closest('.playlist-next');
@@ -1844,10 +1871,12 @@ window.addEventListener('load', function() {
   var ending = null; // { song, h, timer } while the live scroll is on a song's last slide
   function markPlayed(song) {
     if (!isHost || played.indexOf(song) >= 0) return;
+    var before = listPlayed();
     played.push(song);
     persistSession();
     broadcastHost();
     renderWishes();
+    if (!before && listPlayed()) showToast(LIST_PLAYED_TOAST);
   }
   Reveal.on('slidechanged', function() {
     var at = Reveal.getIndices(), stack = horizontalSlides()[at.h], song = songOf(stack);
@@ -2035,6 +2064,7 @@ window.addEventListener('load', function() {
     multiplexInfoJoin.hidden = inSession;
     sessionJoinBtn.hidden = inSession;
     wishModeLabel.hidden = !isHost;
+    document.getElementById('playlist-session-info').hidden = !inSession;
     wishModeBox.checked = wishMode === 'all';
     playlistClearBtn.disabled = !playlist.length;
   }
@@ -2160,9 +2190,217 @@ window.addEventListener('load', function() {
   document.getElementById('open-playlist').addEventListener('click', function() {
     document.getElementById('settings-modal').close();
     updateControls();
+    playlistStatus.textContent = '';
+    renderPlaylist(true);
     playlistModal.showModal();
   });
   document.getElementById('playlist-close').addEventListener('click', function() { playlistModal.close(); });
+
+  // ---- Playlist: its dialog's list ----
+  // The dialog lists this device's playlist, its stars in their order. A song
+  // moves up or down by ↑ ↓, or dragged by its ⠿ (the pointer's way; ↑ ↓ are
+  // the keyboard's and a screen reader's), comes off by ✕, and opens by its
+  // title. A song the room has played (on the host's list) wears a ✓ instead
+  // of its place. The list is built afresh only when it changed, and never
+  // while a row is dragged: the stars are counted again every few seconds.
+  // See decisions/2026-12-01-the-playlist-dialog-lists-the-songs-to-order-them.md.
+  var listKey = null;
+  var dragging = null; // { li, id, y, offset, frame } while a row is dragged
+
+  // A song's name as the table of contents gives it, the artist included
+  function songName(slug) {
+    var star = document.querySelector('#TOC ol li button.song-wish[data-song="' + CSS.escape(slug) + '"]');
+    var link = star && star.parentNode.querySelector('a');
+    return link ? link.textContent.replace(/\s+/g, ' ').trim() : songTitleAt(songIndex[slug]); // Pandoc wraps its lines
+  }
+
+  function rowOf(slug) {
+    return playlistList.querySelector('li[data-song="' + CSS.escape(slug) + '"]');
+  }
+
+  // ↑, ↓ or ✕, its symbol for the eye and what it does for a screen reader
+  function listButton(className, symbol, label, disabled) {
+    var button = document.createElement('button');
+    var icon = document.createElement('span');
+    var text = document.createElement('span');
+    button.type = 'button';
+    button.className = className;
+    button.disabled = !!disabled;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = symbol;
+    text.className = 'visually-hidden';
+    text.textContent = label;
+    button.appendChild(icon);
+    button.appendChild(text);
+    return button;
+  }
+
+  function renderPlaylist(force) {
+    if (dragging) return;
+    // A song no longer in the book can't be played: off the list
+    var inBook = playlist.filter(function(slug) { return slug in songIndex; });
+    if (inBook.length !== playlist.length) { playlist = inBook; savePlaylist(); }
+    var playedHere = isHost ? played : [];
+    var follower = navMode === 'follower';
+    var key = playlist.join(',') + '|' + playedHere.join(',') + '|' + follower;
+    if (!force && key === listKey) return;
+    listKey = key;
+    playlistList.textContent = '';
+    var place = 0;
+    playlist.forEach(function(slug, i) {
+      var name = songName(slug), done = playedHere.indexOf(slug) >= 0;
+      var li = document.createElement('li');
+      var grip = document.createElement('span');
+      var mark = document.createElement('span');
+      var open = document.createElement('button');
+      li.className = 'playlist-item' + (done ? ' playlist-played' : '');
+      li.dataset.song = slug;
+      grip.className = 'playlist-grip';
+      grip.setAttribute('aria-hidden', 'true');
+      grip.textContent = '⠿';
+      mark.className = 'playlist-place';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = done ? '✓' : ++place + '.';
+      open.type = 'button';
+      open.className = 'playlist-song';
+      open.textContent = name;
+      open.disabled = follower; // the scroller takes the room along
+      if (done) {
+        var gespielt = document.createElement('span');
+        gespielt.className = 'visually-hidden';
+        gespielt.textContent = ', gespielt';
+        open.appendChild(gespielt);
+      }
+      li.appendChild(grip);
+      li.appendChild(mark);
+      li.appendChild(open);
+      li.appendChild(listButton('playlist-up', '↑', name + ' nach oben', i === 0));
+      li.appendChild(listButton('playlist-down', '↓', name + ' nach unten', i === playlist.length - 1));
+      li.appendChild(listButton('playlist-remove', '✕', name + ' entfernen'));
+      playlistList.appendChild(li);
+    });
+    playlistList.hidden = !playlist.length;
+    playlistEmpty.hidden = !!playlist.length;
+  }
+
+  // A change made here: kept, sent where the playlist is the room's, and
+  // shown on the stars, in „Nächstes Lied" and in the list. `slug` moved:
+  // its new place is said, for a screen reader.
+  function playlistChanged(slug) {
+    savePlaylist();
+    if (ownsPlaylist()) broadcastWishes();
+    renderWishes();
+    renderPlaylist();
+    updateControls(); // „Playlist leeren"
+    var row = slug && rowOf(slug);
+    if (row) {
+      var mark = row.querySelector('.playlist-place').textContent;
+      playlistStatus.textContent = songName(slug) + ': ' + (mark === '✓' ? 'gespielt' : 'Platz ' + parseInt(mark, 10));
+    }
+  }
+
+  playlistList.addEventListener('click', function(e) {
+    var button = e.target.closest('button'), li = button && button.closest('li');
+    if (!li) return;
+    var slug = li.dataset.song, i = playlist.indexOf(slug);
+    if (i < 0) return;
+    if (button.classList.contains('playlist-song')) {
+      if (navMode === 'follower') return;
+      playlistModal.close();
+      Reveal.slide(songIndex[slug], 0);
+      return;
+    }
+    if (button.classList.contains('playlist-remove')) {
+      playlist.splice(i, 1);
+      playlistChanged();
+      playlistStatus.textContent = songName(slug) + ' entfernt';
+      // On to the row that took its place, or the one before, or the title
+      var removes = playlistList.querySelectorAll('.playlist-remove');
+      (removes[Math.min(i, removes.length - 1)] || document.getElementById('playlist-title')).focus();
+      return;
+    }
+    var up = button.classList.contains('playlist-up'), to = up ? i - 1 : i + 1;
+    if (to < 0 || to >= playlist.length) return;
+    playlist.splice(to, 0, playlist.splice(i, 1)[0]);
+    playlistChanged(slug);
+    // The focus stays with the song, on the button pressed; at an end of the
+    // list, where that one is disabled, on the other
+    var row = rowOf(slug);
+    var same = row.querySelector(up ? '.playlist-up' : '.playlist-down');
+    var other = row.querySelector(up ? '.playlist-down' : '.playlist-up');
+    (!same.disabled ? same : !other.disabled ? other : row.querySelector('.playlist-song')).focus();
+  });
+
+  // Dragged by its ⠿: the row follows the pointer, and the others make way
+  // as its middle passes theirs; let go, the order is taken. Held near the
+  // list's top or bottom edge, the list scrolls. touch-action: none on the
+  // grip (night.css) keeps a finger's drag from scrolling the list instead.
+  function naturalTop(li) {
+    return playlistList.getBoundingClientRect().top + playlistList.clientTop + li.offsetTop - playlistList.scrollTop;
+  }
+
+  function dragTo(y) {
+    var li = dragging.li, middle = y - dragging.offset + li.offsetHeight / 2, next, prev;
+    while ((next = li.nextElementSibling) && middle > naturalTop(next) + next.offsetHeight / 2) {
+      playlistList.insertBefore(next, li);
+    }
+    while ((prev = li.previousElementSibling) && middle < naturalTop(prev) + prev.offsetHeight / 2) {
+      playlistList.insertBefore(li, prev);
+    }
+    li.style.transform = 'translateY(' + (y - dragging.offset - naturalTop(li)) + 'px)';
+  }
+
+  function dragFrame() {
+    if (!dragging) return;
+    var box = playlistList.getBoundingClientRect(), edge = 30;
+    var step = dragging.y < box.top + edge ? -8 : dragging.y > box.bottom - edge ? 8 : 0;
+    if (step) {
+      playlistList.scrollTop += step;
+      dragTo(dragging.y);
+    }
+    dragging.frame = requestAnimationFrame(dragFrame);
+  }
+
+  function stopDragging() {
+    var li = dragging.li;
+    cancelAnimationFrame(dragging.frame);
+    li.style.transform = '';
+    li.classList.remove('playlist-dragging');
+    dragging = null;
+    return li;
+  }
+
+  playlistList.addEventListener('pointerdown', function(e) {
+    var grip = e.target.closest('.playlist-grip');
+    if (!grip || e.button > 0 || dragging) return;
+    e.preventDefault();
+    var li = grip.closest('li');
+    grip.setPointerCapture(e.pointerId);
+    dragging = { li: li, id: e.pointerId, y: e.clientY, offset: e.clientY - naturalTop(li) };
+    li.classList.add('playlist-dragging');
+    dragFrame();
+  });
+  playlistList.addEventListener('pointermove', function(e) {
+    if (!dragging || e.pointerId !== dragging.id) return;
+    dragging.y = e.clientY;
+    dragTo(e.clientY);
+  });
+  playlistList.addEventListener('pointerup', function(e) {
+    if (!dragging || e.pointerId !== dragging.id) return;
+    var slug = stopDragging().dataset.song;
+    var order = Array.prototype.map.call(playlistList.children, function(row) { return row.dataset.song; });
+    if (order.join(',') === playlist.join(',')) return;
+    playlist = order;
+    playlistChanged(slug);
+  });
+  // Cancelled (the browser took the pointer over): back as it was
+  function cancelDrag(e) {
+    if (!dragging || (e.pointerId !== undefined && e.pointerId !== dragging.id)) return;
+    stopDragging();
+    renderPlaylist(true);
+  }
+  playlistList.addEventListener('pointercancel', cancelDrag);
+  playlistModal.addEventListener('close', function(e) { cancelDrag(e); });
 
   // The guests' hearts count, or the host's playlist alone: for the session
   // this device hosts, and the next one it opens
