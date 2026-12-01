@@ -579,24 +579,27 @@
   // The corner buttons, and a desktop's chevrons, fade out a few seconds after
   // the page loads, the first time with their labels shown. A tap anywhere, a
   // mouse that moves, the keyboard's focus on one or a scroll of the table of
-  // contents brings them back, to fade again (night.css). A swipe or a key
-  // that pages doesn't: they would be up on every slide. Nor does a tap that
-  // does something of its own, on a chord, a link or the TOC's filter, or one
-  // that closes a chord's fingering (chords.js closes it on any click).
-  // Faded, they let a tap through to the slide, so one on an invisible ⚙️
-  // only brings them back.
+  // contents brings them back, to fade again (night.css); a finger's next tap
+  // puts them away at once, quickly. A swipe or a key that pages doesn't:
+  // they would be up on every slide. Nor does a tap that does something of
+  // its own, on a chord, a link or the TOC's filter, or one that closes a
+  // chord's fingering (chords.js closes it on any click). Faded, they let a
+  // tap through to the slide, so one on an invisible ⚙️ only brings them back.
   (function() {
     if (window.CONTROLS_STAY) return; // the specs, but the one about this
     var ms = window.CONTROLS_MS || { first: 5000, again: 3000 }; // which shortens these
     var ACTS = 'a, button, select, input, label, #chord-tooltip';
     var body = document.body, timer = null, down = null, downOn = null, acts = false, mouse = null;
+    function rest(quick) {
+      clearTimeout(timer);
+      body.classList.remove('controls-intro');
+      body.classList.toggle('controls-dismissed', quick);
+      body.classList.add('controls-idle');
+    }
     function wake(delay) {
       body.classList.remove('controls-idle');
       clearTimeout(timer);
-      timer = setTimeout(function() {
-        body.classList.remove('controls-intro');
-        body.classList.add('controls-idle');
-      }, delay || ms.again);
+      timer = setTimeout(function() { rest(false); }, delay || ms.again);
     }
     body.classList.add('controls-intro');
     wake(ms.first);
@@ -608,7 +611,12 @@
     }, true);
     window.addEventListener('pointerup', function(e) {
       var tap = down && Math.abs(e.clientX - down.x) < 10 && Math.abs(e.clientY - down.y) < 10;
-      if ((tap || e.pointerType === 'mouse') && !acts) wake();
+      // A finger's tap while they're up puts them away. A mouse's click keeps
+      // them up: its next move would bring them back anyway.
+      if ((tap || e.pointerType === 'mouse') && !acts) {
+        if (e.pointerType !== 'mouse' && !body.classList.contains('controls-idle')) rest(true);
+        else wake();
+      }
       down = null;
     }, true);
     // The tap that brings them back mustn't press the one it landed on: the

@@ -264,6 +264,12 @@ body.controls-idle .reveal .controls button {
   pointer-events: none;
 }
 
+/* Put away by a tap, they go as quickly as they came */
+body.controls-idle.controls-dismissed .ctrl,
+body.controls-idle.controls-dismissed .reveal .controls {
+  transition-duration: 0.2s;
+}
+
 /* The button too, not just its pill: an empty chord button would still be a
    Tab stop. */
 body.chords-hidden .reveal code,

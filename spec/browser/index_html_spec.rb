@@ -355,7 +355,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('#open-settings')
     end
 
-    it 'shows them with their labels at first, fades them out, and brings them back on a tap anywhere, a moving mouse, the focus or a scroll of the TOC, but not on a swipe or a tap on a chord' do
+    it 'shows them with their labels at first, fades them out, brings them back on a tap anywhere, a moving mouse, the focus or a scroll of the TOC, but not on a swipe or a tap on a chord, and puts them away on the next tap' do
       # At first with their labels, to say what they are
       expect(page).to have_visible('#open-settings')
       expect(tooltip_shown?('go-to-toc')).to be true
@@ -407,6 +407,23 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(idle?).to be false
       wait_until_idle
       expect(page).to have_visible('#multiplex-status-button')
+
+      # Up after a tap, the next one puts them away at once, not when their
+      # time is up (only a tap sets controls-dismissed, for a quicker fade).
+      # Only now: a tap or a click moves where Shift+Tab above went on from.
+      finger_tap(640, 700)
+      expect(idle?).to be false
+      finger_tap(640, 700)
+      expect(idle?).to be true
+      expect(page).to have_css('body.controls-dismissed')
+      expect(page).to have_no_css('#open-settings')
+
+      # A mouse's click keeps them up: its next move would bring them back
+      # anyway
+      page.driver.browser.mouse.move(x: 600, y: 400)
+      page.driver.browser.mouse.click(x: 620, y: 420)
+      expect(idle?).to be false
+      wait_until_idle
 
       # A tap that does something of its own doesn't bring them back: one on
       # a chord, for its fingering, and the one elsewhere that closes it again
