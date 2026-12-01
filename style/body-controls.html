@@ -7,7 +7,7 @@
 </div>
 <div id="multiplex-toast" role="status" aria-live="polite"></div>
 <div id="bottom-left-controls" class="controls-group controls-bottom">
-  <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">🔥</span> <span class="visually-hidden" id="multiplex-status" role="status">Kein Live-Scrollen aktiv</span></button>
+  <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">🔥</span> <span class="visually-hidden" id="multiplex-status" role="status">Singrunde starten</span></button>
 </div>
 <div id="bottom-right-controls" class="controls-group controls-bottom">
   <button id="open-settings" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">⚙️</span> <span class="visually-hidden">Einstellungen</span></button>
@@ -863,7 +863,7 @@
   <div class="modal-box">
     <h2 id="multiplex-info-title" tabindex="-1" autofocus>Live-Scrollen</h2>
     <p id="multiplex-info-status"></p>
-    <p id="multiplex-info-join">Scanne den QR-Code eines Gastgebers oder gib den Code der Runde ein, um mitzulesen.</p>
+    <p id="multiplex-info-join">Scanne den QR-Code eines Gastgebers oder gib den Code der Singrunde ein, um mitzulesen.</p>
     <p id="multiplex-info-legend">●&nbsp;Du scrollst &nbsp;○&nbsp;Du folgst &nbsp;●&nbsp;Warte auf Gast &nbsp;⦸&nbsp;Keine Verbindung</p>
     <div class="modal-buttons modal-buttons-stacked">
       <button id="live-toggle" aria-haspopup="dialog" aria-pressed="false" aria-describedby="live-toggle-hint" hidden><span aria-hidden="true">🚀</span> <span id="live-toggle-label">Live-Scrollen starten</span></button>
@@ -872,8 +872,8 @@
       <button id="show-qr" aria-haspopup="dialog" hidden><span aria-hidden="true">🔗</span> QR-Code zeigen</button>
       <button id="session-join" aria-haspopup="dialog"><span aria-hidden="true">🎟️</span> Mit Code beitreten</button>
       <button id="host-login" aria-haspopup="dialog"><span aria-hidden="true">🔑</span> <span id="host-login-label">Als Gastgeber anmelden</span></button>
-      <button id="session-leave" hidden><span aria-hidden="true">🚪</span> Runde verlassen</button>
-      <button id="session-end" hidden><span aria-hidden="true">🏁</span> Runde beenden</button>
+      <button id="session-leave" hidden><span aria-hidden="true">🚪</span> Singrunde verlassen</button>
+      <button id="session-end" hidden><span aria-hidden="true">🏁</span> Singrunde beenden</button>
       <button id="multiplex-info-close">Schliessen</button>
     </div>
   </div>
@@ -885,7 +885,7 @@
   <div class="modal-box">
     <h2 id="playlist-title" tabindex="-1" autofocus>Playlist</h2>
     <p id="playlist-info">Deine Sterne sind deine Playlist, der Reihe nach, wie du sie setzt. Am Ende eines Lieds geht es mit „Nächstes Lied" weiter.</p>
-    <p id="playlist-session-info">In einer Runde gilt die Playlist des Gastgebers, deine bleibt dir für danach. Dürfen die Gäste wünschen, werden die Sterne zu Herzen, und als Nächstes kommt das Lied mit den meisten.</p>
+    <p id="playlist-session-info">In einer Singrunde gilt die Playlist des Gastgebers, deine bleibt dir für danach. Dürfen die Gäste wünschen, werden die Sterne zu Herzen, und als Nächstes kommt das Lied mit den meisten.</p>
     <div class="modal-buttons">
       <button type="button" id="playlist-clear">Playlist leeren</button>
       <button type="button" id="playlist-close">OK</button>
@@ -910,8 +910,8 @@
 
 <dialog id="join-modal" class="overlay-modal" aria-labelledby="join-title">
   <form class="modal-box" method="dialog">
-    <h2 id="join-title">Runde beitreten</h2>
-    <p id="join-info" role="status">Der Code steht unter dem QR-Code der Runde.</p>
+    <h2 id="join-title">Singrunde beitreten</h2>
+    <p id="join-info" role="status">Der Code steht unter dem QR-Code der Singrunde.</p>
     <label for="join-code">Code</label>
     <input type="text" id="join-code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus>
     <div class="modal-buttons">
@@ -1542,7 +1542,7 @@ window.addEventListener('load', function() {
   // Only the session's current host ends it, not one that was taken over.
   function onEndMessage(data) {
     if (data.claim < heardClaim) return;
-    leaveSession(['Die Runde ist beendet'], true);
+    leaveSession(['Die Singrunde ist beendet'], true);
   }
 
   // The scroller leads, wherever it goes; a follower cannot wander off — not
@@ -1560,8 +1560,11 @@ window.addEventListener('load', function() {
 
   // ---- Status ----
   var statusIntervalHb = function() { return cfg.heartbeat || HEARTBEAT_MS; };
+  // 🔥's name, and so its tooltip: this device's role in a session, and
+  // outside one what the button is there for. The dialog's status line says
+  // the same, but „Keine Singrunde" where there is none (dialogStatusText).
   function statusText() {
-    if (!secret) return 'Keine Runde';
+    if (!secret) return 'Singrunde starten';
     if (!socket.connected) return everConnected ? 'Keine Verbindung' : 'Verbinde …';
     if (live) {
       if (live.scrollerId === senderId) return isHost ? 'Du scrollst live' : 'Du scrollst für alle';
@@ -1570,6 +1573,7 @@ window.addEventListener('load', function() {
     }
     return isHost ? 'Du bist Gastgeber' : 'Kein Live-Scrollen aktiv';
   }
+  function dialogStatusText() { return secret ? statusText() : 'Keine Singrunde'; }
 
   // The bottom-left button's shape/colour double the status text
   // graphically: a filled dot when this device drives the scroll (self-scroll
@@ -1582,7 +1586,7 @@ window.addEventListener('load', function() {
   function updateStatus() {
     var text = statusText();
     if (statusEl.textContent !== text) statusEl.textContent = text;
-    if (multiplexModal.open) multiplexInfoStatus.textContent = text;
+    if (multiplexModal.open) multiplexInfoStatus.textContent = dialogStatusText();
 
     multiplexBtn.classList.toggle('multiplex-driving', !!live && live.scrollerId === senderId);
     multiplexBtn.classList.toggle('multiplex-following', !!live && !!live.scrollerId && live.scrollerId !== senderId);
@@ -2004,13 +2008,13 @@ window.addEventListener('load', function() {
     send(end);
     setTimeout(function() { send(end); }, 400);
     setTimeout(function() { send(end); }, 1000);
-    leaveSession(['Die Runde ist beendet'], true);
+    leaveSession(['Die Singrunde ist beendet'], true);
   }
 
   // What the 🔥 dialog offers depends on the role: 🚀, „Gäste dürfen Lieder
-  // wünschen" and „Runde beenden" to the host, 🔗 to anyone in a session,
-  // „Runde verlassen" to anyone in it but the host, the login to anyone but
-  // the host.
+  // wünschen" and „Singrunde beenden" to the host, 🔗 to anyone in a
+  // session, „Singrunde verlassen" to anyone in it but the host, the login
+  // to anyone but the host.
   function updateControls() {
     var inSession = !!secret;
     var active = isHost && !!live;
@@ -2102,7 +2106,7 @@ window.addEventListener('load', function() {
     }
     joinCode.value = formatCode(code);
     joinCode.readOnly = true;
-    joinInfo.textContent = 'Suche die Runde …';
+    joinInfo.textContent = 'Suche die Singrunde …';
     join(code);
     applyTocFilter();
     restartHeartbeat();
@@ -2114,7 +2118,7 @@ window.addEventListener('load', function() {
       var now = Date.now();
       if (socket.connected) {
         trial.connectedAt = trial.connectedAt || now;
-        if (now - trial.connectedAt > 3 * beat) failTrial('Keine Runde mit diesem Code gefunden. Stimmt er?');
+        if (now - trial.connectedAt > 3 * beat) failTrial('Keine Singrunde mit diesem Code gefunden. Stimmt er?');
       } else if (now - trial.since > 8 * beat) {
         failTrial('Keine Verbindung. Versuch es nochmals, sobald du Netz hast.');
       }
@@ -2184,7 +2188,7 @@ window.addEventListener('load', function() {
 
   sessionLeaveBtn.addEventListener('click', function() {
     multiplexModal.close();
-    leaveSession(['Du hast die Runde verlassen'], false);
+    leaveSession(['Du hast die Singrunde verlassen'], false);
   });
 
   document.getElementById('scroll-self').addEventListener('click', function() { choiceModal.close(); startLive('self'); });
@@ -2317,7 +2321,7 @@ window.addEventListener('load', function() {
 
   // ---- Multiplex status dialog ----
   multiplexBtn.addEventListener('click', function() {
-    multiplexInfoStatus.textContent = statusText();
+    multiplexInfoStatus.textContent = dialogStatusText();
     multiplexModal.showModal();
   });
   document.getElementById('multiplex-info-close').addEventListener('click', function() { multiplexModal.close(); });

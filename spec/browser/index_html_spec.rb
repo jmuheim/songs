@@ -1744,13 +1744,13 @@ RSpec.describe 'index.html', :js, type: :feature do
       it 'the password makes this device host of a new session, kept in its storage across a reload, until 🏁' do
         open_live_scroll_dialog
         within('#multiplex-info-modal') do
-          expect(page).to have_css('#multiplex-info-status', text: 'Keine Runde')
-          expect(page).to have_css('#multiplex-info-join', text: 'Scanne den QR-Code eines Gastgebers oder gib den Code der Runde ein')
+          expect(page).to have_css('#multiplex-info-status', text: 'Keine Singrunde')
+          expect(page).to have_css('#multiplex-info-join', text: 'Scanne den QR-Code eines Gastgebers oder gib den Code der Singrunde ein')
           expect(page).to have_button('🎟️ Mit Code beitreten')
           # A plain visitor has nothing to start, show or end
           expect(page).to have_no_button('🚀 Live-Scrollen starten', disabled: :all)
           expect(page).to have_no_button('🔗 QR-Code zeigen')
-          expect(page).to have_no_button('🏁 Runde beenden')
+          expect(page).to have_no_button('🏁 Singrunde beenden')
           click_button('🔑 Als Gastgeber anmelden')
         end
         expect(page).to have_visible('#host-modal')
@@ -1811,7 +1811,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_no_button('🎟️ Mit Code beitreten') # in a session already
           expect(page).to have_button('🚀 Live-Scrollen starten', disabled: true) # the title slide is no song
           expect(page).to have_button('🔗 QR-Code zeigen')
-          expect(page).to have_button('🏁 Runde beenden')
+          expect(page).to have_button('🏁 Singrunde beenden')
           expect(page).to have_no_css('#multiplex-info-join', visible: true)
           expect(page).to have_no_button('🔑 Als Gastgeber anmelden')
         end
@@ -1825,9 +1825,9 @@ RSpec.describe 'index.html', :js, type: :feature do
 
         # 🏁 leaves the session: the device forgets it, and with it what only a session offers
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { click_button('🏁 Runde beenden') }
-        expect(page).to have_css('#multiplex-toast.visible', text: 'Die Runde ist beendet')
-        expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+        within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+        expect(page).to have_css('#multiplex-toast.visible', text: 'Die Singrunde ist beendet')
+        expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
         expect(session_secret).to be_nil
         open_live_scroll_dialog
         within('#multiplex-info-modal') { expect(page).to have_no_button('🔗 QR-Code zeigen') }
@@ -2258,7 +2258,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           open_live_scroll_dialog
           within('#multiplex-info-modal') do
             expect(page).to have_no_button('🚀 Live-Scrollen beenden')
-            expect(page).to have_no_button('🏁 Runde beenden')
+            expect(page).to have_no_button('🏁 Singrunde beenden')
             expect(page).to have_button('🔗 QR-Code zeigen') # still in the session
             expect(page).to have_button('🔑 Gastgeber übernehmen') # and may take it back
           end
@@ -2321,11 +2321,11 @@ RSpec.describe 'index.html', :js, type: :feature do
             find('#join-code').set('zzzz zzzo')
             click_button('Beitreten')
             expect(page).to have_css('#join-code[readonly]')
-            expect(page).to have_css('#join-info', text: 'Keine Runde mit diesem Code gefunden. Stimmt er?')
+            expect(page).to have_css('#join-info', text: 'Keine Singrunde mit diesem Code gefunden. Stimmt er?')
             expect(page).to have_no_css('#join-code[readonly]')
           end
           expect(page).to have_visible('#join-modal') # for another try
-          expect(page).to have_css('#multiplex-status', text: 'Keine Runde', visible: :all)
+          expect(page).to have_css('#multiplex-status', text: 'Singrunde starten', visible: :all)
           expect(session_secret).to be_nil
 
           # The host's code, typed as it may come: in, once the host is heard
@@ -2379,7 +2379,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         end
         using_session(:visitor) do
           load_presentation
-          expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+          expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
         end
 
         using_session(:host_b) do
@@ -2404,15 +2404,15 @@ RSpec.describe 'index.html', :js, type: :feature do
           wait_for_js("Reveal.getIndices().h === 3")
           start_live(mode: :self)
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🏁 Runde beenden') }
-          expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+          within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+          expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
         end
         # Ending a session mid-song frees its devices, takes them to the TOC
         # and out of the session: the address loses ?live=
         using_session(:client_a) do
-          expect(page).to have_css('#multiplex-toast.visible', text: 'Die Runde ist beendet')
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Die Singrunde ist beendet')
           expect(page).to have_css('#multiplex-toast.visible', text: 'Du kannst jetzt wieder frei navigieren')
-          expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+          expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
           expect(session_secret).to be_nil
           wait_for_js("Reveal.getIndices().h === 1")
           expect(slide_indices).to eq([1, 0])
@@ -2424,11 +2424,11 @@ RSpec.describe 'index.html', :js, type: :feature do
           # A guest may leave of its own accord, even mid-song: free where it stands
           open_live_scroll_dialog
           within('#multiplex-info-modal') do
-            expect(page).to have_no_button('🏁 Runde beenden') # the host's
-            click_button('🚪 Runde verlassen')
+            expect(page).to have_no_button('🏁 Singrunde beenden') # the host's
+            click_button('🚪 Singrunde verlassen')
           end
-          expect(page).to have_css('#multiplex-toast.visible', text: 'Du hast die Runde verlassen')
-          expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Du hast die Singrunde verlassen')
+          expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
           expect(session_secret).to be_nil
           expect(page.evaluate_script("Reveal.getIndices().h")).to eq(4)
           press(:right)
@@ -2437,11 +2437,11 @@ RSpec.describe 'index.html', :js, type: :feature do
           # And stays out, across a reload too
           page.refresh
           wait_for_reveal
-          expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+          expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
         end
         using_session(:host_b) do
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { expect(page).to have_no_button('🚪 Runde verlassen') } # the host ends it instead
+          within('#multiplex-info-modal') { expect(page).to have_no_button('🚪 Singrunde verlassen') } # the host ends it instead
         end
       end
 
@@ -2519,7 +2519,7 @@ RSpec.describe 'index.html', :js, type: :feature do
 
           # Out of the session, the checkboxes are a filter of the guest's own again, all checked
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🚪 Runde verlassen') }
+          within('#multiplex-info-modal') { click_button('🚪 Singrunde verlassen') }
           expect(page).to have_css(button, text: 'Lieder von: Alle')
           click_button('Lieder von')
           within('#gastgeber-modal') do
@@ -2627,7 +2627,7 @@ RSpec.describe 'index.html', :js, type: :feature do
 
           # Out of the session, the filter is one's own again, and nothing is filtered
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🚪 Runde verlassen') }
+          within('#multiplex-info-modal') { click_button('🚪 Singrunde verlassen') }
           expect(page).to have_select('Sprache', selected: 'Alle', disabled: false)
           expect(page).to have_select('Genre', selected: 'Alle', disabled: false)
           expect(toc_entries.size).to eq(5)
@@ -2768,7 +2768,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page.evaluate_script('window._liveEnded')).to be >= 3
 
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🏁 Runde beenden') }
+          within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
           wait_for_js("window._sessionEnded >= 3") # now, and again over the next second
           expect(page.evaluate_script('window._sessionEnded')).to be >= 3
         end
@@ -2809,7 +2809,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         find('#multiplex-status-button').click
         expect(page).to have_visible('#multiplex-info-modal')
         expect(active_element_id).to eq('multiplex-info-title')
-        expect(page).to have_css('#multiplex-info-status', text: 'Keine Runde')
+        expect(page).to have_css('#multiplex-info-status', text: 'Keine Singrunde')
         within('#multiplex-info-modal') do # outside a session, only the way in
           expect(page).to have_button('🔑 Als Gastgeber anmelden')
           expect(page).to have_no_button('🔗 QR-Code zeigen')
@@ -2956,7 +2956,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         # Reveal writes the address itself, at most once a second, and a write
         # it deferred carries the query string of the moment it was asked
         # for: had it ever seen ?live=, it could put it back a second after it
-        # was dropped — and after „Runde verlassen", a reload joined again.
+        # was dropped — and after „Singrunde verlassen", a reload joined again.
         # So ?live= is gone before Reveal starts, and no write carries it.
         expect(page.evaluate_script("window._addresses.length")).to be > 0 # Reveal's own, at least
         expect(page.evaluate_script("window._addresses.filter(function(a) { return /[?&]live=/.test(a); })")).to eq([])
@@ -2996,7 +2996,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         age.call(13)
         page.refresh
         wait_for_reveal
-        expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+        expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
         expect(session_secret).to be_nil
       end
     end

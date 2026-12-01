@@ -98,8 +98,8 @@
     // document, and closes on a click on its backdrop.
     var INFO = {
       own: 'Zeigt die Lieder der angehakten Gastgeber. Wer abgehakt ist, fehlt in der Liste.',
-      host: 'Wer ist heute Abend dabei? Alle in der Runde sehen nur die Lieder der angehakten Gastgeber. Wählst du eine Sprache oder ein Genre, gilt das auch für alle; bei „Alle" filtern die Gäste selbst.',
-      guest: 'Der Gastgeber wählt für alle in der Runde, wessen Lieder heute Abend gespielt werden können. Wählt der Gastgeber eine Sprache oder ein Genre, gilt das auch für alle.'
+      host: 'Wer ist heute Abend dabei? Alle in der Singrunde sehen nur die Lieder der angehakten Gastgeber. Wählst du eine Sprache oder ein Genre, gilt das auch für alle; bei „Alle" filtern die Gäste selbst.',
+      guest: 'Der Gastgeber wählt für alle in der Singrunde, wessen Lieder heute Abend gespielt werden können. Wählt der Gastgeber eine Sprache oder ein Genre, gilt das auch für alle.'
     };
     if (dialog) {
       if (openBtn) openBtn.addEventListener('click', function () { dialog.showModal(); });

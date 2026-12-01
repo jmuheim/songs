@@ -89,7 +89,7 @@ Nothing but blank lines may sit between the H1 and the first H2 — a capo note 
 
 The song book uses the [Reveal.js multiplex plugin](https://revealjs.com/multiplex/) so everyone in the room can follow along on their own device — from song to song, led by the evening's host or by a volunteer.
 
-Each evening is a **session** („Runde" on screen) of its own. Whoever leads it taps 🔥 › 🔑 „Als Gastgeber anmelden" and enters the password: that opens a new session; once you have said whose songs the evening has, its QR code shows. The others join by scanning it (later on: 🔥 › 🔗). Whoever has just scanned it sees their own copy of the code at once, with a hint to let further guests scan it — anyone in the session can show it, so a neighbour can let a latecomer in. Each device then keeps the session in its own storage — reloading, a new tab or the song book reopened from the home screen stay in it — until the host ends it (🏁), a guest leaves it (🚪), or nothing has been heard of it for 12 hours. A device that never scanned a code is in no session, and nobody's evening ever moves its screen; two evenings at the same time never touch each other.
+Each evening is a **session** („Singrunde" on screen) of its own. Whoever leads it taps 🔥 › 🔑 „Als Gastgeber anmelden" and enters the password: that opens a new session; once you have said whose songs the evening has, its QR code shows. The others join by scanning it (later on: 🔥 › 🔗). Whoever has just scanned it sees their own copy of the code at once, with a hint to let further guests scan it — anyone in the session can show it, so a neighbour can let a latecomer in. Each device then keeps the session in its own storage — reloading, a new tab or the song book reopened from the home screen stay in it — until the host ends it (🏁), a guest leaves it (🚪), or nothing has been heard of it for 12 hours. A device that never scanned a code is in no session, and nobody's evening ever moves its screen; two evenings at the same time never touch each other.
 
 | Button | Position | Function |
 |--------|----------|----------|
@@ -109,8 +109,8 @@ In the 🔥 dialog:
 | 🚀 | Host only: start live scrolling on the current song (songs only), or end it, wherever the room is |
 | ☑️ | Host only: „Gäste dürfen Lieder wünschen" — whether the guests' hearts count, or the host's playlist alone |
 | 🔗 | In a session: show its QR code — scan to join — and below it the session's code, to type in instead |
-| 🚪 | Guests: „Runde verlassen" — this device leaves the session |
-| 🏁 | Host only: „Runde beenden" — everyone leaves the session |
+| 🚪 | Guests: „Singrunde verlassen" — this device leaves the session |
+| 🏁 | Host only: „Singrunde beenden" — everyone leaves the session |
 
 Navigate to a song, then tap 🔥 › 🚀 and choose **„Ich selber möchte scrollen"** to scroll it yourself, or **„Ein Gast soll scrollen"** to let someone in the audience take over. In guest mode everyone in the session is asked whether they want to scroll; the first to accept leads, and the rest follow. Within a song, whoever scrolls moves up and down only — the arrow keys and swipes sideways do nothing, so a slip never takes the room to the next song — and has no overview (Esc/O) meanwhile. At the end of a song, they move on themselves: 📖 to the table of contents and a song there, or „Nächstes Lied" on the song's last slide. The room follows them everywhere, and they keep scrolling until the host ends it.
 
@@ -124,7 +124,7 @@ In a session, the host's playlist is the room's, and on every other device the s
 
 There is one host at a time. Another device in the session can take the role over with 🔥 › 🔑 „Gastgeber übernehmen" (and the password) — no need for the old host to hand anything on, which a phone with a flat battery couldn't. The old host stays in the session as a participant, and live scrolling carries on, its scroller included.
 
-The badge on 🔥 shows at a glance who's driving — a filled dot for you, a ring while you follow someone else, amber while waiting for a guest, a strike through it if the connection drops — and a tap opens a dialog spelling it out in words: „Du scrollst live", „Warte auf Gast …", „Gast scrollt", „Du scrollst für alle", „Folgt", „Du bist Gastgeber", „Kein Live-Scrollen aktiv", „Keine Runde" or „Keine Verbindung".
+The badge on 🔥 shows at a glance who's driving — a filled dot for you, a ring while you follow someone else, amber while waiting for a guest, a strike through it if the connection drops — and a tap opens a dialog spelling it out in words: „Du scrollst live", „Warte auf Gast …", „Gast scrollt", „Du scrollst für alle", „Folgt", „Du bist Gastgeber", „Kein Live-Scrollen aktiv", „Keine Singrunde" or „Keine Verbindung". Outside a session, the tooltip of 🔥 reads „Singrunde starten".
 
 Every role survives a reload: the host stays host, and whoever scrolls or follows is back in place at once.
 

@@ -48,8 +48,8 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
   def end_session
     open_live_scroll_dialog
-    within('#multiplex-info-modal') { click_button('🏁 Runde beenden') }
-    expect(page).to have_css('#multiplex-status', text: 'Keine Runde')
+    within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+    expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
   end
 
   # ⚙️ › „Playlist", every device's
@@ -245,7 +245,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
     using_session(:guest) do
       # The wishes went with the evening, and its own playlist is back
-      expect(page).to have_css('#multiplex-status', text: 'Keine Runde', visible: :all)
+      expect(page).to have_css('#multiplex-status', text: 'Singrunde starten', visible: :all)
       expect(page.evaluate_script("localStorage.getItem('multiplex-session')")).to be_nil
       expect_heart(toc_heart(CONNELLS), pressed: false, count: nil)
       expect_heart(toc_heart(DREAM), pressed: true, count: '1.')
