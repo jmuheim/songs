@@ -127,6 +127,17 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     # its transparent start under the 2px border, and a long title peeked out
     # beside the heart (on a phone)
     expect(fade_origin).to eq('border-box')
+    # Focused by the keyboard, a star's ring lies over the next row's star,
+    # whose button reaches over the ring's lower edge
+    press(:tab)           # on to the next row
+    press([:shift, :tab]) # and back, by the keyboard: with its ring
+    expect(page).to have_css("#{toc_heart(IMAGINE)}:focus-visible")
+    focused_z, next_z = page.evaluate_script(<<~JS)
+      [getComputedStyle(document.activeElement).zIndex,
+       getComputedStyle(document.activeElement.closest('li').nextElementSibling.querySelector('button.song-wish')).zIndex]
+    JS
+    expect(focused_z).to eq('1')
+    expect(next_z).to eq('auto')
 
     # The song's title slide carries the same wish
     click_link 'Imagine (John Lennon)'

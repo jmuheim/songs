@@ -447,6 +447,12 @@ button.song-wish[aria-pressed="false"]:disabled:hover .song-wish-heart {
   border-radius: 0;
 }
 
+/* The ring of a star focused by the keyboard (night.css) reaches into the
+   next row, whose star's button covered its lower edge */
+#TOC ol li button.song-wish:focus-visible {
+  z-index: 1;
+}
+
 /* On the title slide, under the title (and the artist), a little smaller */
 section.level1 button.song-wish {
   font-size: .8em;
