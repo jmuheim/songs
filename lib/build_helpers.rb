@@ -238,8 +238,11 @@ module BuildHelpers
       li['data-gastgeber'] = by_category['Gastgeber'].map { |(_, v)| v }.join(',') if by_category['Gastgeber']
       # The song's slug, from the entry's own link (Pandoc's "#/<slug>"): the
       # same id its title slide carries, so the two wish buttons share it.
+      # Decoded: Pandoc percent-encodes the link („ü" as "%C3%BC"), not the
+      # id. Undecoded, a song with an umlaut had two slugs, and its TOC star
+      # never got a place on the playlist.
       link = li.at_css('a[href^="#/"]')
-      li.add_child(wish_button(doc, song: link['href'].delete_prefix('#/'))) if link
+      li.add_child(wish_button(doc, song: URI.decode_uri_component(link['href'].delete_prefix('#/')))) if link
     end
 
     all_pairs = tags.flat_map { |song| Array(song) }.map { |(cat, val)| [cat, val.to_s.strip] }.reject { |(_, val)| val.empty? }
