@@ -1,4 +1,4 @@
-# Abilüte am Zürisee - Jakob Spörri
+# Abiglüte am Zürisee - Jakob Spörri
 
 ## Infos über das Lied
 
