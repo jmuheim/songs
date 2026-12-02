@@ -253,6 +253,8 @@ module BuildHelpers
       # id. Undecoded, a song with an umlaut had two slugs, and its TOC star
       # never got a place on the playlist.
       link = li.at_css('a[href^="#/"]')
+      lang = song_lang(tags[i])
+      link['lang'] = lang if link && lang # the song's title, in its language (inject_song_languages)
       li.add_child(wish_button(doc, song: URI.decode_uri_component(link['href'].delete_prefix('#/')))) if link
     end
 
@@ -293,6 +295,39 @@ module BuildHelpers
     empty_message.content = 'Keine Ergebnisse, bitte Filter anpassen'
     list.add_next_sibling(empty_message)
 
+    doc.to_html
+  end
+
+  # A song's language, for a screen reader to pick its voice by: from its
+  # Sprache tag, where that is another than the page's (`lang: de-CH`, the
+  # song book's own words). Deutsch and Mundart are the page's: no screen
+  # reader has a voice for Swiss German (gsw), and a German one reads Mundart
+  # better than any other. „Andere" names none. See
+  # decisions/2026-12-02-a-song-speaks-its-own-language.md.
+  SONG_LANGUAGES = { 'Englisch' => 'en', 'Italienisch' => 'it', 'Spanisch' => 'es' }.freeze
+
+  def song_lang(tags)
+    sprache = Array(tags).find { |(cat, _)| cat == 'Sprache' }
+    SONG_LANGUAGES[sprache&.last.to_s.strip]
+  end
+
+  # Puts a song's language (song_lang, tags in the order of the songs) on what
+  # is the song's own: its title and its lyrics, not the song book's words
+  # around them (the sub-slides' headings, „Danach:", „Ende des Lieds", the
+  # ABOUT_HEADING slide), or a screen reader would read „Refrain" in English.
+  # After split_song_artist, so the title alone, and before
+  # inject_next_line_previews, so a preview's copy of a line takes it along
+  # (first_line). The table of contents' entries get it in inject_toc_filter.
+  def inject_song_languages(html, tags:)
+    doc = Nokogiri::HTML(html)
+    song_stacks(doc).each_with_index do |stack, i|
+      lang = song_lang(tags[i]) or next
+      title = stack.at_css('> section.level1 > h1')
+      title['lang'] = lang if title
+      sung_slides(stack).each do |slide|
+        slide.element_children.each { |block| block['lang'] = lang unless block.name.match?(/\Ah\d\z/) }
+      end
+    end
     doc.to_html
   end
 
@@ -401,11 +436,13 @@ module BuildHelpers
 
   # A copy of a slide's first line: its first block after the heading, up to
   # the first <br> (markdown+hard_line_breaks makes every source line break
-  # one). Pandoc's own soft wraps become plain spaces.
+  # one). Pandoc's own soft wraps become plain spaces. A line in the song's
+  # language (inject_song_languages) comes in a span that says so.
   def first_line(slide)
     block = slide.element_children.find { |el| !el.name.match?(/\Ah\d\z/) }
     return [] unless block
 
+    lang = block['lang']
     block = block.at_css('li') || block if %w[ul ol].include?(block.name)
     line = Nokogiri::XML::Node.new('span', slide.document)
     if block.name == 'pre'
@@ -416,7 +453,11 @@ module BuildHelpers
     line.xpath('.//text()').each { |t| t.content = t.content.gsub(/\s+/, ' ') }
     line.children.first.content = line.children.first.content.lstrip if line.children.first&.text?
     line.children.last.content  = line.children.last.content.rstrip  if line.children.last&.text?
-    line.children.reject { |n| n.text? && n.content.empty? }
+    line.children.each { |n| n.remove if n.text? && n.content.empty? }
+    return line.children.to_a unless lang && line.children.any?
+
+    line['lang'] = lang
+    [line]
   end
 
   # A chord is a real <button> around Pandoc's `<code class="a">Am</code>`
@@ -730,7 +771,7 @@ module BuildHelpers
     # of reach left 🔥 dead until a reload.
     scripts = ["#{assets}slide-zoom.js", "#{assets}socketio/socket.io.js", "#{assets}sha256.js", "#{assets}qrcodejs/qrcode.min.js", "#{assets}chords.js", "#{assets}toc-filter.js", "#{assets}wishes.js", "#{assets}screen-reader.js"]
     html = html.sub('</body>', scripts.map { |src| %(  <script src="#{src}"></script>\n) }.join + '</body>')
-    wrap_slide_content(chord_buttons(inject_next_song_buttons(inject_next_line_previews(inject_song_wishes(inject_toc_filter(external_links(split_song_artist(html)), tags: tags))))))
+    wrap_slide_content(chord_buttons(inject_next_song_buttons(inject_next_line_previews(inject_song_languages(inject_song_wishes(inject_toc_filter(external_links(split_song_artist(html)), tags: tags)), tags: tags)))))
   end
 
   def post_process_print(html, assets:)
