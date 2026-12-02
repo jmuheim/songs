@@ -112,7 +112,7 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       # ↓ down the song: the keys still reach Reveal from a heading, the focus
       # moves on, and the title it left is as it was
       press(:down)
-      expect_focus_on_heading('Infos über das Lied')
+      expect_focus_on_heading('Intro')
       expect(page).to have_css('[data-slide-start]', count: 1, visible: :all)
       expect(page).to have_css('#imagine-john-lennon h1:not([tabindex])', visible: :all)
 
@@ -248,7 +248,7 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       expect(chevron_names_at(2, 0)).to eq(['Weiter: Willkommen', 'Zurück',
                                             'Nächstes Lied: 74-75 (The Connells)',
                                             'Vorherige Seite: Inhaltsverzeichnis'])
-      expect(chevron_names_at(3, 1)).to eq(['Weiter: Intro', 'Zurück: 74-75 (The Connells)',
+      expect(chevron_names_at(3, 1)).to eq(['Weiter: Strophe 1', 'Zurück: 74-75 (The Connells)',
                                             'Nächstes Lied: Across the universe (Beatles)',
                                             'Vorherige Seite: Einleitung'])
       # A song's title in its own language, for a screen reader's voice (the
@@ -261,13 +261,13 @@ RSpec.describe 'Screen readers', :js, type: :feature do
         })
       JS
       expect(langs).to eq(['none', 'none', ['en', 'Across the universe (Beatles)'], 'none'])
-      expect(chevron_names_at(4, 0)).to eq(['Weiter: Infos über das Lied', 'Zurück',
+      expect(chevron_names_at(4, 0)).to eq(['Weiter: Intro', 'Zurück',
                                             'Nächstes Lied: I Have a Dream (ABBA)',
                                             'Vorheriges Lied: 74-75 (The Connells)'])
       # A song's artist stands beside its title, not in it
       expect(chevron_names_at(6, 0)[2]).to eq('Nächstes Lied: Riptide')
       # The book's last slide
-      expect(chevron_names_at(7, 2)).to eq(['Weiter', 'Zurück: Infos über das Lied', 'Nächste Seite',
+      expect(chevron_names_at(7, 1)).to eq(['Weiter', 'Zurück: Riptide', 'Nächste Seite',
                                             'Vorheriges Lied: Imagine (John Lennon)'])
     end
 
@@ -355,7 +355,7 @@ RSpec.describe 'Screen readers', :js, type: :feature do
           })
         JS
         expect(shown).to eq([true, true, false, false])
-        expect(chevron_names.first).to eq('Weiter: Infos über das Lied')
+        expect(chevron_names.first).to eq('Weiter: Intro')
       end
 
       # The follower's deck is taken to the song, and its focus with it: to a
@@ -370,10 +370,10 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       using_session(:host) do
         activate_chevron('down')
         expect(slide_indices).to eq([3, 1])
-        expect_focus_on_heading('Infos über das Lied')
+        expect_focus_on_heading('Intro')
       end
       using_session(:guest) do
-        expect_focus_on_heading('Infos über das Lied')
+        expect_focus_on_heading('Intro')
         expect(slide_indices).to eq([3, 1])
       end
 

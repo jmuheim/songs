@@ -162,8 +162,8 @@ body.chords-clickable .reveal section button.chord:hover > code,
 }
 
 /* A block of its own: the theme makes a <ul> inline-block and every sub-slide
-   is white-space: nowrap, so an inline-block <pre> sat beside the Infos
-   slide's list instead of below it. text-align centres the code box in it. */
+   is white-space: nowrap, so an inline-block <pre> sat beside a list instead
+   of below it. text-align centres the code box in it. */
 .reveal section pre {
   display: block;
   width: auto;
@@ -417,7 +417,8 @@ section.level1 h1 {
    TOC row and on its title slide. Grey until this device has the song on
    its playlist or wishes it (aria-pressed); the place or the count beside
    it shows from 1 on. Colours are theme-specific (night.css). */
-button.song-wish {
+button.song-wish,
+button.song-info {
   display: inline-flex;
   align-items: center;
   gap: .25em;
@@ -493,16 +494,29 @@ button.song-wish[aria-pressed="false"]:disabled:hover .song-wish-heart {
   z-index: 1;
 }
 
-/* On the title slide, under the title (and the artist), a little smaller */
-section.level1 button.song-wish {
+/* On the title slide, under the title (and the artist), a little smaller,
+   ℹ️ beside the ❤️ for the song's infos (inject_song_infos) */
+section.level1 button.song-wish,
+section.level1 button.song-info {
   font-size: .8em;
   margin-top: .4em;
+  padding-left: .25em;
+  padding-right: .25em;
 }
 
-/* With the heart behind it, a title without an artist is no longer the
-   slide's last child, and reveal.css's `h1:last-child { margin-bottom: 0 }`
+/* ℹ️ close beside the ❤️: no room kept for a count there is none of */
+section.level1 button.song-wish .song-wish-count:empty {
+  display: none;
+}
+
+section.level1 button.song-info {
+  margin-left: .1em;
+}
+
+/* With the heart (and ℹ️) behind it, a title without an artist is no longer
+   the slide's last child, and reveal.css's `h1:last-child { margin-bottom: 0 }`
    stops applying. Without this, every such title slide was 20px taller and
    fitted that much smaller. */
-.reveal section.level1 h1:has(+ button.song-wish:last-child) {
+.reveal section.level1 h1:has(+ button.song-wish) {
   margin-bottom: 0;
 }

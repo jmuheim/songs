@@ -414,6 +414,27 @@
     }
   });
 
+  // A song's „Infos über das Lied", a dialog of its own (inject_song_infos in
+  // lib/build_helpers.rb), opened by ℹ️ on its title slide. Like the other
+  // dialogs: its title takes the focus (autofocus), its keys stay out of
+  // Reveal, and a click on the backdrop closes it. The dialogs come after
+  // this script, so it waits for them.
+  (function() {
+    document.addEventListener('click', function(e) {
+      var open = e.target.closest('button.song-info');
+      if (open) document.getElementById(open.getAttribute('aria-controls')).showModal();
+      var close = e.target.closest('.song-info-close');
+      if (close) close.closest('dialog').close();
+    });
+    document.addEventListener('DOMContentLoaded', function() {
+      Array.prototype.forEach.call(document.querySelectorAll('dialog.song-info-modal'), function(dialog) {
+        dialog.addEventListener('keydown', function(e) { e.stopPropagation(); });
+        dialog.addEventListener('keypress', function(e) { e.stopPropagation(); });
+        dialog.addEventListener('click', function(e) { if (e.target === dialog) dialog.close(); });
+      });
+    });
+  })();
+
   // A YouTube link on a slide (external_links in lib/build_helpers.rb gives it
   // its player's address as data-video) plays in a dialog, not on YouTube's
   // page, which would take the song book's tab away. The player is made as the
@@ -428,6 +449,9 @@
         var link = e.target.closest('a[data-video]');
         if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
+        // From a song's infos: they close first, so the focus goes back to ℹ️
+        var from = link.closest('dialog[open]');
+        if (from) from.close();
         var name = link.textContent.replace(/\s+/g, ' ').trim(); // Pandoc wraps its lines, links included
         var player = document.createElement('iframe');
         player.src = link.dataset.video;

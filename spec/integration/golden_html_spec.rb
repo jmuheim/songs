@@ -114,12 +114,11 @@ RSpec.describe 'HTML golden files' do
     expect(print_doc.at_css('#toc-filter')).to be_nil
   end
 
-  it 'Infos über das Lied (merged with Spielhinweise) HTML matches golden' do
-    across_title = doc.at_css('section#across-the-universe-beatles')
-    section = across_title
-                .xpath('following-sibling::section[.//h2[normalize-space()="Infos über das Lied"]][1]')
-                .first
-    expect(section.to_html + "\n").to eq(golden('infos_ueber_das_lied.html'))
+  it 'Infos über das Lied (merged with Spielhinweise) HTML matches golden: a dialog of its own, opened by ℹ️ on the title slide, not a sub-slide' do
+    dialog = doc.at_css('body > dialog#info-across-the-universe-beatles')
+    expect(dialog.to_html + "\n").to eq(golden('infos_ueber_das_lied.html'))
+    expect(doc.at_css('section#across-the-universe-beatles button.song-info')['aria-controls']).to eq(dialog['id'])
+    expect(doc.css('.slides section h2').map(&:text)).not_to include('Infos über das Lied')
   end
 
   it 'host modal HTML matches golden' do

@@ -40,9 +40,7 @@ namespace :golden do
       'imagine_verse1_print.html' => print_imagine_title
                                 .xpath('following-sibling::section[.//h2[normalize-space()="Strophe 1"]][1]')
                                 .first,
-      'infos_ueber_das_lied.html' => across_title
-                                .xpath('following-sibling::section[.//h2[normalize-space()="Infos über das Lied"]][1]')
-                                .first
+      'infos_ueber_das_lied.html' => doc.at_css('dialog#info-across-the-universe-beatles')
     }
 
     sections.each do |filename, node|

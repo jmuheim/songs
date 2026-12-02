@@ -19,10 +19,10 @@ RSpec.describe 'index.html', :js, type: :feature do
   end
 
   def go_to_first_song
-    # v=0 is the song's title slide, v=1 its "Infos über das Lied" (tags) slide;
-    # the first slide that carries chords is v=2.
-    page.evaluate_script("Reveal.slide(3, 2)")
-    wait_for_js("Reveal.getIndices().h === 3 && Reveal.getIndices().v === 2")
+    # v=0 is the song's title slide; the first slide that carries chords is
+    # v=1 (its „Infos über das Lied" are a dialog, inject_song_infos).
+    page.evaluate_script("Reveal.slide(3, 1)")
+    wait_for_js("Reveal.getIndices().h === 3 && Reveal.getIndices().v === 1")
   end
 
   def backdrop_click(id)
@@ -209,24 +209,48 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(content_top).to be_within(1).of(section_top + (section_height - content_height) / 2)
     end
 
-    it 'puts the alternate fingerings on the Infos slide below its list, not beside it' do
-      # The theme makes the <ul> inline-block and every sub-slide's content is
-      # white-space: nowrap, so an inline-block <pre> sat on the list's line.
-      # Only the fixture song with a Spielhinweise section has a <pre> there.
-      page.execute_script(<<~JS)
-        var indices = Reveal.getIndices(document.querySelector('section[id^="infos-über-das-lied"] pre').closest('section'));
-        Reveal.slide(indices.h, indices.v);
-      JS
-      expect(page).to have_css('section.present[id^="infos-über-das-lied"] > .slide-content[data-fitted] pre', visible: :all)
-      # Which line each box sits on is a rendered position, out of Capybara's reach
+    it "opens a song's infos from ℹ️ on its title slide, in a dialog of its own, and gives the focus back to ℹ️" do
+      # They are no sub-slide: the song begins right after its title
+      page.execute_script('Reveal.slide(4, 1)') # Across the universe
+      expect(page).to have_css('section.present.level2 > .slide-content > h2', text: 'Intro')
+
+      page.execute_script('Reveal.slide(4, 0)')
+      info = 'section#across-the-universe-beatles button.song-info'
+      expect(page).to have_css("#{info}[aria-haspopup='dialog'][aria-controls='info-across-the-universe-beatles']", text: 'Infos über das Lied')
+      find(info).click
+      expect(page).to have_visible('#info-across-the-universe-beatles')
+      expect(active_element_id).to eq('info-across-the-universe-beatles-title')
+      within('#info-across-the-universe-beatles') do
+        expect(page).to have_css('li', text: 'Genre: Pop')
+        expect(page).to have_css('pre', text: 'A7sus4')
+      end
+      # The fingerings below the list, not beside it. Which line each box
+      # sits on is a rendered position, out of Capybara's reach
       list_bottom, pre_top = page.evaluate_script(<<~JS)
         (function () {
-          var content = document.querySelector('section.present.level2 > .slide-content');
+          var content = document.querySelector('#info-across-the-universe-beatles .song-info-content');
           return [content.querySelector('ul').getBoundingClientRect().bottom,
                   content.querySelector('pre').getBoundingClientRect().top];
         })()
       JS
       expect(pre_top).to be >= list_bottom
+
+      # Reveal listens on the document: nothing pressed inside the dialog reaches it
+      press(:right)
+      expect(slide_indices).to eq([4, 0])
+      press(:escape)
+      expect(page).not_to have_visible('#info-across-the-universe-beatles')
+      expect(page.evaluate_script('Reveal.isOverview()')).to be false
+      expect(page.evaluate_script("document.activeElement.matches('#{info}')")).to be true
+
+      find(info).click
+      within('#info-across-the-universe-beatles') { click_button('Schliessen') }
+      expect(page).not_to have_visible('#info-across-the-universe-beatles')
+      expect(page.evaluate_script("document.activeElement.matches('#{info}')")).to be true
+
+      find(info).click
+      backdrop_click('info-across-the-universe-beatles')
+      expect(page).not_to have_visible('#info-across-the-universe-beatles')
     end
   end
 
@@ -552,7 +576,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       # lyrics: on the first song's Intro (four chords) its preview of a whole
       # line of Strophe 1 is the widest thing on the slide, and the slide is
       # fitted to it, not cut off at the chords' width
-      page.evaluate_script("Reveal.slide(3, 2)")
+      page.evaluate_script("Reveal.slide(3, 1)")
       expect(page).to have_css('section.present.level2 > .slide-content[data-fitted] .next-line', visible: :all)
       preview_lines, preview_overflow, widest = page.evaluate_script(<<~JS)
         (function () {
@@ -654,7 +678,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       # Imagine's Strophe 1, whose preview is the Bridge's first line. Not yet
       # rendered (display: none, beyond Reveal's view distance): the jump
       # there shows it with no earlier opacity to fade from (@starting-style)
-      verse = 'Reveal.getSlide(6, 3)'
+      verse = 'Reveal.getSlide(6, 2)'
       preview = "#{verse}.querySelector('.next-line')"
       fade = <<~JS
         (function () {
@@ -664,8 +688,8 @@ RSpec.describe 'index.html', :js, type: :feature do
         })()
       JS
       expect(page.evaluate_script("getComputedStyle(#{verse}).display")).to eq('none')
-      page.evaluate_script("Reveal.slide(6, 3)")
-      wait_for_js("Reveal.getIndices().v === 3")
+      page.evaluate_script("Reveal.slide(6, 2)")
+      wait_for_js("Reveal.getIndices().v === 2")
       # Transparent, and a few seconds later it fades in slowly, up to 60%:
       # it keeps the lyrics' own colours (its heading the slide title's), its
       # opacity alone dims it
@@ -678,15 +702,15 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       # Leaving, it keeps what it showed while Reveal moves the slide out
       # (0.8s), rather than snapping away; only then is it reset
-      page.evaluate_script("Reveal.slide(6, 4)")
-      wait_for_js("Reveal.getIndices().v === 4")
+      page.evaluate_script("Reveal.slide(6, 3)")
+      wait_for_js("Reveal.getIndices().v === 3")
       expect(page.evaluate_script(fade)).to eq(['0.6', 'opacity', 800, 0])
       wait_for_js("getComputedStyle(#{preview}).opacity === '0'")
       expect(page.evaluate_script("getComputedStyle(#{preview}).opacity")).to eq('0')
 
       # Back on it, it starts over
-      page.evaluate_script("Reveal.slide(6, 3)")
-      wait_for_js("Reveal.getIndices().v === 3")
+      page.evaluate_script("Reveal.slide(6, 2)")
+      wait_for_js("Reveal.getIndices().v === 2")
       expect(page.evaluate_script(fade)).to eq(['0', 'opacity', 3000, 3000])
 
       # A chord in it that takes the focus shows it at once, mid-wait
@@ -1429,7 +1453,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       pick_scheme('Dunkel')
 
       # Up as one goes down a song's slides. The fixture's song at h = 3 has
-      # 12 sub-slides
+      # 11 sub-slides
       open_background
       check('Hintergrund-Bewegung (Parallax) aktivieren')
       expect(page).to have_css('body.background-parallax')
@@ -1449,14 +1473,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(go(3, 0)).to be false
       expect_offset(0)
       expect(go(3, 4)).to be false
-      expect_offset(4 / 11.0)
+      expect_offset(4 / 10.0)
       expect(go(3, 0)).to be false
       expect_offset(0)
       expect(go(3, 4)).to be false
       expect(go(5, 0)).to be true
       expect_offset(0)
       expect(go(3, 4)).to be true
-      expect_offset(4 / 11.0)
+      expect_offset(4 / 10.0)
       expect(go(1, 0)).to be true
       expect_offset(0)
       expect(go(3, 4)).to be true
@@ -1468,7 +1492,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       wait_for_reveal
       wait_for_js("document.querySelector('#background-image .current').classList.contains('placed')")
       expect(page.evaluate_script("document.querySelector('#background-image .current').getAnimations().length")).to eq(0)
-      expect_offset(4 / 11.0)
+      expect_offset(4 / 10.0)
       expect_colour(veil_color, [17, 17, 17, 0.6])
       open_background
       expect(page).to have_field('Schleier', with: '60')
@@ -1543,28 +1567,29 @@ RSpec.describe 'index.html', :js, type: :feature do
     before { load_presentation }
 
     it 'plays a YouTube video in a dialog and opens any other link in a new tab, never leaving the song book' do
-      page.execute_script(<<~JS)
-        var infos = document.getElementById('across-the-universe-beatles').parentNode.querySelector('section[id^="infos-über-das-lied"]');
-        var indices = Reveal.getIndices(infos);
-        Reveal.slide(indices.h, indices.v);
-      JS
-      expect(page).to have_css('section.present[id^="infos-über-das-lied"] > .slide-content[data-fitted]')
+      # A song's links are in its infos, which ℹ️ on its title slide opens
+      page.execute_script('Reveal.slide(4, 0)') # Across the universe
+      info = 'section#across-the-universe-beatles button.song-info'
+      infos = '#info-across-the-universe-beatles'
+      find(info).click
       # A tab site refuses to be framed: it gets a tab of its own
-      expect(page).to have_css('section.present.level2 a[target="_blank"][rel="noopener"]', text: 'Tab-Quelle')
+      expect(page).to have_css("#{infos} a[target='_blank'][rel='noopener']", text: 'Tab-Quelle')
 
       # The players' real addresses are YouTube's (the unit spec and the golden
       # pin them), and so are the links': here both point at blank pages, so
       # that nothing leaves the machine, not even when the dialog fails to open
       page.execute_script(<<~JS)
-        document.querySelectorAll('section.present a[data-video]').forEach(function(a, i) {
+        document.querySelectorAll('#info-across-the-universe-beatles a[data-video]').forEach(function(a, i) {
           a.dataset.video = 'about:blank#video-' + i;
           a.href = 'about:blank#page-' + i;
         });
       JS
       before = slide_indices
 
-      within('section.present.level2') { click_link('Lied auf YouTube') }
+      # The infos close first, so the focus goes back to ℹ️ in the end
+      within(infos) { click_link('Lied auf YouTube') }
       expect(page).to have_visible('#video-modal')
+      expect(page).not_to have_visible(infos)
       within('#video-modal') do
         expect(page).to have_css('h2', text: 'Lied auf YouTube')
         expect(page).to have_css('iframe[src="about:blank#video-0"][title="Lied auf YouTube"][allowfullscreen]')
@@ -1579,18 +1604,21 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page.evaluate_script("Reveal.isOverview()")).to be false
       # The player goes with the dialog, and the video with it
       expect(page).to have_no_css('#video-frame iframe', visible: :all)
+      expect(page.evaluate_script("document.activeElement.matches('#{info}')")).to be true
 
       # Each link plays its own video, under its own name
-      within('section.present.level2') { click_link('Gitarren-Tutorial') }
+      find(info).click
+      within(infos) { click_link('Gitarren-Tutorial') }
       within('#video-modal') do
         expect(page).to have_css('h2', text: 'Gitarren-Tutorial')
         expect(page).to have_css('iframe[src="about:blank#video-1"]')
       end
-      click_button('Schliessen')
+      within('#video-modal') { click_button('Schliessen') }
       expect(page).not_to have_visible('#video-modal')
       expect(page).to have_no_css('#video-frame iframe', visible: :all)
 
-      within('section.present.level2') { click_link('Lied auf YouTube') }
+      find(info).click
+      within(infos) { click_link('Lied auf YouTube') }
       expect(page).to have_visible('#video-modal')
       backdrop_click('video-modal')
       expect(page).not_to have_visible('#video-modal')

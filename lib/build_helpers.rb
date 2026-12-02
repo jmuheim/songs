@@ -667,6 +667,71 @@ module BuildHelpers
     doc.to_html
   end
 
+  # A song's ABOUT_HEADING section (its tags, resource links and alternate
+  # fingerings, merge_about_section) is no sub-slide but a dialog of its own,
+  # opened by ℹ️ on the song's title slide, beside its ❤️: nobody need page
+  # past it to the song, nor a live scroll take the room there. The dialog
+  # goes to the end of <body>, like the „Lieder von" one: reveal.js keeps
+  # every slide but the current one inert, and a follower's deck moves on
+  # while it is open. body-controls.html opens and closes it; chords.js finds
+  # a song's own fingerings in it by the button's aria-controls. After
+  # external_links, whose links it takes along, and inject_song_wishes, so
+  # ℹ️ comes after the ❤️. See
+  # decisions/2026-12-02-a-songs-infos-are-a-dialog-opened-from-its-title-slide.md.
+  def inject_song_infos(html)
+    doc = Nokogiri::HTML(html)
+    body = doc.at_css('body')
+    song_stacks(doc).each do |stack|
+      title = stack.at_css('> section.level1')
+      about = stack.css('> section.level2').find { |slide| slide.at_css('> h2')&.text&.strip == ABOUT_HEADING }
+      next unless title && title['id'] && about && body
+
+      id = "info-#{title['id']}"
+      dialog = Nokogiri::XML::Node.new('dialog', doc)
+      dialog['id'] = id
+      dialog['class'] = 'overlay-modal song-info-modal'
+      dialog['aria-labelledby'] = "#{id}-title"
+      box = Nokogiri::XML::Node.new('div', doc)
+      box['class'] = 'modal-box'
+      dialog.add_child(box)
+      heading = about.at_css('> h2')
+      heading['id'] = "#{id}-title"
+      heading['tabindex'] = '-1'
+      heading['autofocus'] = 'autofocus'
+      box.add_child(heading)
+      content = Nokogiri::XML::Node.new('div', doc)
+      content['class'] = 'song-info-content'
+      about.children.each { |node| content.add_child(node) }
+      box.add_child(content)
+      buttons = Nokogiri::XML::Node.new('div', doc)
+      buttons['class'] = 'modal-buttons'
+      close = Nokogiri::XML::Node.new('button', doc)
+      close['type'] = 'button'
+      close['class'] = 'song-info-close'
+      close.content = 'Schliessen'
+      buttons.add_child(close)
+      box.add_child(buttons)
+      body.add_child(dialog)
+      about.remove
+
+      button = Nokogiri::XML::Node.new('button', doc)
+      button['type'] = 'button'
+      button['class'] = 'song-info'
+      button['aria-haspopup'] = 'dialog'
+      button['aria-controls'] = id
+      icon = Nokogiri::XML::Node.new('span', doc)
+      icon['aria-hidden'] = 'true'
+      icon.content = 'ℹ️'
+      button.add_child(icon)
+      label = Nokogiri::XML::Node.new('span', doc)
+      label['class'] = 'visually-hidden'
+      label.content = ABOUT_HEADING
+      button.add_child(label)
+      title.add_child(button)
+    end
+    doc.to_html
+  end
+
   # The links of a slide (a song's YouTube video, its tab source, …) never take
   # the song book's tab away: coming back to it meant loading it anew, slow on
   # a slow connection and impossible without one, and a page in a session (an
@@ -771,7 +836,7 @@ module BuildHelpers
     # of reach left 🔥 dead until a reload.
     scripts = ["#{assets}slide-zoom.js", "#{assets}socketio/socket.io.js", "#{assets}sha256.js", "#{assets}qrcodejs/qrcode.min.js", "#{assets}chords.js", "#{assets}toc-filter.js", "#{assets}wishes.js", "#{assets}screen-reader.js"]
     html = html.sub('</body>', scripts.map { |src| %(  <script src="#{src}"></script>\n) }.join + '</body>')
-    wrap_slide_content(chord_buttons(inject_next_song_buttons(inject_next_line_previews(inject_song_languages(inject_song_wishes(inject_toc_filter(external_links(split_song_artist(html)), tags: tags)), tags: tags)))))
+    wrap_slide_content(chord_buttons(inject_next_song_buttons(inject_next_line_previews(inject_song_languages(inject_song_infos(inject_song_wishes(inject_toc_filter(external_links(split_song_artist(html)), tags: tags))), tags: tags)))))
   end
 
   def post_process_print(html, assets:)

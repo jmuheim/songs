@@ -95,11 +95,16 @@
   // out of a song's own <pre><code> legend blocks (see e.g. "Spielhinweise"
   // sections), so the tooltip reuses the exact voicing the author picked
   // for that song instead of a generic default.
+  // A song's Spielhinweise are in its „Infos über das Lied" dialog, which ℹ️
+  // on its title slide opens (inject_song_infos in build_helpers.rb).
   function parseSongChords(songSection) {
     var map = {};
     var prevBase = null;
     if (!songSection) return map;
-    var blocks = songSection.querySelectorAll('pre code');
+    var info = songSection.querySelector('button.song-info');
+    info = info && document.getElementById(info.getAttribute('aria-controls'));
+    var blocks = Array.prototype.slice.call(songSection.querySelectorAll('pre code'))
+      .concat(info ? Array.prototype.slice.call(info.querySelectorAll('pre code')) : []);
     for (var b = 0; b < blocks.length; b++) {
       var lines = blocks[b].textContent.split('\n');
       for (var i = 0; i < lines.length; i++) {

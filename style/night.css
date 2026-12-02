@@ -416,7 +416,8 @@ section#TOC::-webkit-scrollbar-thumb {
   color: var(--r-main-color);
 }
 
-button.song-wish:focus-visible {
+button.song-wish:focus-visible,
+button.song-info:focus-visible {
   outline: 3px solid var(--r-main-color);
   outline-offset: 2px;
 }
@@ -1485,6 +1486,58 @@ dialog.overlay-modal::backdrop {
   display: flex;
   gap: 0.5em;
   justify-content: center;
+}
+
+/* A song's „Infos über das Lied" (inject_song_infos): its list and its
+   fingerings scroll between the title and the button where they don't fit,
+   so the dialog never runs off a phone's screen. Wider than the others, for
+   a fingering's columns */
+dialog.song-info-modal,
+dialog.song-info-modal .modal-box {
+  max-height: calc(100svh - 2rem);
+}
+
+dialog.song-info-modal .modal-box {
+  display: flex;
+  flex-direction: column;
+  width: min(44rem, 90vw);
+}
+
+.song-info-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-bottom: 0.75em;
+  text-align: left;
+  font-size: 0.8em;
+}
+
+.song-info-content ul {
+  margin: 0 0 0.75em;
+  padding-left: 1.2em;
+}
+
+.song-info-content li {
+  margin-bottom: 0.2em;
+}
+
+.song-info-content a {
+  color: var(--r-link-color);
+}
+
+.song-info-content pre {
+  margin: 0;
+}
+
+.song-info-content pre code {
+  display: block;
+  overflow-x: auto;
+  font-family: var(--r-code-font);
+  font-size: 0.8em;
+  line-height: 1.3;
+  padding: 0.6em 0.8em;
+  border-radius: 0.4em;
+  background: var(--color-field);
 }
 
 /* The scroll-choice dialog stacks its options, one per line. */
