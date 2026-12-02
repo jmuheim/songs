@@ -917,7 +917,8 @@
     <h2 id="multiplex-info-title" tabindex="-1" autofocus>Live-Scrollen</h2>
     <p id="multiplex-info-status"></p>
     <p id="multiplex-info-join">Scanne den QR-Code eines Gastgebers oder gib den Code der Singrunde ein, um mitzulesen.</p>
-    <p id="multiplex-info-legend">●&nbsp;Du scrollst &nbsp;○&nbsp;Du folgst &nbsp;●&nbsp;Warte auf Gast &nbsp;⦸&nbsp;Keine Verbindung</p>
+    <!-- What 🔥's badge shows, for the eye: a screen reader hears the status line above it, and the symbols read out were noise -->
+    <p id="multiplex-info-legend" aria-hidden="true">●&nbsp;Du scrollst &nbsp;○&nbsp;Du folgst &nbsp;●&nbsp;Warte auf Gast &nbsp;⦸&nbsp;Keine Verbindung</p>
     <div class="modal-buttons modal-buttons-stacked">
       <button id="live-toggle" aria-haspopup="dialog" aria-pressed="false" aria-describedby="live-toggle-hint" hidden><span aria-hidden="true">🚀</span> <span id="live-toggle-label">Live-Scrollen starten</span></button>
       <p id="live-toggle-hint" hidden>Live-Scrollen lässt sich nur auf einem Lied starten.</p>
@@ -956,7 +957,7 @@
   <form class="modal-box" method="dialog">
     <h2 id="host-title">Als Gastgeber anmelden</h2>
     <div id="host-info">
-      <p>Gib das Passwort ein, um als Gastgeber durch den Abend zu führen.</p>
+      <p id="host-message" role="status">Gib das Passwort ein, um als Gastgeber durch den Abend zu führen.</p>
     </div>
     <label for="host-pw">Passwort</label>
     <input type="password" id="host-pw" autocomplete="off" autofocus>
@@ -1076,6 +1077,8 @@ window.addEventListener('load', function() {
   var hostModal   = document.getElementById('host-modal');
   var hostTitle   = document.getElementById('host-title');
   var hostPw      = document.getElementById('host-pw');
+  var hostMessage = document.getElementById('host-message');
+  var HOST_MESSAGE = hostMessage.textContent;
   var choiceModal = document.getElementById('scroll-choice-modal');
   var choiceSong  = document.getElementById('scroll-choice-song');
   var inviteModal = document.getElementById('guest-invite-modal');
@@ -1648,9 +1651,11 @@ window.addEventListener('load', function() {
 
   // ---- Status ----
   var statusIntervalHb = function() { return cfg.heartbeat || HEARTBEAT_MS; };
-  // 🔥's name, and so its tooltip: this device's role in a session, and
-  // outside one what the button is there for. The dialog's status line says
-  // the same, but „Keine Singrunde" where there is none (dialogStatusText).
+  // This device's role in a session, and outside one what 🔥 is there for.
+  // 🔥's name, and so its tooltip, puts „Singrunde:" before a role
+  // (buttonName): „Folgt" alone said nothing of what the button is for. The
+  // dialog's status line, under its title, says the role alone, and „Keine
+  // Singrunde" where there is none (dialogStatusText).
   function statusText() {
     if (!secret) return 'Singrunde starten';
     if (!socket.connected) return everConnected ? 'Keine Verbindung' : 'Verbinde …';
@@ -1662,6 +1667,7 @@ window.addEventListener('load', function() {
     return isHost ? 'Du bist Gastgeber' : 'Kein Live-Scrollen aktiv';
   }
   function dialogStatusText() { return secret ? statusText() : 'Keine Singrunde'; }
+  function buttonName() { return secret ? 'Singrunde: ' + statusText() : statusText(); }
 
   // The bottom-left button's shape/colour double the status text
   // graphically: a filled dot when this device drives the scroll (self-scroll
@@ -1672,7 +1678,7 @@ window.addEventListener('load', function() {
   // session but its socket is disconnected. Colour alone is never the only
   // signal (style/night.css draws the shapes).
   function updateStatus() {
-    var text = statusText();
+    var text = buttonName();
     if (statusEl.textContent !== text) statusEl.textContent = text;
     if (multiplexModal.open) multiplexInfoStatus.textContent = dialogStatusText();
 
@@ -2168,6 +2174,7 @@ window.addEventListener('load', function() {
     multiplexModal.close();
     if (authed) { becomeHost(); return; }
     hostTitle.textContent = hostLoginLabel.textContent;
+    hostMessage.textContent = HOST_MESSAGE;
     hostModal.showModal();
   });
 
@@ -2257,6 +2264,8 @@ window.addEventListener('load', function() {
       return;
     }
     e.preventDefault();
+    // In words too, seen and heard: a shake alone said nothing to a screen reader
+    hostMessage.textContent = 'Das Passwort stimmt nicht. Versuch es nochmals.';
     hostPw.classList.add('shake');
     setTimeout(function() { hostPw.classList.remove('shake'); }, 500);
     hostPw.value = '';
@@ -2641,7 +2650,11 @@ window.addEventListener('load', function() {
     // qrcodejs draws a canvas and an image of it (a table where there is no
     // canvas), and names neither
     var img = container.querySelector('img'), canvas = container.querySelector('canvas');
-    if (img) img.alt = 'QR-Code für ' + url;
+    // Named for what it does, not by its address: read out, the secret in it
+    // was a jumble of letters, and the code to type stands below it. qrcodejs
+    // puts the address in the container's title too
+    if (img) img.alt = 'QR-Code zum Beitreten der Singrunde';
+    container.removeAttribute('title');
     if (canvas) canvas.setAttribute('aria-hidden', 'true');
     qrModal.showModal();
   }

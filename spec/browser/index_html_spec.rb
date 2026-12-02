@@ -25,6 +25,20 @@ RSpec.describe 'index.html', :js, type: :feature do
     wait_for_js("Reveal.getIndices().h === 3 && Reveal.getIndices().v === 1")
   end
 
+  # The address a QR code carries. Neither its picture's alt text nor a title
+  # says it (read out, the session's secret was a jumble of letters), so
+  # qrcodejs is wrapped to note what it is given
+  def capture_qr_address
+    page.execute_script(<<~JS)
+      var real = QRCode;
+      window.QRCode = function (el, options) { window.qrAddress = options.text; return new real(el, options); };
+      Object.assign(window.QRCode, real);
+      window.QRCode.prototype = real.prototype;
+    JS
+  end
+
+  def qr_address = page.evaluate_script('window.qrAddress')
+
   def backdrop_click(id)
     page.execute_script("document.getElementById('#{id}').click()") # e.target must be the overlay, not a child
   end
@@ -1841,6 +1855,8 @@ RSpec.describe 'index.html', :js, type: :feature do
         open_live_scroll_dialog
         within('#multiplex-info-modal') do
           expect(page).to have_css('#multiplex-info-status', text: 'Keine Singrunde')
+          # The badge's symbols are for the eye; read out, they were noise
+          expect(page).to have_css('#multiplex-info-legend[aria-hidden="true"]', visible: :all)
           expect(page).to have_css('#multiplex-info-join', text: 'Scanne den QR-Code eines Gastgebers oder gib den Code der Singrunde ein')
           expect(page).to have_button('🎟️ Mit Code beitreten')
           # A plain visitor has nothing to start, show or end
@@ -1868,8 +1884,11 @@ RSpec.describe 'index.html', :js, type: :feature do
         within('#multiplex-info-modal') { click_button('🔑 Als Gastgeber anmelden') }
         within('#host-modal') do
           find('#host-pw').set('wrongpassword')
+          expect(page).to have_css('#host-message[role="status"]', text: 'Gib das Passwort ein')
           click_button('Weiter')
           expect(page).to have_css('#host-pw.shake')
+          # In words too, seen and heard, not just the shake
+          expect(page).to have_css('#host-message', text: 'Das Passwort stimmt nicht. Versuch es nochmals.')
           expect(page.evaluate_script("document.getElementById('host-pw').value")).to be_empty
         end
         expect(page).to have_visible('#host-modal')
@@ -1882,6 +1901,8 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(page).not_to have_visible('#host-modal')
         expect(page).to have_css('#multiplex-toast.visible', text: 'Du bist jetzt Gastgeber')
         expect(page).to have_css('#multiplex-status', text: 'Du bist Gastgeber')
+        # 🔥's name says what it is for, and the role in it
+        expect(page).to have_css('#multiplex-status', text: 'Singrunde: Du bist Gastgeber', exact_text: true, visible: :all)
         # A fresh secret, generated here, is the session — kept on the device,
         # not in the address, and hashed into the relay channel. It is the
         # session's code too, short enough to type: 8 characters of Crockford's
@@ -1895,10 +1916,12 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(page).to have_visible('#gastgeber-modal')
         expect(page).to have_css('#gastgeber-info', text: 'Wer ist heute Abend dabei?')
         expect(page).not_to have_visible('#qr-modal')
+        capture_qr_address
         within('#gastgeber-modal') { click_button('OK') }
         # Nobody is in the session yet: its QR code opens, for the guests to join
         expect(page).to have_visible('#qr-modal')
-        expect(page).to have_css("#qr-canvas img[alt$='?live=#{secret}&qr=1']", visible: :all)
+        expect(qr_address).to end_with("?live=#{secret}&qr=1")
+        expect(page).to have_css('#qr-canvas:not([title]) img[alt="QR-Code zum Beitreten der Singrunde"]', visible: :all) # not its address, the secret read out
         expect(page).to have_css('#qr-info', text: 'Scanne den Code') # for those reading it off this screen
         expect(page).to have_css('#qr-code-line', text: "Oder in 🔥 den Code eingeben: #{secret[0, 4]}-#{secret[4, 4]}")
         within('#qr-modal') { click_button('Schliessen') }
@@ -2995,13 +3018,15 @@ RSpec.describe 'index.html', :js, type: :feature do
         find('#multiplex-status-button').hover
         expect(tooltip_shown?('multiplex-status-button')).to be true
 
+        capture_qr_address
         open_qr
         expect(page).to have_visible('#qr-modal')
         expect(active_element_id).to eq('qr-title')
         expect(page).to have_css('#qr-title', text: 'Liederbuch öffnen')
         expect(page).to have_css('#qr-info', text: 'Scanne den Code, um die Liedtexte auf deinem Gerät mitzuverfolgen.')
         # Whoever scans it is in the session, and shows their own code right away
-        expect(page).to have_css('#qr-canvas img[alt^="QR-Code für http"][alt$="?live=spec-qr&qr=1"]', visible: :all)
+        expect(qr_address).to end_with('?live=spec-qr&qr=1')
+        expect(page).to have_css('#qr-canvas:not([title]) img[alt="QR-Code zum Beitreten der Singrunde"]', visible: :all) # not its address, the secret read out
         # A secret from before the codes (this one isn't one either) has no code to type
         expect(page).to have_css('#qr-code-line', visible: :hidden)
 
@@ -3085,19 +3110,22 @@ RSpec.describe 'index.html', :js, type: :feature do
         # Told why a code pops up: it is for the next guests to scan
         expect(page).to have_css('#qr-title', text: 'Du bist dabei!')
         expect(page).to have_css('#qr-info', text: 'Lass weitere Gäste diesen QR-Code scannen, damit auch sie mitlesen können.')
-        # The session and the marker are put into the freshly generated code
-        # (so the chain of scans keeps going), but removed from the address
-        # bar itself: the session is in the device's storage now.
-        expect(page).to have_css('#qr-canvas img[alt^="QR-Code für http"][alt$="?live=spec-qr&qr=1"]', visible: :all)
+        # The session and the marker go into the freshly generated code (so
+        # the chain of scans keeps going; checked below, through 🔗, which
+        # draws the same), but are removed from the address bar itself: the
+        # session is in the device's storage now.
+        expect(page).to have_css('#qr-canvas:not([title]) img[alt="QR-Code zum Beitreten der Singrunde"]', visible: :all) # not its address, the secret read out
         expect(page.evaluate_script('window.location.search')).to eq('')
         expect(page).to have_css('#multiplex-status', text: 'Kein Live-Scrollen aktiv') # in the session
         expect(session_secret).to eq('spec-qr')
 
         # Shown later through 🔗, it is the usual code again, for those reading it off this screen
         within('#qr-modal') { click_button('Schliessen') }
+        capture_qr_address
         open_live_scroll_dialog
         within('#multiplex-info-modal') { click_button('🔗 QR-Code zeigen') }
         expect(page).to have_css('#qr-title', text: 'Liederbuch öffnen')
+        expect(qr_address).to end_with('?live=spec-qr&qr=1')
         expect(page).to have_css('#qr-info', text: 'Scanne den Code')
         within('#qr-modal') { click_button('Schliessen') }
 

@@ -7,6 +7,7 @@ Das ist eine Sammlung meiner liebsten Gitarrenlieder.
 
 - Wische nach links/rechts zum nächsten Lied, nach oben/unten durchs Lied
 - Am Computer: Pfeiltasten oder die Pfeile am Bildschirmrand
+- Mit Screenreader: Blättere mit den Knöpfen unter „Blättern“
 - Tippe auf einen Akkord, um seinen Griff zu sehen
 - ⚙️ blendet die Akkorde aus, ↕️ schaltet auf Vollbild
 
