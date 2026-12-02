@@ -54,7 +54,8 @@ RSpec.describe 'Screen readers', :js, type: :feature do
   def chevron_names
     page.evaluate_script(<<~JS)
       Array.prototype.map.call(document.querySelectorAll('.reveal .controls button'), function (button) {
-        return button.getAttribute('aria-label');
+        // Its text, not Reveal's aria-label, which would win over it
+        return button.hasAttribute('aria-label') ? 'aria-label!' : button.querySelector('.visually-hidden').textContent;
       })
     JS
   end
@@ -250,6 +251,16 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       expect(chevron_names_at(3, 1)).to eq(['Weiter: Intro', 'Zurück: 74-75 (The Connells)',
                                             'Nächstes Lied: Across the universe (Beatles)',
                                             'Vorherige Seite: Einleitung'])
+      # A song's title in its own language, for a screen reader's voice (the
+      # fixture's 74-75 is tagged Deutsch, the page's own); the words around
+      # it, and a sub-slide's heading, in the page's
+      langs = page.evaluate_script(<<~JS)
+        Array.prototype.map.call(document.querySelectorAll('.reveal .controls button'), function (button) {
+          var title = button.querySelector('.visually-hidden [lang]');
+          return title ? [title.lang, title.textContent] : 'none'; // a null would be dropped on its way to Ruby
+        })
+      JS
+      expect(langs).to eq(['none', 'none', ['en', 'Across the universe (Beatles)'], 'none'])
       expect(chevron_names_at(4, 0)).to eq(['Weiter: Infos über das Lied', 'Zurück',
                                             'Nächstes Lied: I Have a Dream (ABBA)',
                                             'Vorheriges Lied: 74-75 (The Connells)'])

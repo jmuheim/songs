@@ -118,10 +118,25 @@
     controls.setAttribute('role', 'none');
     controls.appendChild(nav);
 
+    // Named by a text of their own, not an aria-label, which is a string
+    // alone: a song's title in it keeps its language (`lang`,
+    // inject_song_languages in build_helpers.rb), for a screen reader's voice
+    var names = {};
+    ORDER.forEach(function (dir) {
+      chevrons[dir].removeAttribute('aria-label');
+      names[dir] = document.createElement('span');
+      names[dir].className = 'visually-hidden';
+      chevrons[dir].appendChild(names[dir]);
+    });
+
     function name(dir, label, slide) {
       var target = heading(slide);
-      target = target ? target.textContent.replace(/\s+/g, ' ').trim() : '';
-      chevrons[dir].setAttribute('aria-label', target ? label + ': ' + target : label);
+      var text = target ? target.textContent.replace(/\s+/g, ' ').trim() : '';
+      if (!text) { names[dir].textContent = label; return; }
+      var title = document.createElement('span');
+      title.textContent = text;
+      if (target.lang) title.lang = target.lang;
+      names[dir].replaceChildren(label + ': ', title);
     }
 
     // A stack is a song if its title slide has a ❤️ to wish for it with

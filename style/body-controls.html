@@ -1219,11 +1219,28 @@ window.addEventListener('load', function() {
                                       : document.querySelectorAll('.reveal .slides > section');
   }
 
-  function songTitleAt(h) {
+  function songHeadingAt(h) {
     var stack = horizontalSlides()[h];
-    if (!stack) return '';
-    var heading = stack.querySelector('h1') || stack.querySelector('h2, h3');
+    return stack ? stack.querySelector('h1') || stack.querySelector('h2, h3') : null;
+  }
+
+  function songTitleAt(h) {
+    var heading = songHeadingAt(h);
     return heading ? heading.textContent.trim() : '';
+  }
+
+  // A song's title in a line of German keeps the song's language (`lang`,
+  // inject_song_languages in build_helpers.rb), for a screen reader's voice:
+  // that of `from`, the heading or link it was read off
+  function sameLanguage(el, from) {
+    if (from && from.lang) el.lang = from.lang; else el.removeAttribute('lang');
+  }
+
+  function titleIn(text, from) {
+    var span = document.createElement('span');
+    span.textContent = text;
+    sameLanguage(span, from);
+    return span;
   }
 
   // The title, the table of contents and the introduction are not songs. Live
@@ -1487,6 +1504,7 @@ window.addEventListener('load', function() {
       if (invitedFor !== s.id) {
         invitedFor = s.id;
         inviteSong.textContent = s.songTitle;
+        sameLanguage(inviteSong, songHeadingAt(s.song));
         if (!inviteModal.open) inviteModal.showModal();
       }
     } else {
@@ -1513,7 +1531,7 @@ window.addEventListener('load', function() {
       announcedFor = s.id;
       // Half a second late: the room is taken to the song right after this,
       // and the focus moving to its heading cut off what VoiceOver was saying
-      showToast(['Es geht gleich los!', 'Das nächste Lied ist «' + s.songTitle + '».'], 500);
+      showToast(['Es geht gleich los!', ['Das nächste Lied ist «', titleIn(s.songTitle, songHeadingAt(s.song)), '».']], 500);
     }
     persistSession();
     applyNavMode();
@@ -1684,7 +1702,7 @@ window.addEventListener('load', function() {
     toastTimer = setTimeout(function() {
       toastEl.replaceChildren.apply(toastEl, lines.map(function(line) {
         var el = document.createElement('div');
-        el.textContent = line;
+        el.append.apply(el, [].concat(line)); // its text, or its parts: a song's title in its language (titleIn)
         return el;
       }));
       toastEl.classList.add('visible');
@@ -1886,6 +1904,7 @@ window.addEventListener('load', function() {
       if (next) {
         var title = button.querySelector('.playlist-next-title'), text = songTitleAt(songIndex[next]);
         if (title.textContent !== text) title.textContent = text;
+        sameLanguage(title, songHeadingAt(songIndex[next]));
       }
       var done = button.parentNode.querySelector('.playlist-done');
       if (done) done.hidden = !order.length || left.length > 0;
@@ -2226,6 +2245,7 @@ window.addEventListener('load', function() {
     if (!isHost) return;
     if (live) { endLive(); return; }
     choiceSong.textContent = songTitleAt(Reveal.getIndices().h);
+    sameLanguage(choiceSong, songHeadingAt(Reveal.getIndices().h));
     choiceModal.showModal();
   });
 
@@ -2257,10 +2277,19 @@ window.addEventListener('load', function() {
   var dragging = null; // { li, id, y, offset, frame } while a row is dragged
 
   // A song's name as the table of contents gives it, the artist included
-  function songName(slug) {
+  function songLink(slug) {
     var star = document.querySelector('#TOC ol li button.song-wish[data-song="' + CSS.escape(slug) + '"]');
-    var link = star && star.parentNode.querySelector('a');
+    return star && star.parentNode.querySelector('a');
+  }
+
+  function songName(slug) {
+    var link = songLink(slug);
     return link ? link.textContent.replace(/\s+/g, ' ').trim() : songTitleAt(songIndex[slug]); // Pandoc wraps its lines
+  }
+
+  // The same, in the song's language, for a line of German
+  function songNameIn(slug) {
+    return titleIn(songName(slug), songLink(slug) || songHeadingAt(songIndex[slug]));
   }
 
   function rowOf(slug) {
@@ -2278,7 +2307,7 @@ window.addEventListener('load', function() {
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = symbol;
     text.className = 'visually-hidden';
-    text.textContent = label;
+    text.append.apply(text, label); // the song's name in its language, and the rest
     button.appendChild(icon);
     button.appendChild(text);
     return button;
@@ -2297,7 +2326,7 @@ window.addEventListener('load', function() {
     playlistList.textContent = '';
     var place = 0;
     playlist.forEach(function(slug, i) {
-      var name = songName(slug), done = playedHere.indexOf(slug) >= 0;
+      var done = playedHere.indexOf(slug) >= 0;
       var li = document.createElement('li');
       var grip = document.createElement('span');
       var mark = document.createElement('span');
@@ -2312,7 +2341,7 @@ window.addEventListener('load', function() {
       mark.textContent = done ? '✓' : ++place + '.';
       open.type = 'button';
       open.className = 'playlist-song';
-      open.textContent = name;
+      open.appendChild(songNameIn(slug));
       open.disabled = follower; // the scroller takes the room along
       if (done) {
         var gespielt = document.createElement('span');
@@ -2323,9 +2352,9 @@ window.addEventListener('load', function() {
       li.appendChild(grip);
       li.appendChild(mark);
       li.appendChild(open);
-      li.appendChild(listButton('playlist-up', '↑', name + ' nach oben', i === 0));
-      li.appendChild(listButton('playlist-down', '↓', name + ' nach unten', i === playlist.length - 1));
-      li.appendChild(listButton('playlist-remove', '✕', name + ' entfernen'));
+      li.appendChild(listButton('playlist-up', '↑', [songNameIn(slug), ' nach oben'], i === 0));
+      li.appendChild(listButton('playlist-down', '↓', [songNameIn(slug), ' nach unten'], i === playlist.length - 1));
+      li.appendChild(listButton('playlist-remove', '✕', [songNameIn(slug), ' entfernen']));
       playlistList.appendChild(li);
     });
     playlistList.hidden = !playlist.length;
@@ -2345,7 +2374,7 @@ window.addEventListener('load', function() {
     var row = slug && rowOf(slug);
     if (row) {
       var mark = row.querySelector('.playlist-place').textContent;
-      playlistStatus.textContent = songName(slug) + ': ' + (mark === '✓' ? 'gespielt' : 'Platz ' + parseInt(mark, 10));
+      playlistStatus.replaceChildren(songNameIn(slug), ': ' + (mark === '✓' ? 'gespielt' : 'Platz ' + parseInt(mark, 10)));
     }
   }
 
@@ -2363,7 +2392,7 @@ window.addEventListener('load', function() {
     if (button.classList.contains('playlist-remove')) {
       playlist.splice(i, 1);
       playlistChanged();
-      playlistStatus.textContent = songName(slug) + ' entfernt';
+      playlistStatus.replaceChildren(songNameIn(slug), ' entfernt');
       // On to the row that took its place, or the one before, or the title
       var removes = playlistList.querySelectorAll('.playlist-remove');
       (removes[Math.min(i, removes.length - 1)] || document.getElementById('playlist-title')).focus();

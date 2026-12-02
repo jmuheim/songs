@@ -1979,6 +1979,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           song = page.evaluate_script("document.querySelectorAll('.slides > section')[3].querySelector('h1').textContent.trim()")
           expect(page).to have_css('#multiplex-toast.visible', text: 'Es geht gleich los!')
           expect(page).to have_css('#multiplex-toast.visible', text: song)
+          expect(page).to have_no_css('#multiplex-toast [lang]') # the fixture's 74-75 is tagged Deutsch, the page's own
 
           expect(page).to have_css('#multiplex-status', text: 'Folgt')
           expect(page).to have_css('#multiplex-status-button.multiplex-following')
@@ -2167,10 +2168,15 @@ RSpec.describe 'index.html', :js, type: :feature do
           start_live(mode: :guest)
           expect(page).to have_css('#multiplex-status', text: 'Warte auf Gast …')
           expect(page).to have_css('#multiplex-status-button.multiplex-waiting')
+          # The song's title in its own language, for a screen reader's voice
+          expect(page).to have_css('#scroll-choice-song[lang="en"]', visible: :all)
         end
 
         [:guest_a, :guest_b].each do |s|
-          using_session(s) { expect(page).to have_visible('#guest-invite-modal') }
+          using_session(s) do
+            expect(page).to have_visible('#guest-invite-modal')
+            expect(page).to have_css('#guest-invite-song[lang="en"]', text: 'Across the universe (Beatles)')
+          end
         end
 
         using_session(:guest_a) do

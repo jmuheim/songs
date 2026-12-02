@@ -32,8 +32,19 @@
       var title = slide && slide.querySelector('h1');
       return title ? title.textContent.replace(/\s+/g, ' ').trim() : '';
     }
+    // The title as a text of its own, in the song's language (`lang`,
+    // inject_song_languages in build_helpers.rb), for a screen reader's voice
+    // in a line of German
+    function titleIn(slug) {
+      var slide = document.getElementById(slug);
+      var title = slide && slide.querySelector('h1');
+      var span = document.createElement('span');
+      span.textContent = titleOf(slug);
+      if (title && title.lang) span.lang = title.lang;
+      return span;
+    }
     function titled(text, slug) {
-      return titleOf(slug) ? text + ': ' + titleOf(slug) : text;
+      return titleOf(slug) ? [text + ': ', titleIn(slug)] : [text];
     }
     function wishes(count) {
       return count === 1 ? '1 Wunsch' : count + ' Wünsche';
@@ -50,12 +61,17 @@
     function setText(el, text) {
       if (el.textContent !== text) el.textContent = text;
     }
+    // A label of parts, texts and a title (titleIn), likewise
+    function setParts(el, parts) {
+      var text = parts.map(function (part) { return part.textContent === undefined ? part : part.textContent; }).join('');
+      if (el.textContent !== text) el.replaceChildren.apply(el, parts);
+    }
 
     function render() {
       buttons.forEach(function (button) {
         var slug = button.getAttribute('data-song');
         var wished = !!mine[slug];
-        var text;
+        var parts;
         button.setAttribute('aria-pressed', wished ? 'true' : 'false');
         button.disabled = !enabled;
         button.classList.toggle('song-played', !!played[slug]);
@@ -63,13 +79,13 @@
         if (ranks) {
           var rank = ranks[slug];
           setText(button.querySelector('.song-wish-count'), rank ? rank + '.' : '');
-          text = titled(PLAYLIST_LABEL, slug) + (rank ? ', Platz ' + rank : '');
+          parts = titled(PLAYLIST_LABEL, slug).concat(rank ? ', Platz ' + rank : []);
         } else {
           var count = counts[slug] || 0;
           setText(button.querySelector('.song-wish-count'), count ? String(count) : '');
-          text = titled(label, slug) + ', ' + wishes(count);
+          parts = titled(label, slug).concat(', ' + wishes(count));
         }
-        setText(button.querySelector('.visually-hidden'), text + (played[slug] ? ', gespielt' : ''));
+        setParts(button.querySelector('.visually-hidden'), parts.concat(played[slug] ? ', gespielt' : []));
       });
     }
 
@@ -100,16 +116,17 @@
         render();
       },
       // What a press of a mark did, in words, for a toast: a screen reader
-      // doesn't read out the button's label as it changes, the count with it
+      // doesn't read out the button's label as it changes, the count with it.
+      // Its parts, the song's title in its language (titleIn) among them
       said: function (slug) {
-        var title = titleOf(slug);
+        var title = titleIn(slug);
         if (ranks) {
-          return mine[slug] ? title + ' auf der Playlist' + (ranks[slug] ? ', Platz ' + ranks[slug] : '')
-                            : title + ' von der Playlist genommen';
+          return mine[slug] ? [title, ' auf der Playlist' + (ranks[slug] ? ', Platz ' + ranks[slug] : '')]
+                            : [title, ' von der Playlist genommen'];
         }
         var count = wishes(counts[slug] || 0);
-        return mine[slug] ? title + ' gewünscht, ' + count
-                          : 'Wunsch für ' + title + ' zurückgenommen, ' + count;
+        return mine[slug] ? [title, ' gewünscht, ' + count]
+                          : ['Wunsch für ', title, ' zurückgenommen, ' + count];
       }
     };
 
