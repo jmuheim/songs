@@ -168,18 +168,19 @@ body {
   pointer-events: none;
 }
 
-/* The controls wear the same pill as the TOC tag chips (.toc-tag): a rounded
-   border over the page background. */
+/* The controls are circles: an icon in the links' colour, like the chevrons
+   between them, on the page's background, which hides what scrolls under it.
+   As wide as high: the icon is square. */
 .ctrl {
   position: relative;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  opacity: 0.75;
   background: var(--r-background-color);
-  border: 2px solid var(--r-main-color);
-  border-radius: 999px;
-  padding: 0.15em 0.4em;
+  color: var(--r-link-color); /* the icon's */
+  border: 2px solid transparent;
+  border-radius: 50%;
+  padding: 0.4em;
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
@@ -187,8 +188,42 @@ body {
   text-decoration: none;
 }
 
-.ctrl [aria-hidden] {
-  font-size: 3em;
+/* Filled, the icon cut out of it, where it stands for what is on: 📖 on the
+   table of contents (where a press takes its list back to the top), ↕️ in
+   Vollbild, 🔥 in a session (body-controls.html), and 🔥 and ⚙️ while their
+   dialogs are open (⚙️'s Playlist and Hintergrund among them) */
+#go-to-toc[aria-current="page"],
+#fullscreen-toggle[aria-pressed="true"],
+#multiplex-status-button.multiplex-in-session,
+body:has(#multiplex-info-modal[open]) #multiplex-status-button,
+body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) #open-settings {
+  background: var(--r-link-color);
+  color: var(--r-background-color);
+}
+
+/* Under the mouse (tooltip-hover: a mouse's, not a finger's, which would
+   stay) or the keyboard's focus: a ring in the links' colour, its border. A
+   filled one has that colour at its edge already, so its ring stands off it
+   by a gap of the background. The transparent outline is for forced colours,
+   which drop both. */
+.ctrl.tooltip-hover,
+.ctrl:focus-visible {
+  border-color: var(--r-link-color);
+  outline: 2px solid transparent;
+}
+
+:is(#go-to-toc[aria-current="page"],
+    #fullscreen-toggle[aria-pressed="true"],
+    #multiplex-status-button.multiplex-in-session,
+    body:has(#multiplex-info-modal[open]) #multiplex-status-button,
+    body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) #open-settings):is(.tooltip-hover, :focus-visible) {
+  box-shadow: 0 0 0 2px var(--r-background-color), 0 0 0 4px var(--r-link-color);
+}
+
+/* As large as the emoji they used to wear */
+.ctrl .icon {
+  width: 3em;
+  height: 3em;
 }
 
 /* The author stylesheet's own `.ctrl { display: inline-flex }` would otherwise
@@ -411,7 +446,14 @@ section#TOC::-webkit-scrollbar-thumb {
   color: initial; /* <option> ignores the select's own color in some browsers */
 }
 
-/* The ⭐ and ❤️ on each song (wishes.js) — colours; layout is in shared.css */
+/* The ⭐ and ❤️ on each song (wishes.js) — colours; layout is in shared.css.
+   The mark in the links' colour, like the corner buttons; its count or place
+   in the text's. */
+.song-wish-heart,
+.song-info-icon {
+  color: var(--r-link-color);
+}
+
 .song-wish-count {
   color: var(--r-main-color);
 }
@@ -646,13 +688,10 @@ section.level2 > .slide-content {
   color: #bb0000;
 }
 
-/* ❌ over ↕️ while in Vollbild, to say a press now switches it off */
-#fullscreen-toggle[aria-pressed="true"]::after {
-  font-size: 3em;
-  content: '❌';
-  position: absolute;
-  right: 0;
-  bottom: 0;
+/* Arrows pointing in while in Vollbild, to say a press now switches it off */
+#fullscreen-toggle[aria-pressed="true"] .fullscreen-enter,
+#fullscreen-toggle:not([aria-pressed="true"]) .fullscreen-leave {
+  display: none;
 }
 
 /* 🔥 (bottom-left) opens the live-scroll dialog; a badge on its corner tells
@@ -837,6 +876,13 @@ html.fullscreen-runway dialog {
   animation: runway-bounce 1.2s ease-in-out infinite;
 }
 
+.runway-arrow .icon,
+.runway-success-icon .icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: top;
+}
+
 @keyframes runway-bounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(0.25em); }
@@ -880,7 +926,7 @@ html.fullscreen-runway dialog {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-areas: "." "emoji" "text" "tip" "image" "ok" ".";
+  grid-template-areas: "." "icon" "text" "tip" "image" "ok" ".";
   grid-template-rows: 1fr repeat(5, auto) 1fr;
   justify-items: center;
   padding: 1rem 1.5rem;
@@ -896,8 +942,8 @@ html.fullscreen-runway dialog {
   max-width: 22em;
 }
 
-.runway-success-emoji {
-  grid-area: emoji;
+.runway-success-icon {
+  grid-area: icon;
   font-size: 2.5em;
 }
 
@@ -934,7 +980,7 @@ html.fullscreen-runway dialog {
    beside the text, as tall as the screen, and the 🎉 takes less room. */
 @media (orientation: landscape) and (max-height: 500px) {
   .runway-success {
-    grid-template-areas: ". image" "emoji image" "text image" "tip image" "ok image" ". image";
+    grid-template-areas: ". image" "icon image" "text image" "tip image" "ok image" ". image";
     grid-template-rows: 1fr repeat(4, auto) 1fr;
     grid-template-columns: minmax(0, 22em) auto;
     justify-content: center;
@@ -942,7 +988,7 @@ html.fullscreen-runway dialog {
     padding: 0.75rem 1.5rem;
   }
 
-  .runway-success p.runway-success-emoji {
+  .runway-success p.runway-success-icon {
     font-size: 2em;
     line-height: 1.2;
     margin: 0;
@@ -1077,10 +1123,11 @@ dialog.overlay-modal::backdrop {
   background: var(--color-surface);
 }
 
-/* The song's ⭐, as in the table of contents, and the handle it is dragged
-   by: a finger's drag on it moves the row, never the list */
+/* The song's star, filled as in the table of contents, and the handle it is
+   dragged by: a finger's drag on it moves the row, never the list */
 .playlist-grip {
   padding: 0.2em 0.1em;
+  line-height: 1;
   cursor: grab;
   touch-action: none;
   -webkit-user-select: none;
@@ -1094,6 +1141,12 @@ dialog.overlay-modal::backdrop {
 
 .playlist-dragging .playlist-grip {
   cursor: grabbing;
+}
+
+.playlist-grip .icon {
+  color: var(--r-link-color);
+  fill: currentColor;
+  vertical-align: top;
 }
 
 /* As wide as the places need, so the titles line up: two digits' width,

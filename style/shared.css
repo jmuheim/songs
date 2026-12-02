@@ -7,6 +7,23 @@
   white-space: nowrap;
 }
 
+/* The icons (style/icons/icons.svg, put in the page by the build: see icon
+   in lib/build_helpers.rb), drawn in the text's colour, its lines as thick
+   whatever their size. Beside words, a little larger than their capitals,
+   on their baseline; a button of nothing but an icon sizes its own. The
+   paths have neither stroke nor fill of their own, so a pressed heart or
+   star fills in from here (fill: currentColor). */
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .reveal section .slide-content {
   padding: 10px;
 }
@@ -413,10 +430,11 @@ section.level1 h1 {
   font-size: 1.5rem;
 }
 
-/* The ⭐ on each song, and in a session the ❤️ (wishes.js): in the song's
-   TOC row and on its title slide. Grey until this device has the song on
-   its playlist or wishes it (aria-pressed); the place or the count beside
-   it shows from 1 on. Colours are theme-specific (night.css). */
+/* The star on each song, and in a session the heart (wishes.js): in the
+   song's TOC row and on its title slide. An outline, faint, until this
+   device has the song on its playlist or wishes it (aria-pressed), then
+   filled; the place or the count beside it shows from 1 on. Colours are
+   theme-specific (night.css). */
 button.song-wish,
 button.song-info {
   display: inline-flex;
@@ -433,8 +451,20 @@ button.song-info {
   cursor: pointer;
 }
 
+/* As tall as the emoji it stands for was, and as high on the line: a title
+   slide, fitted to its height, keeps its height. ℹ️ beside it likewise. */
+.song-wish-heart .icon,
+.song-info-icon .icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+button.song-wish[aria-pressed="true"] .song-wish-heart .icon {
+  fill: currentColor;
+}
+
 button.song-wish[aria-pressed="false"] .song-wish-heart {
-  filter: grayscale(1);
   opacity: .45;
 }
 

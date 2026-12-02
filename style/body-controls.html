@@ -1,16 +1,16 @@
 <div id="background-image"><img class="background-picture current" alt=""><img class="background-picture" alt=""></div>
 <div id="top-left-controls" class="controls-group">
-  <a href="#/1" id="go-to-toc" class="ctrl"><span aria-hidden="true">📖</span> <span class="visually-hidden">Inhaltsverzeichnis</span></a>
+  <a href="#/1" id="go-to-toc" class="ctrl"><svg class="icon" aria-hidden="true"><use href="#icon-book"></use></svg> <span class="visually-hidden">Inhaltsverzeichnis</span></a>
 </div>
 <div id="top-right-controls" class="controls-group">
-  <button id="fullscreen-toggle" class="ctrl" aria-pressed="false" hidden><span aria-hidden="true">↕️</span> <span class="visually-hidden">Vollbild</span></button>
+  <button id="fullscreen-toggle" class="ctrl" aria-pressed="false" hidden><svg class="icon fullscreen-enter" aria-hidden="true"><use href="#icon-arrows-maximize"></use></svg><svg class="icon fullscreen-leave" aria-hidden="true"><use href="#icon-arrows-minimize"></use></svg> <span class="visually-hidden">Vollbild</span></button>
 </div>
 <div id="multiplex-toast" role="status"></div>
 <div id="bottom-left-controls" class="controls-group controls-bottom">
-  <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">🔥</span> <span class="visually-hidden" id="multiplex-status">Singrunde starten</span></button>
+  <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-campfire"></use></svg> <span class="visually-hidden" id="multiplex-status">Singrunde starten</span></button>
 </div>
 <div id="bottom-right-controls" class="controls-group controls-bottom">
-  <button id="open-settings" class="ctrl" aria-haspopup="dialog"><span aria-hidden="true">⚙️</span> <span class="visually-hidden">Einstellungen</span></button>
+  <button id="open-settings" class="ctrl" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg> <span class="visually-hidden">Einstellungen</span></button>
 </div>
 <script>
   // Space on a focused button (or chord, see chords.js) presses it, and Reveal must not turn the page
@@ -21,6 +21,18 @@
   document.addEventListener('focusin', function(e) {
     unseenFocus = e.target.matches(':focus-visible') ? null : e.target;
   });
+
+  // An icon from the sprite (style/icons/icons.svg, see icon in
+  // lib/build_helpers.rb), for the eye alone
+  function svgIcon(name) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', '#icon-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
 
   // The current slide into the URL, now: Reveal writes it at most once a
   // second, and a reload or a discarded tab would come back a slide early
@@ -892,17 +904,17 @@
   </div>
   <div class="runway-step runway-start">
     <p>Safari erlaubt kein Vollbild per Knopfdruck: Die Browser-Leisten bleiben sichtbar. Aber beim Wischen nach unten werden sie ausgeblendet, deshalb:</p>
-    <p class="runway-arrow" aria-hidden="true">👇</p>
+    <p class="runway-arrow" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#icon-hand-finger-down"></use></svg></p>
     <p>Wisch mal runter!</p>
   </div>
-  <div class="runway-step" aria-hidden="true"><p>Weiter so …</p><p class="runway-arrow">👇</p></div>
-  <div class="runway-step" aria-hidden="true"><p>Fast da …</p><p class="runway-arrow">👇</p></div>
+  <div class="runway-step" aria-hidden="true"><p>Weiter so …</p><p class="runway-arrow"><svg class="icon" aria-hidden="true"><use href="#icon-hand-finger-down"></use></svg></p></div>
+  <div class="runway-step" aria-hidden="true"><p>Fast da …</p><p class="runway-arrow"><svg class="icon" aria-hidden="true"><use href="#icon-hand-finger-down"></use></svg></p></div>
   <div class="runway-step runway-goal">
-    <p><span aria-hidden="true">🤷</span> Die Leisten sind noch da – dein Browser mag das wohl nicht.</p>
+    <p><svg class="icon" aria-hidden="true"><use href="#icon-mood-confuzed"></use></svg> Die Leisten sind noch da – dein Browser mag das wohl nicht.</p>
     <button id="runway-giveup">Zurück zu den Liedern</button>
   </div>
   <div class="runway-success">
-    <p class="runway-success-emoji" aria-hidden="true">🎉</p>
+    <p class="runway-success-icon"><svg class="icon" aria-hidden="true"><use href="#icon-confetti"></use></svg></p>
     <p id="runway-success-text" tabindex="-1">Gut gemacht! Jetzt sollten die Browser-Leisten verschwunden sein (oder zumindest kleiner dargestellt werden).</p>
     <p class="runway-tip">Alternative: Die Seite zum Home-Bildschirm hinzufügen (Teilen → Zum Home-Bildschirm) und von dort öffnen.</p>
     <!-- lazy: the runway is display: none until ↕️ opens it, so only those who
@@ -920,14 +932,14 @@
     <!-- What 🔥's badge shows, for the eye: a screen reader hears the status line above it, and the symbols read out were noise -->
     <p id="multiplex-info-legend" aria-hidden="true">●&nbsp;Du scrollst &nbsp;○&nbsp;Du folgst &nbsp;●&nbsp;Warte auf Gast &nbsp;⦸&nbsp;Keine Verbindung</p>
     <div class="modal-buttons modal-buttons-stacked">
-      <button id="live-toggle" aria-haspopup="dialog" aria-pressed="false" aria-describedby="live-toggle-hint" hidden><span aria-hidden="true">🚀</span> <span id="live-toggle-label">Live-Scrollen starten</span></button>
+      <button id="live-toggle" aria-haspopup="dialog" aria-pressed="false" aria-describedby="live-toggle-hint" hidden><svg class="icon" aria-hidden="true"><use href="#icon-rocket"></use></svg> <span id="live-toggle-label">Live-Scrollen starten</span></button>
       <p id="live-toggle-hint" hidden>Live-Scrollen lässt sich nur auf einem Lied starten.</p>
       <label class="settings-checkbox" id="wish-mode-label" hidden><input type="checkbox" id="wish-mode"> Gäste dürfen Lieder wünschen</label>
-      <button id="show-qr" aria-haspopup="dialog" hidden><span aria-hidden="true">🔗</span> QR-Code zeigen</button>
-      <button id="session-join" aria-haspopup="dialog"><span aria-hidden="true">🎟️</span> Mit Code beitreten</button>
-      <button id="host-login" aria-haspopup="dialog"><span aria-hidden="true">🔑</span> <span id="host-login-label">Als Gastgeber anmelden</span></button>
-      <button id="session-leave" hidden><span aria-hidden="true">🚪</span> Singrunde verlassen</button>
-      <button id="session-end" hidden><span aria-hidden="true">🏁</span> Singrunde beenden</button>
+      <button id="show-qr" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#icon-qrcode"></use></svg> QR-Code zeigen</button>
+      <button id="session-join" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"></use></svg> Mit Code beitreten</button>
+      <button id="host-login" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-key"></use></svg> <span id="host-login-label">Als Gastgeber anmelden</span></button>
+      <button id="session-leave" hidden><svg class="icon" aria-hidden="true"><use href="#icon-door-exit"></use></svg> Singrunde verlassen</button>
+      <button id="session-end" hidden><svg class="icon" aria-hidden="true"><use href="#icon-flag"></use></svg> Singrunde beenden</button>
       <button id="multiplex-info-close">Schliessen</button>
     </div>
   </div>
@@ -986,7 +998,7 @@
     <div class="qr-text">
       <h2 id="qr-title" tabindex="-1" autofocus>Liederbuch öffnen</h2>
       <p id="qr-info">Scanne den Code, um die Liedtexte auf deinem Gerät mitzuverfolgen.</p>
-      <p id="qr-code-line">Oder in 🔥 den Code eingeben: <strong id="qr-code"></strong></p>
+      <p id="qr-code-line">Oder in <svg class="icon" aria-hidden="true"><use href="#icon-campfire"></use></svg><span class="visually-hidden">Lagerfeuer</span> den Code eingeben: <strong id="qr-code"></strong></p>
     </div>
     <div id="qr-canvas"></div>
     <button id="qr-close">Schliessen</button>
@@ -1686,6 +1698,7 @@ window.addEventListener('load', function() {
     multiplexBtn.classList.toggle('multiplex-following', !!live && !!live.scrollerId && live.scrollerId !== senderId);
     multiplexBtn.classList.toggle('multiplex-waiting', isHost && !!live && !live.scrollerId);
     multiplexBtn.classList.toggle('multiplex-disconnected', !!secret && !socket.connected);
+    multiplexBtn.classList.toggle('multiplex-in-session', !!secret);
   }
   // Fixed at 500ms — unlike HEARTBEAT_MS, not scaled by cfg.heartbeat. A spec
   // shortening the heartbeat to test staleness must keep 3x it comfortably
@@ -1732,7 +1745,7 @@ window.addEventListener('load', function() {
     toastTimer = setTimeout(function() {
       toastEl.replaceChildren.apply(toastEl, lines.map(function(line) {
         var el = document.createElement('div');
-        el.append.apply(el, [].concat(line)); // its text, or its parts: a song's title in its language (titleIn)
+        el.append.apply(el, [].concat(line)); // its text, or its parts: a song's title in its language (titleIn), an icon
         return el;
       }));
       toastEl.classList.add('visible');
@@ -1948,7 +1961,7 @@ window.addEventListener('load', function() {
     var order = ranking().filter(function(slug) { return slug in songIndex; });
     return order.length > 0 && order.every(function(slug) { return played.indexOf(slug) >= 0; });
   }
-  var LIST_PLAYED_TOAST = ['🎉 Playlist fertig'];
+  var LIST_PLAYED_TOAST = [[svgIcon('confetti'), ' Playlist fertig']];
 
   document.addEventListener('click', function(e) {
     var button = e.target.closest('.playlist-next');
@@ -2368,7 +2381,7 @@ window.addEventListener('load', function() {
       li.dataset.song = slug;
       grip.className = 'playlist-grip';
       grip.setAttribute('aria-hidden', 'true');
-      grip.textContent = '⭐'; // as in the table of contents, and as its handle
+      grip.appendChild(svgIcon('star')); // as in the table of contents, and as its handle
       mark.className = 'playlist-place';
       mark.setAttribute('aria-hidden', 'true');
       mark.textContent = done ? '✓' : ++place + '.';
@@ -2667,11 +2680,23 @@ window.addEventListener('load', function() {
   // iPhone in Vollbild Safari showed its bars again after it. Paging writes
   // the URL with replaceState, which it lets be. The href stays, for a new tab
   // (a modifier key, left alone) and for when this script never ran.
+  // On the table of contents itself, it says so (filled, night.css), and a
+  // press takes the list back to its top: the list scrolls, not the page, so
+  // on an iPhone a tap on the status bar doesn't.
   goToTocLink.addEventListener('click', function(e) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    gotoToc();
+    var toc = document.getElementById('TOC');
+    if (Reveal.getCurrentSlide() !== toc) { gotoToc(); return; }
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    toc.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
+  function markToc() {
+    if (Reveal.getCurrentSlide() && Reveal.getCurrentSlide().id === 'TOC') goToTocLink.setAttribute('aria-current', 'page');
+    else goToTocLink.removeAttribute('aria-current');
+  }
+  Reveal.on('slidechanged', markToc);
+  markToc();
 
   // ---- Multiplex status dialog ----
   multiplexBtn.addEventListener('click', function() {

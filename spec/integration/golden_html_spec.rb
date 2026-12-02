@@ -140,6 +140,41 @@ RSpec.describe 'HTML golden files' do
     expect(print_doc.css('button.song-wish')).to be_empty
   end
 
+  # The controls wear the sprite's icons, not emoji, which every platform
+  # draws in a style and colours of its own (lib/build_helpers.rb, icon; see
+  # decisions/2026-12-02-the-controls-wear-svg-icons-not-emoji.md). The
+  # songs' own words keep theirs: the deck's title, the Introduction's „🎤😍🎸🔥".
+  it 'draws the controls with the icons of the sprite at the start of <body>, not with emoji' do
+    [doc, print_doc].each do |page|
+      expect(page.at_css('body').element_children.first['id']).to eq('icons')
+      symbols = page.css('svg#icons > symbol').map { |symbol| "##{symbol['id']}" }
+      expect(page.css('use').map { |use| use['href'] } - symbols).to be_empty # none missing
+    end
+    # On every corner button, in every button of the 🔥 dialog, on each song's
+    # ❤️ (a ⭐ once wishes.js has a playlist to show), ℹ️ and „Nächstes Lied"
+    { '#go-to-toc' => %w[book], '#fullscreen-toggle' => %w[arrows-maximize arrows-minimize],
+      '#multiplex-status-button' => %w[campfire], '#open-settings' => %w[settings],
+      '#live-toggle' => %w[rocket], '#show-qr' => %w[qrcode], '#session-join' => %w[ticket],
+      '#host-login' => %w[key], '#session-leave' => %w[door-exit], '#session-end' => %w[flag],
+      '#TOC button.song-wish' => %w[heart], 'section.level1 button.song-wish' => %w[heart],
+      'section.level1 button.song-info' => %w[info-circle],
+      'button.playlist-next' => %w[player-skip-forward], 'p.playlist-done' => %w[confetti] }.each do |selector, icons|
+      control = doc.at_css(selector)
+      expect(control.css('svg.icon[aria-hidden="true"] > use').map { |use| use['href'] }).to eq(icons.map { |icon| "#icon-#{icon}" }), selector
+    end
+    # Not one emoji left in what the page offers around the songs (its
+    # scripts aside), nor in the buttons the build puts on the slides
+    around = doc.xpath("//body//text()[not(ancestor::script) and not(ancestor::*[contains(concat(' ', @class, ' '), ' reveal ')])]")
+    on_slides = doc.css('.reveal button.song-wish, .reveal button.song-info, .reveal button.playlist-next, .reveal p.playlist-done').flat_map { |node| node.xpath('.//text()').to_a }
+    expect((around.to_a + on_slides).map(&:text).join(' ')).not_to match(/\p{Extended_Pictographic}/)
+    # The Introduction names two of the buttons by their icons, in print.html too
+    [doc, print_doc].each do |page|
+      line = page.css('section#willkommen li').find { |li| li.text.include?('blendet die Akkorde') }
+      expect(line.css('svg.icon > use').map { |use| use['href'] }).to eq(%w[#icon-settings #icon-arrows-maximize])
+      expect(line.text.gsub(/\s+/, ' ').strip).to eq('Einstellungen blendet die Akkorde aus, Vollbild schaltet auf Vollbild')
+    end
+  end
+
   it 'Imagine Strophe 1 HTML matches golden' do
     imagine_title = doc.at_css('section#imagine---john-lennon')
     section = imagine_title

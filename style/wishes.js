@@ -21,9 +21,9 @@
     if (!buttons.length) return;
 
     var label = buttons[0].querySelector('.visually-hidden').textContent;
-    var heart = buttons[0].querySelector('.song-wish-heart').textContent;
+    var heart = buttons[0].querySelector('.song-wish-heart use').getAttribute('href');
     var PLAYLIST_LABEL = 'Auf die Playlist';
-    var PLAYLIST_SYMBOL = '⭐';
+    var PLAYLIST_SYMBOL = '#icon-star'; // the sprite's (style/icons/icons.svg)
     // „Lied wünschen: Imagine": a screen reader that lands on a mark by itself
     // (by swiping, from the rotor) hears which song it is for. The title is
     // the song's title slide's, without the artist (split_song_artist).
@@ -66,6 +66,10 @@
       var text = parts.map(function (part) { return part.textContent === undefined ? part : part.textContent; }).join('');
       if (el.textContent !== text) el.replaceChildren.apply(el, parts);
     }
+    function setSymbol(button, symbol) {
+      var use = button.querySelector('.song-wish-heart use');
+      if (use.getAttribute('href') !== symbol) use.setAttribute('href', symbol);
+    }
 
     function render() {
       buttons.forEach(function (button) {
@@ -75,7 +79,7 @@
         button.setAttribute('aria-pressed', wished ? 'true' : 'false');
         button.disabled = !enabled;
         button.classList.toggle('song-played', !!played[slug]);
-        setText(button.querySelector('.song-wish-heart'), ranks ? PLAYLIST_SYMBOL : heart);
+        setSymbol(button, ranks ? PLAYLIST_SYMBOL : heart);
         if (ranks) {
           var rank = ranks[slug];
           setText(button.querySelector('.song-wish-count'), rank ? rank + '.' : '');

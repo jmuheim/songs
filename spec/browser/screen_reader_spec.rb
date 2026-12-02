@@ -138,7 +138,7 @@ RSpec.describe 'Screen readers', :js, type: :feature do
     it 'stays in the Vollbild runway while the deck moves behind it' do
       visit "#{FixtureBuilder::URL_PATH}?runway"
       wait_for_reveal
-      click_button('↕️ Vollbild')
+      click_button('Vollbild')
       expect(page).to have_visible('#fullscreen-runway')
       expect(active_element_id).to eq('runway-title')
 

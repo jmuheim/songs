@@ -18,7 +18,7 @@ module SessionHelpers
   # 🚀 starts or ends live scrolling; label is what it reads right now
   def press_live(label)
     open_live_scroll_dialog
-    within('#multiplex-info-modal') { click_button("🚀 #{label}") }
+    within('#multiplex-info-modal') { click_button(label) }
   end
 
   # Picks who scrolls, on the current song. Host tabs.
@@ -52,7 +52,7 @@ module SessionHelpers
   def log_in_as_host(heartbeat: 200, wish_sync: 300, label: 'Als Gastgeber anmelden', only: nil)
     page.execute_script("window.MULTIPLEX.heartbeat = #{heartbeat}; window.MULTIPLEX.wishSync = #{wish_sync}")
     open_live_scroll_dialog
-    within('#multiplex-info-modal') { click_button("🔑 #{label}") }
+    within('#multiplex-info-modal') { click_button(label) }
     if page.has_css?('#host-modal[open]', wait: 0.5)
       within('#host-modal') do
         find('#host-pw').set(page.evaluate_script("window.MULTIPLEX.password"))
@@ -77,7 +77,7 @@ module SessionHelpers
   # 🚀 starts or ends live scrolling; label is what it reads right now
   def press_live(label)
     open_live_scroll_dialog
-    within('#multiplex-info-modal') { click_button("🚀 #{label}") }
+    within('#multiplex-info-modal') { click_button(label) }
   end
 
   # Picks who scrolls the current song. Host tabs.

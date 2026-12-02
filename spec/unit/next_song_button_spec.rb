@@ -39,8 +39,8 @@ RSpec.describe 'inject_next_song_buttons' do
     expect(button['type']).to eq('button')
     expect(button.key?('hidden')).to be true
     expect(button.at_css('.playlist-next-title').text).to eq('')
-    expect(button.text).to eq('⏭️ Nächstes Lied: «»')
-    expect(button.at_css('span[aria-hidden="true"]').text).to eq('⏭️')
+    expect(button.text).to eq(' Nächstes Lied: «»')
+    expect(button.at_css('svg.icon[aria-hidden="true"] use')['href']).to eq('#icon-player-skip-forward')
   end
 
   it 'puts „Playlist fertig“ right after it, as hidden, for the script to show in its place' do
@@ -48,8 +48,8 @@ RSpec.describe 'inject_next_song_buttons' do
     expect(done.size).to eq(1)
     expect(done.first.previous_element['class']).to eq('playlist-next')
     expect(done.first.key?('hidden')).to be true
-    expect(done.first.text).to eq('🎉 Playlist fertig')
-    expect(done.first.at_css('span[aria-hidden="true"]').text).to eq('🎉')
+    expect(done.first.text).to eq(' Playlist fertig')
+    expect(done.first.at_css('svg.icon[aria-hidden="true"] use')['href']).to eq('#icon-confetti')
   end
 
   it 'leaves the Introduction alone, which is no song' do

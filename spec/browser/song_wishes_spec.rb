@@ -34,6 +34,11 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
   # playlist's place reads "1.", "2.", …)
   def expect_heart(selector, pressed:, count:, visible: true)
     expect(page).to have_css("#{selector}[aria-pressed=\"#{pressed}\"]", visible: visible)
+    # Another shape, not only another shade: an outline, filled once pressed
+    fill, color = page.evaluate_script(<<~JS)
+      (function (style) { return [style.fill, style.color]; })(getComputedStyle(document.querySelector(#{"#{selector} .song-wish-heart .icon".to_json})))
+    JS
+    expect(fill).to eq(pressed ? color : 'none')
     if count
       expect(page).to have_css("#{selector} .song-wish-count", text: count.to_s, exact_text: true, visible: visible)
     else
@@ -48,7 +53,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
   def end_session
     open_live_scroll_dialog
-    within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+    within('#multiplex-info-modal') { click_button('Singrunde beenden') }
     expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
   end
 
@@ -56,7 +61,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
   # of it, and a click at the start of that slide misses ⚙️
   def open_playlist_dialog
     wait_for_js("document.getElementById('bottom-right-controls').getAnimations().length === 0")
-    click_button('⚙️ Einstellungen')
+    click_button('Einstellungen')
     within('#settings-modal') { click_button('Playlist') }
     expect(page).to have_visible('#playlist-modal')
   end
@@ -70,8 +75,9 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end
   end
 
-  def expect_symbol(selector, symbol)
-    expect(page).to have_css("#{selector} .song-wish-heart", text: symbol, exact_text: true, visible: :all)
+  # The mark's icon (style/icons/icons.svg): 'heart' or 'star'
+  def expect_symbol(selector, icon)
+    expect(page).to have_css("#{selector} .song-wish-heart use[href='#icon-#{icon}']", visible: :all)
   end
 
   def slide_indices
@@ -111,12 +117,12 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     # Outside a session, password or none: a ⭐, for this device's playlist,
     # with nothing on it yet
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
-    expect_symbol(toc_heart(IMAGINE), '⭐')
+    expect_symbol(toc_heart(IMAGINE), 'star')
     expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine', exact_text: true, visible: :all)
 
     log_in_as_host
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
-    expect_symbol(toc_heart(IMAGINE), '❤️')
+    expect_symbol(toc_heart(IMAGINE), 'heart')
     expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen: Imagine, 0 Wünsche', visible: :all)
 
     find(toc_heart(IMAGINE)).click
@@ -194,7 +200,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end_session
     expect(page.evaluate_script("localStorage.getItem('multiplex-session')")).to be_nil
     expect_heart(title_heart(IMAGINE), pressed: true, count: '1.')
-    expect_symbol(title_heart(IMAGINE), '⭐')
+    expect_symbol(title_heart(IMAGINE), 'star')
     expect(page).to have_css("#{title_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine, Platz 1', visible: :all)
 
     # …and the next evening starts with them
@@ -212,7 +218,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
     open_playlist_dialog
     expect_playlist('Imagine - John Lennon', '74-75 - The Connells', 'Riptide - Vance Joy')
-    expect(page).to have_css('#playlist-list li .playlist-grip', text: '⭐', exact_text: true, count: 3) # the handles
+    expect(page).to have_css("#playlist-list li .playlist-grip use[href='#icon-star']", count: 3, visible: :all) # the handles
     expect(page).to have_button('Imagine - John Lennon nach oben', disabled: true) # first already
     expect(page).to have_button('Riptide - Vance Joy nach unten', disabled: true) # last already
     # Its titles in their own language; the fixture's 74-75 is tagged
@@ -301,7 +307,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       go_to_toc
       # The host's wish is counted here within a round, but is not this device's
       expect_heart(toc_heart(IMAGINE), pressed: false, count: 1)
-      expect_symbol(toc_heart(IMAGINE), '❤️')
+      expect_symbol(toc_heart(IMAGINE), 'heart')
       # Its own playlist is no wish: set aside for the evening, not counted
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
       # Nor the guest's to say whether the guests may wish
@@ -361,7 +367,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect(page.evaluate_script("localStorage.getItem('multiplex-session')")).to be_nil
       expect_heart(toc_heart(CONNELLS), pressed: false, count: nil)
       expect_heart(toc_heart(DREAM), pressed: true, count: '1.')
-      expect_symbol(toc_heart(DREAM), '⭐')
+      expect_symbol(toc_heart(DREAM), 'star')
     end
   end
 
@@ -381,7 +387,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(CONNELLS), pressed: true, count: '2.')
       expect_heart(toc_heart(RIPTIDE), pressed: true, count: '3.')
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
-      expect(page).to have_css("#{toc_heart(CONNELLS)} .song-wish-heart", text: '⭐', exact_text: true)
+      expect_symbol(toc_heart(CONNELLS), 'star')
       expect(page).to have_css("#{toc_heart(CONNELLS)} .visually-hidden", text: 'Auf die Playlist: 74-75, Platz 2', visible: :all)
       # Played through alone, „Nächstes Lied" goes along it
       last = last_slide_of(6) # Imagine
@@ -395,7 +401,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       # marks are hearts again, one vote each…
       log_in_as_host
       expect_heart(toc_heart(CONNELLS), pressed: true, count: 1)
-      expect(page).to have_css("#{toc_heart(CONNELLS)} .song-wish-heart", text: '❤️', exact_text: true)
+      expect_symbol(toc_heart(CONNELLS), 'heart')
       # …and once the host alone makes it, stars with their places
       let_guests_wish(false)
       expect_heart(toc_heart(CONNELLS), pressed: true, count: '2.')
@@ -410,7 +416,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(IMAGINE), pressed: true, count: '1.')
       expect_heart(toc_heart(CONNELLS), pressed: true, count: '2.')
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
-      expect(page).to have_css("#{toc_heart(IMAGINE)} .song-wish-heart", text: '⭐', exact_text: true)
+      expect_symbol(toc_heart(IMAGINE), 'star')
       expect(page).to have_css("#{toc_heart(DREAM)}[disabled]")
     end
 

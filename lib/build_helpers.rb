@@ -410,10 +410,7 @@ module BuildHelpers
       button['type'] = 'button'
       button['class'] = 'playlist-next'
       button['hidden'] = ''
-      icon = Nokogiri::XML::Node.new('span', doc)
-      icon['aria-hidden'] = 'true'
-      icon.content = '⏭️'
-      button.add_child(icon)
+      button.add_child(icon(doc, 'player-skip-forward'))
       button.add_child(Nokogiri::XML::Text.new(" #{NEXT_SONG_LABEL} «", doc))
       title = Nokogiri::XML::Node.new('span', doc)
       title['class'] = 'playlist-next-title'
@@ -424,10 +421,7 @@ module BuildHelpers
       done = Nokogiri::XML::Node.new('p', doc)
       done['class'] = 'playlist-done'
       done['hidden'] = ''
-      party = Nokogiri::XML::Node.new('span', doc)
-      party['aria-hidden'] = 'true'
-      party.content = '🎉'
-      done.add_child(party)
+      done.add_child(icon(doc, 'confetti'))
       done.add_child(Nokogiri::XML::Text.new(" #{PLAYLIST_DONE}", doc))
       last.add_child(done)
     end
@@ -618,6 +612,22 @@ module BuildHelpers
     dialog
   end
 
+  # An icon from the sprite (style/icons/icons.svg, which post_process_index
+  # puts at the start of <body>), drawn in the text's colour (.icon,
+  # shared.css): for the eye alone, the words beside it say what it is. The
+  # song book's own controls wear these, not emoji, which every platform
+  # draws in colours and a style of its own. See
+  # decisions/2026-12-02-the-controls-wear-svg-icons-not-emoji.md.
+  def icon(doc, name)
+    svg = Nokogiri::XML::Node.new('svg', doc)
+    svg['class'] = 'icon'
+    svg['aria-hidden'] = 'true'
+    use = Nokogiri::XML::Node.new('use', doc)
+    use['href'] = "#icon-#{name}"
+    svg.add_child(use)
+    svg
+  end
+
   # A song's ❤️: in a session, a guest's wish to sing it (style/wishes.js
   # toggles it, body-controls.html carries it to the room), with the count of
   # devices in the session that wish it. The slug (`data-song`) is what the
@@ -636,10 +646,11 @@ module BuildHelpers
     button['class'] = 'song-wish'
     button['data-song'] = song
     button['aria-pressed'] = 'false'
+    # In a span of its own, which gives the button its baseline as the emoji
+    # did: as its first item, the icon itself moved the line on a title slide
     heart = Nokogiri::XML::Node.new('span', doc)
     heart['class'] = 'song-wish-heart'
-    heart['aria-hidden'] = 'true'
-    heart.content = '❤️'
+    heart.add_child(icon(doc, 'heart'))
     button.add_child(heart)
     count = Nokogiri::XML::Node.new('span', doc)
     count['class'] = 'song-wish-count'
@@ -719,10 +730,10 @@ module BuildHelpers
       button['class'] = 'song-info'
       button['aria-haspopup'] = 'dialog'
       button['aria-controls'] = id
-      icon = Nokogiri::XML::Node.new('span', doc)
-      icon['aria-hidden'] = 'true'
-      icon.content = 'ℹ️'
-      button.add_child(icon)
+      icon_box = Nokogiri::XML::Node.new('span', doc) # as the ❤️'s, see wish_button
+      icon_box['class'] = 'song-info-icon'
+      icon_box.add_child(icon(doc, 'info-circle'))
+      button.add_child(icon_box)
       label = Nokogiri::XML::Node.new('span', doc)
       label['class'] = 'visually-hidden'
       label.content = ABOUT_HEADING
@@ -828,7 +839,7 @@ module BuildHelpers
     # at another path for the build than for the spec fixtures.
     controls = style_file('body-controls.html').strip.gsub('{{assets}}', assets)
     # SERVICE_WORKER: where sw.js is, or null (./dev), which unregisters any
-    html = html.sub('<body>', "<body><script>window.MULTIPLEX=#{multiplex.to_json};window.SERVICE_WORKER=#{service_worker.to_json};</script>" + controls)
+    html = html.sub('<body>', "<body>#{icon_sprite}<script>window.MULTIPLEX=#{multiplex.to_json};window.SERVICE_WORKER=#{service_worker.to_json};</script>" + controls)
     # slide-zoom.js first: the slides are already on screen once Reveal has
     # initialised, and nothing may hold up their first fit. socket.io's client
     # comes from style/ too, not from the relay's host: there, a slow relay
@@ -848,12 +859,19 @@ module BuildHelpers
     # for the id, with a "-N" suffix to disambiguate it across songs.
     html = html.gsub(/<section id="infos-über-das-lied[-\d]*?" class="slide level2">.*?<\/section>/m, '')
     html = rename_title_slide_id(html)
+    html = html.sub('<body>', "<body>#{icon_sprite}") # for the icons the Introduction names the buttons by
     html = html.sub('<section class="deck-title-slide"', %(<section class="deck-title-slide" data-background-image="#{assets}background.jpg"))
     wrap_slide_content(split_song_artist(without_pandoc_plugins(html)))
   end
 
   def style_file(name)
     File.read(File.join(STYLE_DIR, name), encoding: 'UTF-8')
+  end
+
+  # The icons' <symbol>s (see icon), in the page itself: no request to wait
+  # for, and nothing for the service worker to miss offline
+  def icon_sprite
+    style_file('icons/icons.svg').strip
   end
 
   # Pandoc's template loads the notes, search and zoom plugins from their

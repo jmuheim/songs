@@ -176,12 +176,12 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page.evaluate_script("document.documentElement.lang")).to eq('de-CH')
       # One control per corner, nothing more
       expect(page).to have_css('.controls-group .ctrl', count: 4)
-      within('#top-left-controls') { expect(page).to have_link('📖 Inhaltsverzeichnis') }
-      within('#top-right-controls') { expect(page).to have_button('↕️ Vollbild') }
+      within('#top-left-controls') { expect(page).to have_link('Inhaltsverzeichnis') }
+      within('#top-right-controls') { expect(page).to have_button('Vollbild') }
       within('#bottom-left-controls') do
-        expect(page).to have_css('#multiplex-status-button[aria-haspopup="dialog"]', text: '🔥')
+        expect(page).to have_css('#multiplex-status-button[aria-haspopup="dialog"] use[href="#icon-campfire"]', visible: :all)
       end
-      within('#bottom-right-controls') { expect(page).to have_button('⚙️ Einstellungen') }
+      within('#bottom-right-controls') { expect(page).to have_button('Einstellungen') }
       # 🚀 and 🔗 sit in the 🔥 dialog, out of sight until it opens
       expect(page).to have_css('#multiplex-info-modal #live-toggle', visible: :hidden)
       expect(page).to have_css('#multiplex-info-modal #show-qr', visible: :hidden)
@@ -794,6 +794,45 @@ RSpec.describe 'index.html', :js, type: :feature do
       click_link 'Imagine - John Lennon'
       expect(page).to have_css('#imagine---john-lennon.present')
     end
+
+    # A corner button is filled where it stands for what is on (night.css):
+    # 📖 on the table of contents, ⚙️ while its dialog is open. Hovered by a
+    # mouse or focused, it wears a ring in the links' colour.
+    it '📖 says so on the table of contents, and takes its list back to the top there' do
+      corner = ->(id, property) { page.evaluate_script("getComputedStyle(document.getElementById('#{id}')).#{property}") }
+      link_colour = page.evaluate_script("getComputedStyle(document.body).getPropertyValue('--r-link-color').trim()")
+      link_rgb = page.evaluate_script("(function (d) { d.style.color = #{link_colour.to_json}; document.body.appendChild(d); var c = getComputedStyle(d).color; d.remove(); return c; })(document.createElement('div'))")
+
+      expect(page).to have_no_css('#go-to-toc[aria-current]', visible: :all)
+      expect(corner.('go-to-toc', 'backgroundColor')).not_to eq(link_rgb)
+      click_link('Inhaltsverzeichnis')
+      expect(page).to have_css('#TOC.present')
+      expect(page).to have_css('#go-to-toc[aria-current="page"]') # „aktuelle Seite" to a screen reader
+      expect(corner.('go-to-toc', 'backgroundColor')).to eq(link_rgb)
+
+      page.execute_script("document.getElementById('TOC').scrollTop = 400")
+      expect(page.evaluate_script("document.getElementById('TOC').scrollTop")).to be > 0
+      click_link('Inhaltsverzeichnis')
+      wait_for_js("document.getElementById('TOC').scrollTop === 0")
+      expect(page.evaluate_script("document.getElementById('TOC').scrollTop")).to eq(0)
+      expect(page).to have_css('#TOC.present') # no slide changed
+
+      page.execute_script('Reveal.slide(3)')
+      expect(page).to have_no_css('#go-to-toc[aria-current]', visible: :all)
+
+      expect(corner.('open-settings', 'backgroundColor')).not_to eq(link_rgb)
+      click_button('Einstellungen')
+      expect(page).to have_css('#settings-modal[open]', visible: :all)
+      expect(corner.('open-settings', 'backgroundColor')).to eq(link_rgb)
+      within('#settings-modal') { click_button('Schliessen') }
+      expect(corner.('open-settings', 'backgroundColor')).not_to eq(link_rgb)
+
+      # Under a mouse: tooltip-hover, which body-controls.html sets for a
+      # mouse alone, where there is hover (the QR modal spec hovers for real)
+      expect(corner.('fullscreen-toggle', 'borderTopColor')).not_to eq(link_rgb)
+      page.execute_script("document.getElementById('fullscreen-toggle').classList.add('tooltip-hover')")
+      expect(corner.('fullscreen-toggle', 'borderTopColor')).to eq(link_rgb)
+    end
   end
 
   # -----------------------------------------------------------------------
@@ -804,7 +843,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       load_presentation
       go_to_first_song
       finish_next_line_fade # its chords count among the slide's visible ones
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
     end
 
     it 'toggles chord visibility from the settings dialog, and fits the slide again' do
@@ -886,7 +925,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('.reveal .slides button.chord', visible: :all)
 
       # Hidden with the chords
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page).to have_unchecked_field('Griffbild beim Antippen')
       uncheck('Akkorde anzeigen')
       expect(page.evaluate_script("getComputedStyle(document.querySelector('.chord-spoken')).display")).to eq('none')
@@ -1017,7 +1056,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('body.theme-light')
       expect(body_background_color).to eq('#111111')
 
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page).to have_select('theme-select', selected: 'Dunkel')
 
       select('Hell', from: 'theme-select')
@@ -1078,7 +1117,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_css('body.theme-light[data-theme="bright"]')
       expect(page).to have_css('body[data-title-font="playfair"][data-text-font="lora"]')
 
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page).to have_select('theme-select', selected: 'Hell')
       expect(page).to have_checked_field('title-font', with: 'playfair')
       expect(page).to have_checked_field('text-font', with: 'lora')
@@ -1099,7 +1138,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       load_presentation
       expect(page).to have_css('body[data-text-font="opensans"]')
       expect(page).to have_no_css('body[data-theme]')
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page).to have_checked_field('text-font', with: '')
       expect(page).to have_select('theme-select', selected: 'Dunkel')
       # The fonts are a list that scrolls, each large enough to read, and it
@@ -1173,7 +1212,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       load_presentation
       expect(page).to have_css('body[data-theme="custom"][data-title-font="nabla"]')
       expect(computed('body', 'backgroundColor')).to eq('rgb(32, 48, 64)')
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page).to have_select('theme-select', selected: 'Eigene')
       expect(picker_colors).to eq(own)
 
@@ -1192,7 +1231,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         JS
         load_presentation
         expect { page.evaluate_script('localStorage') }.to raise_error(Ferrum::JavaScriptError)
-        click_button('⚙️ Einstellungen')
+        click_button('Einstellungen')
         select('Hell', from: 'theme-select')
         expect(page).to have_css('body.theme-light')
         # The reader's own colours outlast another scheme tried, if not a reload
@@ -1283,13 +1322,13 @@ RSpec.describe 'index.html', :js, type: :feature do
 
     # Its own dialog, opened from the settings, which close first
     def open_background
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       click_button('Hintergrund')
       expect(page).to have_visible('#background-modal')
     end
 
     def pick_scheme(label)
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       select(label, from: 'theme-select')
       click_button('Schliessen')
     end
@@ -1550,7 +1589,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).not_to have_visible('#settings-modal')
       expect(page).to have_css('#open-settings[aria-haspopup="dialog"]')
 
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page).to have_visible('#settings-modal')
       expect(active_element_id).to eq('settings-title')
 
@@ -1563,11 +1602,11 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page.evaluate_script("Reveal.isOverview()")).to be false
       expect(active_element_id).to eq('open-settings')
 
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       click_button('Schliessen')
       expect(page).not_to have_visible('#settings-modal')
 
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page).to have_visible('#settings-modal')
       backdrop_click('settings-modal')
       expect(page).not_to have_visible('#settings-modal')
@@ -1647,6 +1686,15 @@ RSpec.describe 'index.html', :js, type: :feature do
       find('#fullscreen-toggle')['aria-pressed']
     end
 
+    # The icon ↕️ shows: arrows pointing out, or in while a press leaves Vollbild
+    def toggle_icon
+      page.evaluate_script(<<~JS)
+        Array.from(document.querySelectorAll('#fullscreen-toggle svg.icon'))
+          .filter(function (icon) { return getComputedStyle(icon).display !== 'none'; })
+          .map(function (icon) { return icon.querySelector('use').getAttribute('href'); })
+      JS
+    end
+
     def current_scale
       page.evaluate_script("Reveal.getCurrentSlide().querySelector('.slide-content').style.transform")
     end
@@ -1659,17 +1707,20 @@ RSpec.describe 'index.html', :js, type: :feature do
     it 'uses the Fullscreen API where there is one, and leaves it again on a second press' do
       load_presentation
       expect(toggle_pressed).to eq('false')
+      expect(toggle_icon).to eq(['#icon-arrows-maximize'])
 
-      click_button('↕️ Vollbild')
+      click_button('Vollbild')
       wait_for_js('document.fullscreenElement === document.documentElement')
       expect(page.evaluate_script('document.fullscreenElement === document.documentElement')).to be true
       expect(toggle_pressed).to eq('true')
+      expect(toggle_icon).to eq(['#icon-arrows-minimize'])
       expect(page).to have_css('#fullscreen-runway', visible: :hidden) # that one is for the iPhone
 
-      click_button('↕️ Vollbild')
+      click_button('Vollbild')
       wait_for_js('!document.fullscreenElement')
       expect(page.evaluate_script('document.fullscreenElement')).to be_nil
       expect(toggle_pressed).to eq('false')
+      expect(toggle_icon).to eq(['#icon-arrows-maximize'])
     ensure
       page.execute_script('if (document.fullscreenElement) document.exitFullscreen()')
     end
@@ -1691,7 +1742,7 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       # Like a dialog: it starts at its title, keeps the keys from Reveal, and
       # Esc closes it without opening the overview
-      click_button('↕️ Vollbild')
+      click_button('Vollbild')
       expect(page).to have_visible('#fullscreen-runway')
       expect(active_element_id).to eq('runway-title')
       expect(page).not_to have_visible('.runway-tip') # only once the bars are gone
@@ -1703,7 +1754,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page.evaluate_script("document.documentElement.classList.contains('fullscreen-runway')")).to be false
 
       # Open, the page itself scrolls, while the deck stays pinned to the screen
-      click_button('↕️ Vollbild')
+      click_button('Vollbild')
       expect(page).to have_visible('#fullscreen-runway')
       expect(page.evaluate_script('document.scrollingElement.scrollHeight > innerHeight * 5')).to be true
       expect(page.evaluate_script("getComputedStyle(document.querySelector('.reveal')).position")).to eq('fixed')
@@ -1768,7 +1819,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page.evaluate_script('scrollY')).to eq(300)
 
       # So do the settings' font lists, though their dialog has room to spare
-      click_button('⚙️ Einstellungen')
+      click_button('Einstellungen')
       expect(page.evaluate_script("document.querySelector('.settings-font-list').scrollTop")).to eq(0)
       finger_swipe('.settings-font-list', -150)
       wait_for_js("document.querySelector('.settings-font-list').scrollTop > 0")
@@ -1778,7 +1829,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).not_to have_visible('#settings-modal')
 
       # A second press gives the room back
-      click_button('↕️ Vollbild')
+      click_button('Vollbild')
       expect(toggle_pressed).to eq('false')
       expect(page.evaluate_script("document.documentElement.classList.contains('fullscreen-runway')")).to be false
       expect(page.evaluate_script('scrollY')).to eq(0)
@@ -1793,7 +1844,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.driver.browser.resize(width: 812, height: 325)
       visit "#{FixtureBuilder::URL_PATH}?runway#/2/2"
       wait_for_reveal
-      click_button('↕️ Vollbild')
+      click_button('Vollbild')
       expect(page).to have_visible('#fullscreen-runway')
       page.scroll_to(0, 300)
       page.driver.browser.resize(width: 812, height: 375)
@@ -1807,7 +1858,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       top_gap = ->(selector) { page.evaluate_script("document.querySelector(#{selector.to_json}).getBoundingClientRect().top") }
       left_of = ->(selector) { page.evaluate_script("document.querySelector(#{selector.to_json}).getBoundingClientRect().left") }
       aggregate_failures do
-        expect(top_gap.('.runway-success-emoji')).to be >= 0
+        expect(top_gap.('.runway-success-icon')).to be >= 0
         expect(bottom_gap('#runway-ok')).to be >= 0
         expect(left_of.('.runway-tip-image')).to be > page.evaluate_script("document.getElementById('runway-success-text').getBoundingClientRect().right")
       end
@@ -1818,7 +1869,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.execute_script("document.querySelector('.runway-success').style.fontSize = '2rem'")
       wait_for_js("document.querySelector('.runway-success').scrollHeight > innerHeight")
       expect(page.evaluate_script("document.querySelector('.runway-success').scrollHeight")).to be > page.evaluate_script('innerHeight')
-      expect(top_gap.('.runway-success-emoji')).to be >= 0
+      expect(top_gap.('.runway-success-icon')).to be >= 0
       expect(bottom_gap('#runway-ok')).to be < 0
       finger_swipe('.runway-success', 200)
       expect(page.evaluate_script('scrollY')).to eq(300)
@@ -1839,7 +1890,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.driver.browser.page.command('Page.addScriptToEvaluateOnNewDocument',
                                        source: "Object.defineProperty(navigator, 'standalone', { value: true });")
       load_presentation
-      expect(page).to have_button('⚙️ Einstellungen')
+      expect(page).to have_button('Einstellungen')
       expect(page).to have_css('#fullscreen-toggle', visible: :hidden)
     end
   end
@@ -1858,12 +1909,12 @@ RSpec.describe 'index.html', :js, type: :feature do
           # The badge's symbols are for the eye; read out, they were noise
           expect(page).to have_css('#multiplex-info-legend[aria-hidden="true"]', visible: :all)
           expect(page).to have_css('#multiplex-info-join', text: 'Scanne den QR-Code eines Gastgebers oder gib den Code der Singrunde ein')
-          expect(page).to have_button('🎟️ Mit Code beitreten')
+          expect(page).to have_button('Mit Code beitreten')
           # A plain visitor has nothing to start, show or end
-          expect(page).to have_no_button('🚀 Live-Scrollen starten', disabled: :all)
-          expect(page).to have_no_button('🔗 QR-Code zeigen')
-          expect(page).to have_no_button('🏁 Singrunde beenden')
-          click_button('🔑 Als Gastgeber anmelden')
+          expect(page).to have_no_button('Live-Scrollen starten', disabled: :all)
+          expect(page).to have_no_button('QR-Code zeigen')
+          expect(page).to have_no_button('Singrunde beenden')
+          click_button('Als Gastgeber anmelden')
         end
         expect(page).to have_visible('#host-modal')
         expect(page).to have_css('#host-title', text: 'Als Gastgeber anmelden')
@@ -1872,7 +1923,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(page).not_to have_visible('#host-modal')
 
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { click_button('🔑 Als Gastgeber anmelden') }
+        within('#multiplex-info-modal') { click_button('Als Gastgeber anmelden') }
         within('#host-modal') do
           find('#host-pw').set('something')
           click_button('Abbrechen')
@@ -1881,7 +1932,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(page.evaluate_script("document.getElementById('host-pw').value")).to be_empty
 
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { click_button('🔑 Als Gastgeber anmelden') }
+        within('#multiplex-info-modal') { click_button('Als Gastgeber anmelden') }
         within('#host-modal') do
           find('#host-pw').set('wrongpassword')
           expect(page).to have_css('#host-message[role="status"]', text: 'Gib das Passwort ein')
@@ -1903,6 +1954,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(page).to have_css('#multiplex-status', text: 'Du bist Gastgeber')
         # 🔥's name says what it is for, and the role in it
         expect(page).to have_css('#multiplex-status', text: 'Singrunde: Du bist Gastgeber', exact_text: true, visible: :all)
+        expect(page).to have_css('#multiplex-status-button.multiplex-in-session') # 🔥 filled (night.css)
         # A fresh secret, generated here, is the session — kept on the device,
         # not in the address, and hashed into the relay channel. It is the
         # session's code too, short enough to type: 8 characters of Crockford's
@@ -1923,16 +1975,17 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(qr_address).to end_with("?live=#{secret}&qr=1")
         expect(page).to have_css('#qr-canvas:not([title]) img[alt="QR-Code zum Beitreten der Singrunde"]', visible: :all) # not its address, the secret read out
         expect(page).to have_css('#qr-info', text: 'Scanne den Code') # for those reading it off this screen
-        expect(page).to have_css('#qr-code-line', text: "Oder in 🔥 den Code eingeben: #{secret[0, 4]}-#{secret[4, 4]}")
+        expect(page).to have_css('#qr-code-line', text: "den Code eingeben: #{secret[0, 4]}-#{secret[4, 4]}")
+        expect(page).to have_css('#qr-code-line svg.icon:has(use[href="#icon-campfire"]) + .visually-hidden', text: 'Lagerfeuer', visible: :all) # „Oder in 🔥 den Code eingeben"
         within('#qr-modal') { click_button('Schliessen') }
         open_live_scroll_dialog
         within('#multiplex-info-modal') do
-          expect(page).to have_no_button('🎟️ Mit Code beitreten') # in a session already
-          expect(page).to have_button('🚀 Live-Scrollen starten', disabled: true) # the title slide is no song
-          expect(page).to have_button('🔗 QR-Code zeigen')
-          expect(page).to have_button('🏁 Singrunde beenden')
+          expect(page).to have_no_button('Mit Code beitreten') # in a session already
+          expect(page).to have_button('Live-Scrollen starten', disabled: true) # the title slide is no song
+          expect(page).to have_button('QR-Code zeigen')
+          expect(page).to have_button('Singrunde beenden')
           expect(page).to have_no_css('#multiplex-info-join', visible: true)
-          expect(page).to have_no_button('🔑 Als Gastgeber anmelden')
+          expect(page).to have_no_button('Als Gastgeber anmelden')
         end
         press(:escape)
 
@@ -1944,17 +1997,18 @@ RSpec.describe 'index.html', :js, type: :feature do
 
         # 🏁 leaves the session: the device forgets it, and with it what only a session offers
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+        within('#multiplex-info-modal') { click_button('Singrunde beenden') }
         expect(page).to have_css('#multiplex-toast.visible', text: 'Die Singrunde ist beendet')
+        expect(page).to have_no_css('#multiplex-status-button.multiplex-in-session')
         expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
         expect(session_secret).to be_nil
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { expect(page).to have_no_button('🔗 QR-Code zeigen') }
+        within('#multiplex-info-modal') { expect(page).to have_no_button('QR-Code zeigen') }
         press(:escape)
 
         # The password is asked once per device: the next login opens a new session straight away
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { click_button('🔑 Als Gastgeber anmelden') }
+        within('#multiplex-info-modal') { click_button('Als Gastgeber anmelden') }
         expect(page).to have_css('#multiplex-status', text: 'Du bist Gastgeber')
         expect(page).not_to have_visible('#host-modal')
         expect(page).to have_visible('#gastgeber-modal') # again first,
@@ -1981,7 +2035,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         wait_for_js("document.getElementById('live-toggle').disabled === true") # title slide on load
         open_live_scroll_dialog
         within('#multiplex-info-modal') do
-          expect(page).to have_button('🚀 Live-Scrollen starten', disabled: true)
+          expect(page).to have_button('Live-Scrollen starten', disabled: true)
           expect(page).to have_css('#live-toggle-hint', text: 'nur auf einem Lied')
         end
         press(:escape)
@@ -2016,7 +2070,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           page.evaluate_script("Reveal.slide(3, 0)") # the first song
           wait_for_js("Reveal.getIndices().h === 3")
           start_live(mode: :self)
-          expect(page).to have_css('#live-toggle.live-active', text: /🚀\s+Live-Scrollen beenden/, visible: :all)
+          expect(page).to have_css('#live-toggle.live-active', text: /Live-Scrollen beenden/, visible: :all)
           expect(page).to have_css('#multiplex-status', text: 'Du scrollst live')
           expect(page).to have_css('#multiplex-status-button.multiplex-driving')
           expect(page).not_to have_css('#multiplex-toast.visible', text: 'Es geht gleich los!') # the host announces to the room, not to itself
@@ -2122,7 +2176,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           page.execute_script("sessionStorage.clear()")
           visit FixtureBuilder::URL_PATH
           wait_for_reveal
-          expect(page).to have_css('#live-toggle.live-active', text: /🚀\s+Live-Scrollen beenden/, visible: :all)
+          expect(page).to have_css('#live-toggle.live-active', text: /Live-Scrollen beenden/, visible: :all)
           expect(page).to have_css('#multiplex-status', text: 'Du scrollst live')
           wait_for_js("Reveal.getIndices().h === 3 && Reveal.getIndices().v === 1")
           expect(slide_indices).to eq([3, 1])
@@ -2375,7 +2429,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(session_secret).to eq(secret) # the same session, not a new one
           # The song carries on as it was: Josua still scrolls it
           expect(page).to have_css('#multiplex-status', text: 'Gast scrollt')
-          expect(page).to have_css('#live-toggle.live-active', text: /🚀\s+Live-Scrollen beenden/, visible: :all)
+          expect(page).to have_css('#live-toggle.live-active', text: /Live-Scrollen beenden/, visible: :all)
         end
 
         using_session(:josua) do
@@ -2383,10 +2437,10 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_css('#multiplex-status', text: 'Du scrollst für alle')
           open_live_scroll_dialog
           within('#multiplex-info-modal') do
-            expect(page).to have_no_button('🚀 Live-Scrollen beenden')
-            expect(page).to have_no_button('🏁 Singrunde beenden')
-            expect(page).to have_button('🔗 QR-Code zeigen') # still in the session
-            expect(page).to have_button('🔑 Gastgeber übernehmen') # and may take it back
+            expect(page).to have_no_button('Live-Scrollen beenden')
+            expect(page).to have_no_button('Singrunde beenden')
+            expect(page).to have_button('QR-Code zeigen') # still in the session
+            expect(page).to have_button('Gastgeber übernehmen') # and may take it back
           end
           press(:escape)
           find('body').send_keys(:down)
@@ -2414,7 +2468,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           log_in_as_host
           secret = session_secret
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🔗 QR-Code zeigen') }
+          within('#multiplex-info-modal') { click_button('QR-Code zeigen') }
           code = find('#qr-code').text
           expect(code).to eq("#{secret[0, 4]}-#{secret[4, 4]}") # read out in two halves
           within('#qr-modal') { click_button('Schliessen') }
@@ -2424,7 +2478,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           load_presentation
           page.execute_script("window.MULTIPLEX.heartbeat = 200") # a code nobody answers is let go after three of them
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🎟️ Mit Code beitreten') }
+          within('#multiplex-info-modal') { click_button('Mit Code beitreten') }
           expect(page).to have_visible('#join-modal')
           expect(active_element_id).to eq('join-code')
           # Reveal listens on the document: Esc closes the dialog and opens no overview
@@ -2433,7 +2487,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page.evaluate_script("Reveal.isOverview()")).to be false
 
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🎟️ Mit Code beitreten') }
+          within('#multiplex-info-modal') { click_button('Mit Code beitreten') }
           within('#join-modal') do
             # Not a code at all: said at once, and nothing tried
             find('#join-code').set('ABC')
@@ -2472,7 +2526,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           load_presentation
           page.execute_script("window.MULTIPLEX.heartbeat = 200; window.MULTIPLEX.url = 'http://127.0.0.1:9'") # nothing listens there
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🎟️ Mit Code beitreten') }
+          within('#multiplex-info-modal') { click_button('Mit Code beitreten') }
           within('#join-modal') do
             find('#join-code').set(code)
             click_button('Beitreten')
@@ -2530,7 +2584,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           wait_for_js("Reveal.getIndices().h === 3")
           start_live(mode: :self)
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+          within('#multiplex-info-modal') { click_button('Singrunde beenden') }
           expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
         end
         # Ending a session mid-song frees its devices, takes them to the TOC
@@ -2550,8 +2604,8 @@ RSpec.describe 'index.html', :js, type: :feature do
           # A guest may leave of its own accord, even mid-song: free where it stands
           open_live_scroll_dialog
           within('#multiplex-info-modal') do
-            expect(page).to have_no_button('🏁 Singrunde beenden') # the host's
-            click_button('🚪 Singrunde verlassen')
+            expect(page).to have_no_button('Singrunde beenden') # the host's
+            click_button('Singrunde verlassen')
           end
           expect(page).to have_css('#multiplex-toast.visible', text: 'Du hast die Singrunde verlassen')
           expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
@@ -2567,7 +2621,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         end
         using_session(:host_b) do
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { expect(page).to have_no_button('🚪 Singrunde verlassen') } # the host ends it instead
+          within('#multiplex-info-modal') { expect(page).to have_no_button('Singrunde verlassen') } # the host ends it instead
         end
       end
 
@@ -2645,7 +2699,7 @@ RSpec.describe 'index.html', :js, type: :feature do
 
           # Out of the session, the checkboxes are a filter of the guest's own again, all checked
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🚪 Singrunde verlassen') }
+          within('#multiplex-info-modal') { click_button('Singrunde verlassen') }
           expect(page).to have_css(button, text: 'Lieder von: Alle')
           click_button('Lieder von')
           within('#gastgeber-modal') do
@@ -2753,7 +2807,7 @@ RSpec.describe 'index.html', :js, type: :feature do
 
           # Out of the session, the filter is one's own again, and nothing is filtered
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🚪 Singrunde verlassen') }
+          within('#multiplex-info-modal') { click_button('Singrunde verlassen') }
           expect(page).to have_select('Sprache', selected: 'Alle', disabled: false)
           expect(page).to have_select('Genre', selected: 'Alle', disabled: false)
           expect(toc_entries.size).to eq(5)
@@ -2831,7 +2885,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           # regardless. A flaky connection to the guest must not cost the
           # host its own ability to end the live scroll.
           sleep 1.1
-          expect(page).to have_css('#live-toggle.live-active', text: /🚀\s+Live-Scrollen beenden/, visible: :all)
+          expect(page).to have_css('#live-toggle.live-active', text: /Live-Scrollen beenden/, visible: :all)
           # Told why the view has stopped moving, instead of silently wondering
           expect(page).to have_css('#multiplex-toast.visible',
             text: 'Keine Rückmeldung mehr vom scrollenden Gerät – du kannst das Live-Scrollen bei Bedarf beenden')
@@ -2881,7 +2935,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           # Leaving the session closes the socket a moment later (1.2 s), which
           # is no lost connection
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+          within('#multiplex-info-modal') { click_button('Singrunde beenden') }
           expect(page).to have_css('#multiplex-toast.visible', text: 'Die Singrunde ist beendet')
           wait_for_js('!window.MULTIPLEX.socket.connected', timeout: 3)
           expect(page.evaluate_script('window.MULTIPLEX.socket.connected')).to be false
@@ -2911,7 +2965,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page.evaluate_script('window._liveEnded')).to be >= 3
 
           open_live_scroll_dialog
-          within('#multiplex-info-modal') { click_button('🏁 Singrunde beenden') }
+          within('#multiplex-info-modal') { click_button('Singrunde beenden') }
           wait_for_js("window._sessionEnded >= 3") # now, and again over the next second
           expect(page.evaluate_script('window._sessionEnded')).to be >= 3
         end
@@ -2954,8 +3008,8 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(active_element_id).to eq('multiplex-info-title')
         expect(page).to have_css('#multiplex-info-status', text: 'Keine Singrunde')
         within('#multiplex-info-modal') do # outside a session, only the way in
-          expect(page).to have_button('🔑 Als Gastgeber anmelden')
-          expect(page).to have_no_button('🔗 QR-Code zeigen')
+          expect(page).to have_button('Als Gastgeber anmelden')
+          expect(page).to have_no_button('QR-Code zeigen')
         end
 
         # Reveal listens on the document: nothing pressed inside the dialog reaches it
@@ -3006,7 +3060,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       # 🔗 sits in the 🔥 dialog, which closes as the QR opens
       def open_qr
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { click_button('🔗 QR-Code zeigen') }
+        within('#multiplex-info-modal') { click_button('QR-Code zeigen') }
         expect(page).not_to have_visible('#multiplex-info-modal')
       end
 
@@ -3123,7 +3177,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         within('#qr-modal') { click_button('Schliessen') }
         capture_qr_address
         open_live_scroll_dialog
-        within('#multiplex-info-modal') { click_button('🔗 QR-Code zeigen') }
+        within('#multiplex-info-modal') { click_button('QR-Code zeigen') }
         expect(page).to have_css('#qr-title', text: 'Liederbuch öffnen')
         expect(qr_address).to end_with('?live=spec-qr&qr=1')
         expect(page).to have_css('#qr-info', text: 'Scanne den Code')
