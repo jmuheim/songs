@@ -105,16 +105,16 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       # A song picked from the list. Reveal hadn't rendered it so far, and its
       # slide is invisible until slide-zoom.js has fitted it (night.css): what
       # is invisible takes no focus, so the focus follows once it is fitted
-      expect(page).to have_css('#imagine-john-lennon > .slide-content:not([data-fitted])', visible: :all) # else this proves nothing
-      click_link('Imagine (John Lennon)')
-      expect_focus_on_heading('Imagine (John Lennon)')
+      expect(page).to have_css('#imagine---john-lennon > .slide-content:not([data-fitted])', visible: :all) # else this proves nothing
+      click_link('Imagine - John Lennon')
+      expect_focus_on_heading('Imagine')
 
       # ↓ down the song: the keys still reach Reveal from a heading, the focus
       # moves on, and the title it left is as it was
       press(:down)
       expect_focus_on_heading('Intro')
       expect(page).to have_css('[data-slide-start]', count: 1, visible: :all)
-      expect(page).to have_css('#imagine-john-lennon h1:not([tabindex])', visible: :all)
+      expect(page).to have_css('#imagine---john-lennon h1:not([tabindex])', visible: :all)
 
       # 📖 takes the focus along from a corner button too
       find('#go-to-toc').click
@@ -246,10 +246,10 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       # Down and up name the slide they lead to; right and left the song, or
       # the page where it is none (the table of contents, the Einleitung)
       expect(chevron_names_at(2, 0)).to eq(['Weiter: Willkommen', 'Zurück',
-                                            'Nächstes Lied: 74-75 (The Connells)',
+                                            'Nächstes Lied: 74-75',
                                             'Vorherige Seite: Inhaltsverzeichnis'])
-      expect(chevron_names_at(3, 1)).to eq(['Weiter: Strophe 1', 'Zurück: 74-75 (The Connells)',
-                                            'Nächstes Lied: Across the universe (Beatles)',
+      expect(chevron_names_at(3, 1)).to eq(['Weiter: Strophe 1', 'Zurück: 74-75',
+                                            'Nächstes Lied: Across the universe',
                                             'Vorherige Seite: Einleitung'])
       # A song's title in its own language, for a screen reader's voice (the
       # fixture's 74-75 is tagged Deutsch, the page's own); the words around
@@ -260,15 +260,15 @@ RSpec.describe 'Screen readers', :js, type: :feature do
           return title ? [title.lang, title.textContent] : 'none'; // a null would be dropped on its way to Ruby
         })
       JS
-      expect(langs).to eq(['none', 'none', ['en', 'Across the universe (Beatles)'], 'none'])
+      expect(langs).to eq(['none', 'none', ['en', 'Across the universe'], 'none'])
       expect(chevron_names_at(4, 0)).to eq(['Weiter: Intro', 'Zurück',
-                                            'Nächstes Lied: I Have a Dream (ABBA)',
-                                            'Vorheriges Lied: 74-75 (The Connells)'])
+                                            'Nächstes Lied: I Have a Dream',
+                                            'Vorheriges Lied: 74-75'])
       # A song's artist stands beside its title, not in it
       expect(chevron_names_at(6, 0)[2]).to eq('Nächstes Lied: Riptide')
       # The book's last slide
       expect(chevron_names_at(7, 1)).to eq(['Weiter', 'Zurück: Riptide', 'Nächste Seite',
-                                            'Vorheriges Lied: Imagine (John Lennon)'])
+                                            'Vorheriges Lied: Imagine'])
     end
 
     it 'stay on a touch screen, unseen: activated they page once, the keyboard\'s focus shows them, and below 500px they keep to the edges' do
@@ -363,7 +363,7 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       # fitted. A follower itself has no chevrons, it cannot page
       using_session(:guest) do
         expect(page).to have_css('#multiplex-status', text: 'Folgt')
-        expect_focus_on_heading('74-75 (The Connells)')
+        expect_focus_on_heading('74-75')
         expect(page).to have_no_css('.reveal .controls')
       end
 

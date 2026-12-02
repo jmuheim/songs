@@ -1,4 +1,4 @@
-# Imagine (John Lennon)
+# Imagine - John Lennon
 
 ## Infos über das Lied
 

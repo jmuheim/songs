@@ -47,7 +47,7 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
         expect(page).to have_select('Genre', selected: 'Alle')
         expect(page).to have_button('Zurücksetzen')
       end
-      expect(visible_entries).to include('74-75 (The Connells)') # nothing hidden yet
+      expect(visible_entries).to include('74-75 - The Connells') # nothing hidden yet
       # The Introduction isn't a song and carries no tags — the build drops it
       # from the TOC entirely rather than just excluding it from the filter.
       within '#TOC nav' do
@@ -100,19 +100,19 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     uncheck 'Daniel'
     uncheck 'Monika'
     # Josua = {74-75, Across the universe}
-    expect(visible_entries).to contain_exactly('74-75 (The Connells)', 'Across the universe (Beatles)')
+    expect(visible_entries).to contain_exactly('74-75 - The Connells', 'Across the universe - Beatles')
     expect(page).to have_css('#TOC.present') # a checkbox change must not navigate the deck
 
     check 'Monika'
     # Josua ∪ Monika = {74-75, Across the universe, I Have a Dream}
     expect(visible_entries).to contain_exactly(
-      '74-75 (The Connells)', 'Across the universe (Beatles)', 'I Have a Dream (ABBA)'
+      '74-75 - The Connells', 'Across the universe - Beatles', 'I Have a Dream - ABBA'
     )
     close_gastgeber # a modal dialog makes the bar behind it inert
 
     select 'Englisch', from: 'Sprache'
     # ANDed with Sprache: Englisch drops 74-75 (Deutsch), leaving the two Englisch hosts of Josua/Monika.
-    expect(visible_entries).to contain_exactly('Across the universe (Beatles)', 'I Have a Dream (ABBA)')
+    expect(visible_entries).to contain_exactly('Across the universe - Beatles', 'I Have a Dream - ABBA')
 
     select 'Alle', from: 'Sprache'
     open_gastgeber
@@ -120,7 +120,7 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     check 'Josua'
     check 'Monika'
     close_gastgeber
-    expect(visible_entries).to include('74-75 (The Connells)') # filters cleared, back to everything
+    expect(visible_entries).to include('74-75 - The Connells') # filters cleared, back to everything
   end
 
   it 'hides untagged entries while a Gastgeber is unchecked, and checks every Gastgeber again on „Zurücksetzen"' do
@@ -128,7 +128,7 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     uncheck 'Josua'
     uncheck 'Monika'
     close_gastgeber
-    expect(visible_entries).to eq(['Imagine (John Lennon)']) # Riptide has no Gastgeber at all
+    expect(visible_entries).to eq(['Imagine - John Lennon']) # Riptide has no Gastgeber at all
 
     click_button 'Zurücksetzen'
     expect(visible_entries).to include('Riptide - Vance Joy')
@@ -153,7 +153,7 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
 
   it 'filters to the selected Sprache, and restores everything on "Alle", without paging the deck' do
     select 'Deutsch', from: 'Sprache'
-    expect(visible_entries).to eq(['74-75 (The Connells)']) # Deutsch = {74-75}
+    expect(visible_entries).to eq(['74-75 - The Connells']) # Deutsch = {74-75}
     # How many are left, for the eye and for a screen reader (the toast is
     # a live region)
     expect(page).to have_css('#multiplex-toast.visible', text: '1 Lied gefunden')
@@ -166,7 +166,7 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     expect(page).to have_css('#TOC.present') # a select change must not navigate the deck
 
     select 'Alle', from: 'Sprache'
-    expect(visible_entries).to include('Imagine (John Lennon)')
+    expect(visible_entries).to include('Imagine - John Lennon')
   end
 
   it 'combines Sprache and Genre with AND, and shows a "no results" message for an empty intersection' do
@@ -174,9 +174,9 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     select 'Pop', from: 'Genre'
     # Englisch ∩ Pop = the three Pop songs; 74-75 is Deutsch/Rock, so it drops out.
     expect(visible_entries).to contain_exactly(
-      'Across the universe (Beatles)',
-      'I Have a Dream (ABBA)',
-      'Imagine (John Lennon)'
+      'Across the universe - Beatles',
+      'I Have a Dream - ABBA',
+      'Imagine - John Lennon'
     )
     expect(page).to have_css('#multiplex-toast.visible', text: '3 Lieder gefunden')
     expect(page).to have_no_css('#toc-filter-empty', visible: :visible)
@@ -193,11 +193,11 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
 
   it 'hides untagged entries while filtering and restores them with „Zurücksetzen"' do
     select 'Pop', from: 'Genre'
-    expect(visible_entries).not_to include('74-75 (The Connells)')  # Rock only, no Pop
+    expect(visible_entries).not_to include('74-75 - The Connells')  # Rock only, no Pop
     expect(visible_entries.size).to eq(3)
 
     click_button 'Zurücksetzen'
-    expect(visible_entries).to include('74-75 (The Connells)')
+    expect(visible_entries).to include('74-75 - The Connells')
     expect(page).to have_select('Sprache', selected: 'Alle')
     expect(page).to have_select('Genre', selected: 'Alle')
   end

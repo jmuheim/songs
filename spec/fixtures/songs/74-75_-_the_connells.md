@@ -1,4 +1,4 @@
-# 74-75 (The Connells)
+# 74-75 - The Connells
 
 ## Infos über das Lied
 

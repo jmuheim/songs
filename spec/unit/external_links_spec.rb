@@ -36,7 +36,7 @@ RSpec.describe 'external_links' do
 
   it "leaves the song book's own links alone, and anything outside the slides" do
     doc = Nokogiri::HTML(external_links(<<~HTML))
-      <div class="reveal"><div class="slides"><section><a href="#/imagine-john-lennon">Imagine</a></section></div></div>
+      <div class="reveal"><div class="slides"><section><a href="#/imagine---john-lennon">Imagine</a></section></div></div>
       <a href="https://www.youtube.com/watch?v=90M60PzmxEE">outside</a>
     HTML
     doc.css('a').each { |link| expect(link.attributes.keys).to eq(['href']), link.text }

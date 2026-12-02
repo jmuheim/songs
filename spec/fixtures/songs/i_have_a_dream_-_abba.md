@@ -1,4 +1,4 @@
-# I Have a Dream (ABBA)
+# I Have a Dream - ABBA
 
 ## Infos über das Lied
 

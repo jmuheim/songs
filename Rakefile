@@ -20,14 +20,14 @@ namespace :golden do
     golden_dir = File.join(__dir__, 'spec', 'fixtures', 'golden')
     FileUtils.mkdir_p(golden_dir)
 
-    imagine_title = doc.at_css('section#imagine-john-lennon')
-    raise 'section#imagine-john-lennon not found' unless imagine_title
+    imagine_title = doc.at_css('section#imagine---john-lennon')
+    raise 'section#imagine---john-lennon not found' unless imagine_title
 
-    print_imagine_title = print_doc.at_css('section#imagine-john-lennon')
-    raise 'section#imagine-john-lennon not found in print.html' unless print_imagine_title
+    print_imagine_title = print_doc.at_css('section#imagine---john-lennon')
+    raise 'section#imagine---john-lennon not found in print.html' unless print_imagine_title
 
-    across_title = doc.at_css('section#across-the-universe-beatles')
-    raise 'section#across-the-universe-beatles not found' unless across_title
+    across_title = doc.at_css('section#across-the-universe---beatles')
+    raise 'section#across-the-universe---beatles not found' unless across_title
 
     sections = {
       'title_slide.html'   => doc.at_css('section.deck-title-slide'),
@@ -40,7 +40,7 @@ namespace :golden do
       'imagine_verse1_print.html' => print_imagine_title
                                 .xpath('following-sibling::section[.//h2[normalize-space()="Strophe 1"]][1]')
                                 .first,
-      'infos_ueber_das_lied.html' => doc.at_css('dialog#info-across-the-universe-beatles')
+      'infos_ueber_das_lied.html' => doc.at_css('dialog#info-across-the-universe---beatles')
     }
 
     sections.each do |filename, node|

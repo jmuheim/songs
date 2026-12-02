@@ -215,12 +215,12 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_css('section.present.level2 > .slide-content > h2', text: 'Intro')
 
       page.execute_script('Reveal.slide(4, 0)')
-      info = 'section#across-the-universe-beatles button.song-info'
-      expect(page).to have_css("#{info}[aria-haspopup='dialog'][aria-controls='info-across-the-universe-beatles']", text: 'Infos über das Lied')
+      info = 'section#across-the-universe---beatles button.song-info'
+      expect(page).to have_css("#{info}[aria-haspopup='dialog'][aria-controls='info-across-the-universe---beatles']", text: 'Infos über das Lied')
       find(info).click
-      expect(page).to have_visible('#info-across-the-universe-beatles')
-      expect(active_element_id).to eq('info-across-the-universe-beatles-title')
-      within('#info-across-the-universe-beatles') do
+      expect(page).to have_visible('#info-across-the-universe---beatles')
+      expect(active_element_id).to eq('info-across-the-universe---beatles-title')
+      within('#info-across-the-universe---beatles') do
         expect(page).to have_css('li', text: 'Genre: Pop')
         expect(page).to have_css('pre', text: 'A7sus4')
       end
@@ -228,7 +228,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       # sits on is a rendered position, out of Capybara's reach
       list_bottom, pre_top = page.evaluate_script(<<~JS)
         (function () {
-          var content = document.querySelector('#info-across-the-universe-beatles .song-info-content');
+          var content = document.querySelector('#info-across-the-universe---beatles .song-info-content');
           return [content.querySelector('ul').getBoundingClientRect().bottom,
                   content.querySelector('pre').getBoundingClientRect().top];
         })()
@@ -239,18 +239,18 @@ RSpec.describe 'index.html', :js, type: :feature do
       press(:right)
       expect(slide_indices).to eq([4, 0])
       press(:escape)
-      expect(page).not_to have_visible('#info-across-the-universe-beatles')
+      expect(page).not_to have_visible('#info-across-the-universe---beatles')
       expect(page.evaluate_script('Reveal.isOverview()')).to be false
       expect(page.evaluate_script("document.activeElement.matches('#{info}')")).to be true
 
       find(info).click
-      within('#info-across-the-universe-beatles') { click_button('Schliessen') }
-      expect(page).not_to have_visible('#info-across-the-universe-beatles')
+      within('#info-across-the-universe---beatles') { click_button('Schliessen') }
+      expect(page).not_to have_visible('#info-across-the-universe---beatles')
       expect(page.evaluate_script("document.activeElement.matches('#{info}')")).to be true
 
       find(info).click
-      backdrop_click('info-across-the-universe-beatles')
-      expect(page).not_to have_visible('#info-across-the-universe-beatles')
+      backdrop_click('info-across-the-universe---beatles')
+      expect(page).not_to have_visible('#info-across-the-universe---beatles')
     end
   end
 
@@ -600,10 +600,10 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       # A song's title takes as many lines as make it largest. Here, that's
       # two: on one line, it filled the width and left most of the height
-      # empty, and a third line, under it the ⭐, would cost more height than
-      # it saves width.
-      page.evaluate_script("Reveal.slide(6, 0)") # Imagine (John Lennon)
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(2.01378);"]', visible: :all)
+      # empty, and a third line, under it the artist and the ⭐, would cost
+      # more height than it saves width.
+      page.evaluate_script("Reveal.slide(4, 0)") # Across the universe - Beatles
+      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.95028);"]', visible: :all)
       expect(page.evaluate_script(HEADING_LINES)).to eq(2)
 
 
@@ -620,21 +620,21 @@ RSpec.describe 'index.html', :js, type: :feature do
       # scale(1), its lines short of the edges (a song's title on an iPad in
       # portrait). The deck's own title, then a song's.
       expect_wrapped_title_to_fill_the_width
-      page.evaluate_script("Reveal.slide(3, 0)") # 74-75 (The Connells)
+      page.evaluate_script("Reveal.slide(5, 0)") # I Have a Dream - ABBA
       expect_wrapped_title_to_fill_the_width
 
       # On a screen as narrow as a phone held upright, the same title as on
       # the desktop takes three lines: there the width is short, not the height
-      page.evaluate_script("Reveal.slide(6, 0)") # Imagine (John Lennon)
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.37456);"]', visible: :all)
+      page.evaluate_script("Reveal.slide(4, 0)") # Across the universe - Beatles
+      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.31004);"]', visible: :all)
       expect(page.evaluate_script(HEADING_LINES)).to eq(3)
 
-      # On a screen as wide and short as a phone held sideways, two: a third
-      # line would cost more height than it saves width
+      # On a screen as wide and short as a phone held sideways, one: every
+      # line more would cost more height than it saves width
       page.driver.browser.resize(width: 844, height: 390)
       page.evaluate_script("window.dispatchEvent(new Event('resize'))")
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.0963);"]', visible: :all)
-      expect(page.evaluate_script(HEADING_LINES)).to eq(2)
+      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(0.946191);"]', visible: :all)
+      expect(page.evaluate_script(HEADING_LINES)).to eq(1)
 
       expect(page.evaluate_script('window._errors')).to eq([])
     ensure
@@ -777,8 +777,8 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_css('#TOC.present')
       expect(page.evaluate_script('history.length')).to eq(history_length)
 
-      click_link 'Imagine (John Lennon)'
-      expect(page).to have_css('#imagine-john-lennon.present')
+      click_link 'Imagine - John Lennon'
+      expect(page).to have_css('#imagine---john-lennon.present')
     end
   end
 
@@ -1569,8 +1569,8 @@ RSpec.describe 'index.html', :js, type: :feature do
     it 'plays a YouTube video in a dialog and opens any other link in a new tab, never leaving the song book' do
       # A song's links are in its infos, which ℹ️ on its title slide opens
       page.execute_script('Reveal.slide(4, 0)') # Across the universe
-      info = 'section#across-the-universe-beatles button.song-info'
-      infos = '#info-across-the-universe-beatles'
+      info = 'section#across-the-universe---beatles button.song-info'
+      infos = '#info-across-the-universe---beatles'
       find(info).click
       # A tab site refuses to be framed: it gets a tab of its own
       expect(page).to have_css("#{infos} a[target='_blank'][rel='noopener']", text: 'Tab-Quelle')
@@ -1579,7 +1579,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       # pin them), and so are the links': here both point at blank pages, so
       # that nothing leaves the machine, not even when the dialog fails to open
       page.execute_script(<<~JS)
-        document.querySelectorAll('#info-across-the-universe-beatles a[data-video]').forEach(function(a, i) {
+        document.querySelectorAll('#info-across-the-universe---beatles a[data-video]').forEach(function(a, i) {
           a.dataset.video = 'about:blank#video-' + i;
           a.href = 'about:blank#page-' + i;
         });
@@ -2203,7 +2203,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         [:guest_a, :guest_b].each do |s|
           using_session(s) do
             expect(page).to have_visible('#guest-invite-modal')
-            expect(page).to have_css('#guest-invite-song[lang="en"]', text: 'Across the universe (Beatles)')
+            expect(page).to have_css('#guest-invite-song[lang="en"]', text: 'Across the universe')
           end
         end
 
@@ -2282,7 +2282,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         end
         # A song there takes everyone on to it
         using_session(:guest_a) do
-          click_link 'Imagine (John Lennon)'
+          click_link 'Imagine - John Lennon'
           wait_for_js("Reveal.getIndices().h === 6")
           expect(slide_indices).to eq([6, 0])
           find('body').send_keys(:down)
@@ -2562,7 +2562,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           click_link 'Inhaltsverzeichnis'
           expect(page).to have_css('#TOC.present')
           wait_for_js("document.querySelectorAll('#TOC nav li:not(.toc-hidden)').length === 1")
-          expect(toc_entries).to eq(['Imagine (John Lennon)'])
+          expect(toc_entries).to eq(['Imagine - John Lennon'])
           expect(page).to have_css(button, text: 'Lieder von: Daniel')
         end
 
@@ -2572,7 +2572,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_css('#TOC.present')
           # The host's choice arrives with its heartbeat, and is not the guest's to change
           expect(page).to have_css(button, text: 'Lieder von: Daniel')
-          expect(toc_entries).to eq(['Imagine (John Lennon)'])
+          expect(toc_entries).to eq(['Imagine - John Lennon'])
           click_button('Lieder von')
           within('#gastgeber-modal') do
             expect(page).to have_css('#gastgeber-info', text: 'Der Gastgeber wählt für alle')
@@ -2592,7 +2592,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         using_session(:guest) do
           expect(page).to have_css(button, text: 'Lieder von: Daniel, Monika')
           expect(toc_entries).to contain_exactly(
-            'Across the universe (Beatles)', 'I Have a Dream (ABBA)', 'Imagine (John Lennon)'
+            'Across the universe - Beatles', 'I Have a Dream - ABBA', 'Imagine - John Lennon'
           )
         end
 
@@ -2649,7 +2649,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           click_link 'Inhaltsverzeichnis'
           expect(page).to have_css('#TOC.present')
           select 'Englisch', from: 'Sprache'
-          expect(toc_entries).to eq(['Across the universe (Beatles)', 'I Have a Dream (ABBA)'])
+          expect(toc_entries).to eq(['Across the universe - Beatles', 'I Have a Dream - ABBA'])
         end
 
         using_session(:guest) do
@@ -2658,7 +2658,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_css('#TOC.present')
           # The host's Sprache arrives with its heartbeat, and is not the guest's to change
           expect(page).to have_select('Sprache', selected: 'Englisch', disabled: true)
-          expect(toc_entries).to eq(['Across the universe (Beatles)', 'I Have a Dream (ABBA)'])
+          expect(toc_entries).to eq(['Across the universe - Beatles', 'I Have a Dream - ABBA'])
           # The Genre the host left at „Alle" is the guest's own, on top of it
           select 'Rock', from: 'Genre'
           expect(page).to have_css('#toc-filter-empty', text: 'Keine Ergebnisse')
@@ -2679,7 +2679,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         using_session(:guest) do
           expect(page).to have_css(button, text: 'Lieder von: Josua')
           expect(page).to have_select('Genre', selected: 'Pop', disabled: false)
-          expect(toc_entries).to eq(['Across the universe (Beatles)'])
+          expect(toc_entries).to eq(['Across the universe - Beatles'])
         end
 
         # A Genre the host picks too is the host's; a reload keeps both, from
@@ -2698,7 +2698,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_select('Sprache', selected: 'Deutsch', disabled: true)
           expect(page).to have_select('Genre', selected: 'Rock', disabled: true)
           expect(page).to have_button('Zurücksetzen', disabled: true) # nothing is left that is the guest's
-          expect(toc_entries).to eq(['74-75 (The Connells)'])
+          expect(toc_entries).to eq(['74-75 - The Connells'])
         end
 
         # The host's „Zurücksetzen" lets go of Sprache and Genre, for everyone, and not of whose songs the evening has
@@ -2711,7 +2711,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_select('Genre', selected: 'Alle', disabled: false)
           expect(page).to have_button('Zurücksetzen', disabled: false)
           expect(page).to have_css(button, text: 'Lieder von: Josua')
-          expect(toc_entries).to eq(['74-75 (The Connells)', 'Across the universe (Beatles)'])
+          expect(toc_entries).to eq(['74-75 - The Connells', 'Across the universe - Beatles'])
         end
 
         # Taken over, the filter goes along with the role
@@ -2721,7 +2721,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           log_in_as_host(label: 'Gastgeber übernehmen')
           expect(page).to have_select('Genre', selected: 'Pop', disabled: false)
           select 'Rock', from: 'Genre'
-          expect(toc_entries).to eq(['74-75 (The Connells)'])
+          expect(toc_entries).to eq(['74-75 - The Connells'])
         end
         using_session(:presenter) do
           expect(page).to have_css('#multiplex-toast.visible', text: 'Jemand anderes ist jetzt Gastgeber')

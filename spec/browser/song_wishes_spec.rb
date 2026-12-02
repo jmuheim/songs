@@ -21,10 +21,10 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
   after { Capybara.reset_sessions! }
 
-  IMAGINE  = 'imagine-john-lennon'.freeze
+  IMAGINE  = 'imagine---john-lennon'.freeze
   CONNELLS = 'the-connells'.freeze
   RIPTIDE  = 'riptide---vance-joy'.freeze
-  DREAM    = 'i-have-a-dream-abba'.freeze
+  DREAM    = 'i-have-a-dream---abba'.freeze
 
   def toc_heart(slug)   = %(#TOC ol li button.song-wish[data-song="#{slug}"])
   def title_heart(slug) = %(section##{slug} button.song-wish[data-song="#{slug}"])
@@ -112,23 +112,23 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     # with nothing on it yet
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
     expect_symbol(toc_heart(IMAGINE), '⭐')
-    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine (John Lennon)', exact_text: true, visible: :all)
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine', exact_text: true, visible: :all)
 
     log_in_as_host
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil)
     expect_symbol(toc_heart(IMAGINE), '❤️')
-    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen: Imagine (John Lennon), 0 Wünsche', visible: :all)
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen: Imagine, 0 Wünsche', visible: :all)
 
     find(toc_heart(IMAGINE)).click
     expect_heart(toc_heart(IMAGINE), pressed: true, count: 1)
-    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen: Imagine (John Lennon), 1 Wunsch', visible: :all)
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Lied wünschen: Imagine, 1 Wunsch', visible: :all)
     # What the press did, for the eye and for a screen reader, which doesn't
     # read out a label as it changes
-    expect(page).to have_css('#multiplex-toast.visible', text: 'Imagine (John Lennon) gewünscht, 1 Wunsch')
+    expect(page).to have_css('#multiplex-toast.visible', text: 'Imagine gewünscht, 1 Wunsch')
     # The song's title in its own language, for a screen reader's voice, in
     # the label and the toast alike (inject_song_languages)
-    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden span[lang='en']", text: 'Imagine (John Lennon)', exact_text: true, visible: :all)
-    expect(page).to have_css("#multiplex-toast span[lang='en']", text: 'Imagine (John Lennon)', exact_text: true)
+    expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden span[lang='en']", text: 'Imagine', exact_text: true, visible: :all)
+    expect(page).to have_css("#multiplex-toast span[lang='en']", text: 'Imagine', exact_text: true)
     expect(page).to have_css('#TOC.present') # a wish does not navigate
     expect_heart(toc_heart(CONNELLS), pressed: false, count: nil) # only that song
 
@@ -168,7 +168,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(next_z).to eq('auto')
 
     # The song's title slide carries the same wish
-    click_link 'Imagine (John Lennon)'
+    click_link 'Imagine - John Lennon'
     expect(page).to have_css("section##{IMAGINE}.present")
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
 
@@ -184,7 +184,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     find(title_heart(IMAGINE)).click
     expect_heart(title_heart(IMAGINE), pressed: false, count: nil)
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil, visible: :all) # the TOC is not the present slide
-    expect(page).to have_css('#multiplex-toast.visible', text: 'Wunsch für Imagine (John Lennon) zurückgenommen, 0 Wünsche')
+    expect(page).to have_css('#multiplex-toast.visible', text: 'Wunsch für Imagine zurückgenommen, 0 Wünsche')
 
     # Wished again, then the session ends. The host's hearts are its
     # playlist, kept on the device rather than with the session: they stay,
@@ -195,7 +195,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page.evaluate_script("localStorage.getItem('multiplex-session')")).to be_nil
     expect_heart(title_heart(IMAGINE), pressed: true, count: '1.')
     expect_symbol(title_heart(IMAGINE), '⭐')
-    expect(page).to have_css("#{title_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine (John Lennon), Platz 1', visible: :all)
+    expect(page).to have_css("#{title_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine, Platz 1', visible: :all)
 
     # …and the next evening starts with them
     log_in_as_host
@@ -211,9 +211,9 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     find(toc_heart(RIPTIDE)).click
 
     open_playlist_dialog
-    expect_playlist('Imagine (John Lennon)', '74-75 (The Connells)', 'Riptide - Vance Joy')
+    expect_playlist('Imagine - John Lennon', '74-75 - The Connells', 'Riptide - Vance Joy')
     expect(page).to have_css('#playlist-list li .playlist-grip', text: '⭐', exact_text: true, count: 3) # the handles
-    expect(page).to have_button('Imagine (John Lennon) nach oben', disabled: true) # first already
+    expect(page).to have_button('Imagine - John Lennon nach oben', disabled: true) # first already
     expect(page).to have_button('Riptide - Vance Joy nach unten', disabled: true) # last already
     # Its titles in their own language; the fixture's 74-75 is tagged
     # Deutsch, the page's own
@@ -224,14 +224,14 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     # ↑ moves a song up a place, the focus staying with it for the next press,
     # and a screen reader hears where it is now. Its star counts anew.
     click_button('Riptide - Vance Joy nach oben')
-    expect_playlist('Imagine (John Lennon)', 'Riptide - Vance Joy', '74-75 (The Connells)')
+    expect_playlist('Imagine - John Lennon', 'Riptide - Vance Joy', '74-75 - The Connells')
     expect(page.evaluate_script("document.activeElement.closest('li').dataset.song")).to eq(RIPTIDE)
     expect(page.evaluate_script("document.activeElement.className")).to eq('playlist-up')
     expect(page).to have_css('#playlist-status', text: 'Riptide - Vance Joy: Platz 2', visible: :all)
     expect(page).to have_css("#playlist-status span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true, visible: :all)
     expect_heart(toc_heart(RIPTIDE), pressed: true, count: '2.', visible: :all)
-    click_button('Imagine (John Lennon) nach unten')
-    expect_playlist('Riptide - Vance Joy', 'Imagine (John Lennon)', '74-75 (The Connells)')
+    click_button('Imagine - John Lennon nach unten')
+    expect_playlist('Riptide - Vance Joy', 'Imagine - John Lennon', '74-75 - The Connells')
     expect(page.evaluate_script("document.activeElement.className")).to eq('playlist-down') # likewise
 
     # Dragged by its ⭐ with a real mouse (CDP's own input, not made-up
@@ -244,17 +244,17 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     mouse.down
     mouse.move(x: to[0], y: to[1], steps: 8)
     mouse.up
-    expect_playlist('74-75 (The Connells)', 'Riptide - Vance Joy', 'Imagine (John Lennon)')
+    expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy', 'Imagine - John Lennon')
     expect_heart(toc_heart(CONNELLS), pressed: true, count: '1.', visible: :all)
     expect(page).to have_visible('#playlist-modal') # a drag is no click on the backdrop
 
     # ✕ takes a song off, its star with it
-    click_button('Imagine (John Lennon) entfernen')
-    expect_playlist('74-75 (The Connells)', 'Riptide - Vance Joy')
+    click_button('Imagine - John Lennon entfernen')
+    expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy')
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil, visible: :all)
 
     # A title opens its song, the dialog closed
-    within('#playlist-list') { click_button('74-75 (The Connells)') }
+    within('#playlist-list') { click_button('74-75 - The Connells') }
     expect(page).not_to have_visible('#playlist-modal')
     wait_for_js('Reveal.getIndices().h === 3')
     expect(slide_indices).to eq([3, 0])
@@ -382,12 +382,12 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(RIPTIDE), pressed: true, count: '3.')
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
       expect(page).to have_css("#{toc_heart(CONNELLS)} .song-wish-heart", text: '⭐', exact_text: true)
-      expect(page).to have_css("#{toc_heart(CONNELLS)} .visually-hidden", text: 'Auf die Playlist: 74-75 (The Connells), Platz 2', visible: :all)
+      expect(page).to have_css("#{toc_heart(CONNELLS)} .visually-hidden", text: 'Auf die Playlist: 74-75, Platz 2', visible: :all)
       # Played through alone, „Nächstes Lied" goes along it
       last = last_slide_of(6) # Imagine
       page.execute_script("Reveal.slide(6, #{last})")
       wait_for_js("Reveal.getIndices().h === 6 && Reveal.getIndices().v === #{last}")
-      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75 (The Connells)»')
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
       expect(page).to have_no_css("#{NEXT_BUTTON} .playlist-next-title[lang]") # Deutsch, the page's
       go_to_toc
 
@@ -426,7 +426,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       last = last_slide_of(6)
       page.execute_script("Reveal.slide(6, #{last})")
       wait_for_js("Reveal.getIndices().v === #{last}")
-      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75 (The Connells)»')
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
     end
 
     using_session(:guest) do
@@ -448,7 +448,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect(slide_indices).to eq([3, 0])
       # …and the song it left is played: a ✓, and the rest move up one
       expect(page).to have_css("#{toc_heart(IMAGINE)}.song-played", visible: :all)
-      expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine (John Lennon), gespielt', visible: :all)
+      expect(page).to have_css("#{toc_heart(IMAGINE)} .visually-hidden", text: 'Auf die Playlist: Imagine, gespielt', visible: :all)
       expect_heart(toc_heart(CONNELLS), pressed: true, count: '1.', visible: :all)
       expect_heart(toc_heart(RIPTIDE), pressed: true, count: '2.', visible: :all)
     end
@@ -530,7 +530,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       page.execute_script("Reveal.slide(5, #{last})")
       wait_for_js("Reveal.getIndices().h === 5 && Reveal.getIndices().v === #{last}")
       # …to the most wished
-      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75 (The Connells)»')
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
       find(NEXT_BUTTON).click
       wait_for_js('Reveal.getIndices().h === 3')
       expect(slide_indices).to eq([3, 0])
@@ -539,7 +539,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       last = last_slide_of(3)
       page.execute_script("Reveal.slide(3, #{last})")
       wait_for_js("Reveal.getIndices().v === #{last}")
-      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Imagine (John Lennon)»')
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Imagine»')
       # Played nothing: no live scroll reached an end
       expect(page).to have_no_css("#{toc_heart(CONNELLS)}.song-played", visible: :all)
     end

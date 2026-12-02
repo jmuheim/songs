@@ -39,9 +39,9 @@ RSpec.describe 'HTML golden files' do
   end
 
   it 'tags each TOC entry with its Sprache/Genre/Gastgeber from its Infos-über-das-Lied section' do
-    imagine  = doc.at_css('#TOC a[href="#/imagine-john-lennon"]').parent
+    imagine  = doc.at_css('#TOC a[href="#/imagine---john-lennon"]').parent
     connells = doc.at_css('#TOC a[href="#/the-connells"]').parent
-    across   = doc.at_css('#TOC a[href="#/across-the-universe-beatles"]').parent
+    across   = doc.at_css('#TOC a[href="#/across-the-universe---beatles"]').parent
     riptide  = doc.at_css('#TOC a[href="#/riptide---vance-joy"]').parent
     expect(imagine['data-sprache']).to    eq('Englisch')
     expect(imagine['data-genre']).to      eq('Pop')
@@ -115,9 +115,9 @@ RSpec.describe 'HTML golden files' do
   end
 
   it 'Infos über das Lied (merged with Spielhinweise) HTML matches golden: a dialog of its own, opened by ℹ️ on the title slide, not a sub-slide' do
-    dialog = doc.at_css('body > dialog#info-across-the-universe-beatles')
+    dialog = doc.at_css('body > dialog#info-across-the-universe---beatles')
     expect(dialog.to_html + "\n").to eq(golden('infos_ueber_das_lied.html'))
-    expect(doc.at_css('section#across-the-universe-beatles button.song-info')['aria-controls']).to eq(dialog['id'])
+    expect(doc.at_css('section#across-the-universe---beatles button.song-info')['aria-controls']).to eq(dialog['id'])
     expect(doc.css('.slides section h2').map(&:text)).not_to include('Infos über das Lied')
   end
 
@@ -127,13 +127,13 @@ RSpec.describe 'HTML golden files' do
   end
 
   it 'Imagine title slide HTML matches golden (title, artist and the ❤️)' do
-    expect(doc.at_css('section#imagine-john-lennon').to_html + "\n").to eq(golden('imagine_title.html'))
+    expect(doc.at_css('section#imagine---john-lennon').to_html + "\n").to eq(golden('imagine_title.html'))
   end
 
   it 'gives each song a ❤️ in its TOC row and on its title slide, under the same slug — not the Introduction, nor print.html' do
     toc = doc.css('#TOC ol li button.song-wish').map { |b| b['data-song'] }
     titles = doc.css('section.level1 button.song-wish').map { |b| b['data-song'] }
-    expect(toc).to eq(%w[the-connells across-the-universe-beatles i-have-a-dream-abba imagine-john-lennon riptide---vance-joy])
+    expect(toc).to eq(%w[the-connells across-the-universe---beatles i-have-a-dream---abba imagine---john-lennon riptide---vance-joy])
     expect(titles).to eq(toc)
     expect(doc.at_css('section#einleitung button.song-wish')).to be_nil
     expect(doc.css('#TOC ol li button.song-wish').map { |b| b.parent.at_css('a')['href'] }).to eq(toc.map { |slug| "#/#{slug}" })
@@ -141,7 +141,7 @@ RSpec.describe 'HTML golden files' do
   end
 
   it 'Imagine Strophe 1 HTML matches golden' do
-    imagine_title = doc.at_css('section#imagine-john-lennon')
+    imagine_title = doc.at_css('section#imagine---john-lennon')
     section = imagine_title
                 .xpath('following-sibling::section[.//h2[normalize-space()="Strophe 1"]][1]')
                 .first
@@ -149,7 +149,7 @@ RSpec.describe 'HTML golden files' do
   end
 
   it 'Imagine Strophe 1 in print.html matches golden (verifies chord rendering survives print pipeline)' do
-    imagine_title = print_doc.at_css('section#imagine-john-lennon')
+    imagine_title = print_doc.at_css('section#imagine---john-lennon')
     section = imagine_title
                 .xpath('following-sibling::section[.//h2[normalize-space()="Strophe 1"]][1]')
                 .first

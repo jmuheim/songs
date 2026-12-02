@@ -1,4 +1,4 @@
-# Across the universe (Beatles)
+# Across the universe - Beatles
 
 ## Infos über das Lied
 
