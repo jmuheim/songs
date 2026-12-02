@@ -49,11 +49,12 @@
       if (document.activeElement !== held) release();
     }
 
-    // The focus is taken from the deck, the corner buttons or nowhere, never
-    // from a dialog or the Vollbild runway: whoever is in one stays there.
+    // The focus is taken from the deck, the corner buttons, a chord's
+    // fingering (it closes as the slide changes) or nowhere, never from a
+    // dialog or the Vollbild runway: whoever is in one stays there.
     function focusIsFree() {
       var el = document.activeElement;
-      return !el || el === document.body || !!el.closest('.reveal, .controls-group');
+      return !el || el === document.body || !!el.closest('.reveal, .controls-group, #chord-tooltip');
     }
 
     function focusStart() {

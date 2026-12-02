@@ -97,6 +97,40 @@ body.chords-clickable .reveal section button.chord:hover > code,
   display: block;
 }
 
+/* ✕ and OK (chords.js) are a screen reader's and the keyboard's: hidden like
+   .visually-hidden until the keyboard's focus is on them, then in the
+   tooltip's corners. A finger closes the tooltip by a tap beside it. */
+#chord-tooltip > button {
+  position: absolute;
+  z-index: 1;
+  padding: 0.2em 0.6em;
+  font: 1rem sans-serif;
+  color: #000;
+  background: #fff;
+  border: 2px solid #000;
+  border-radius: 0.4em;
+}
+
+.chord-tooltip-close {
+  top: -0.8em;
+  right: -0.8em;
+}
+
+.chord-tooltip-ok {
+  bottom: -0.8em;
+  right: -0.8em;
+}
+
+#chord-tooltip > button:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .chord-tooltip-inner {
   background-color: #ffe4ba;
   border: 2px solid #000;

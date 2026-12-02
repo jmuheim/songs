@@ -146,9 +146,13 @@ RSpec.describe 'chord tooltips (style/chords.js)', :js, type: :feature do
       expect(page.evaluate_script("#{ring}(document.querySelector('##{VERSE_ID} button.chord:hover > code'))")).to eq(focus_ring)
       press(:enter)
       expect(page).to have_visible('#chord-tooltip')
-      expect(page.evaluate_script("document.activeElement.getAttribute('aria-expanded')")).to eq('true')
+      expect(page).to have_css("##{VERSE_ID} button.chord[aria-expanded='true']")
+      # The focus is in it, on its ✕, which the keyboard's focus shows
+      expect(page.evaluate_script('document.activeElement.className')).to eq('chord-tooltip-close')
+      expect(page.evaluate_script("document.querySelector('.chord-tooltip-close').getBoundingClientRect().width")).to be > 1
       press(:space)
       expect(page).not_to have_visible('#chord-tooltip')
+      expect(page.evaluate_script("document.activeElement.getAttribute('aria-expanded')")).to eq('false') # back on the chord
       expect(page).to have_css('section.present#' + VERSE_ID)
     end
 
@@ -181,6 +185,22 @@ RSpec.describe 'chord tooltips (style/chords.js)', :js, type: :feature do
     end
 
     it 'closes on re-click, outside click, Escape (without toggling Reveal overview), and slide change' do
+      # Not read out as it appears: a dialog the focus goes into, to its ✕,
+      # for a screen reader to go through a string at a time, to the OK at
+      # its end, which takes the focus back to the chord. The tab is for the
+      # eye; ✕ and OK are unseen until the keyboard's focus is on them
+      click_chord('code.d', 'D')
+      expect(page).to have_css('#chord-tooltip[role="dialog"][aria-label="Details zu Akkord D major"]')
+      expect(page.evaluate_script('document.activeElement.className')).to eq('chord-tooltip-close')
+      expect(page.evaluate_script("document.querySelector('.chord-tooltip-close').getBoundingClientRect().width")).to be <= 1
+      expect(page).to have_css('#chord-tooltip pre[aria-hidden="true"]')
+      spoken = page.all('#chord-tooltip .visually-hidden li', visible: :all).map { |li| li.text(:all) }
+      expect(spoken).to eq(['low E: muted', 'A: muted', 'D: open', 'G: fret 2', 'B: fret 3', 'high E: fret 2', # x x 0 2 3 2
+                            'G: fret 2', 'C: fret 2', 'E: fret 2', 'A: open'])                                  # 2 2 2 0
+      page.execute_script("document.querySelector('.chord-tooltip-ok').click()")
+      expect(page).not_to have_visible('#chord-tooltip')
+      expect(page.evaluate_script("document.activeElement.matches('button.chord') && document.activeElement.textContent.trim()")).to eq('D')
+
       # Re-clicking the same chord toggles it closed.
       click_chord('code.d', 'D')
       expect(page).to have_visible('#chord-tooltip')

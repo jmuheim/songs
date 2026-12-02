@@ -781,6 +781,9 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       uncheck('Akkorde anzeigen')
       expect(page).to have_css('body.chords-hidden')
+      # With no chords shown, how they sit has nothing to say
+      expect(page).to have_field('Akkorde auch mitten im Wort', disabled: true)
+      expect(page).to have_field('Griffbild beim Antippen', disabled: true)
       within 'section.slide.present' do
         expect(page).to have_css('code', visible: :hidden)
         expect(page).to have_no_css('code')
@@ -794,6 +797,8 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       check('Akkorde anzeigen')
       expect(page).to have_no_css('body.chords-hidden')
+      expect(page).to have_field('Akkorde auch mitten im Wort', disabled: false)
+      expect(page).to have_field('Griffbild beim Antippen', disabled: false)
       within 'section.slide.present' do
         expect(page).to have_css('code')
         expect(page).to have_no_css('code', visible: :hidden)
@@ -808,6 +813,52 @@ RSpec.describe 'index.html', :js, type: :feature do
       press(:space)
       expect(page).to have_css('body.chords-hidden')
       expect(slide_indices).to eq(before)
+    end
+
+    # Mostly a screen reader's settings: VoiceOver stressed a word cut in two
+    # by a chord wrongly, and stopped at every chord, a button each
+    it 'moves a chord from the middle of a word to its start, and the chords into their line, kept on the device' do
+      # „And be[C]lieve me", Strophe 1 of 74-75, not its copy in a preview
+      line = <<~JS
+        (function () {
+          var p = Array.prototype.find.call(document.querySelectorAll('.reveal .slides p:not(.next-line)'), function (p) {
+            return p.textContent.indexOf('lieve me') !== -1;
+          });
+          return p.textContent.match(/And .*lieve me/)[0];
+        })()
+      JS
+      expect(page.evaluate_script(line)).to eq('And beClieve me')
+      expect(page).to have_checked_field('Akkorde auch mitten im Wort')
+      expect(page).to have_checked_field('Griffbild beim Antippen')
+
+      uncheck('Akkorde auch mitten im Wort')
+      expect(page.evaluate_script(line)).to eq('And Cbelieve me')
+
+      # No button: the chord's name is part of its line, which VoiceOver reads
+      # in one go (role="text")
+      uncheck('Griffbild beim Antippen')
+      expect(page).to have_no_css('.reveal .slides button.chord', visible: :all)
+      expect(page).to have_css('.reveal .slides [role="text"] > code.c[aria-hidden="true"] + .chord-spoken[lang="en"]', text: 'C major', visible: :all)
+      expect(page.evaluate_script(line)).to eq('And C C major believe me')
+
+      # Kept on the device, and laid out so before the slides are fitted
+      page.refresh
+      wait_for_reveal
+      expect(page.evaluate_script(line)).to eq('And C C major believe me')
+      expect(page).to have_no_css('.reveal .slides button.chord', visible: :all)
+
+      # Hidden with the chords
+      click_button('⚙️ Einstellungen')
+      expect(page).to have_unchecked_field('Griffbild beim Antippen')
+      uncheck('Akkorde anzeigen')
+      expect(page.evaluate_script("getComputedStyle(document.querySelector('.chord-spoken')).display")).to eq('none')
+      check('Akkorde anzeigen')
+
+      check('Griffbild beim Antippen')
+      check('Akkorde auch mitten im Wort')
+      expect(page.evaluate_script(line)).to eq('And beClieve me')
+      expect(page).to have_css('.reveal .slides button.chord[aria-controls="chord-tooltip"]', visible: :all)
+      expect(page.evaluate_script("[localStorage.getItem('chords-in-words'), localStorage.getItem('chord-fingerings')]")).to eq(%w[on on])
     end
   end
 

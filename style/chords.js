@@ -172,10 +172,33 @@
   // blocks, not so wide the tooltip outgrows a landscape phone.
   var COLUMN_GAP = 2;
 
+  // A tab as a screen reader goes through it, a string at a time: the tab
+  // itself is columns of characters („x 0 2 2 1 0"), read out as a jumble.
+  // In English, like the chords' own names (chord_buttons) and the book's
+  // playing directions.
+  var GUITAR_STRINGS = ['low E', 'A', 'D', 'G', 'B', 'high E'];
+  var UKULELE_STRINGS = ['G', 'C', 'E', 'A'];
+
+  function spokenStrings(label, names, tab) {
+    var frets = tab.split(/[\s=]+/);
+    var list = el('ul');
+    list.lang = 'en';
+    names.forEach(function (name, i) {
+      var fret = frets[i];
+      list.appendChild(el('li', null, name + ': ' + (/^x$/i.test(fret) ? 'muted' : fret === '0' ? 'open' : 'fret ' + fret)));
+    });
+    var part = el('div');
+    part.appendChild(el('p', null, label));
+    part.appendChild(list);
+    return part;
+  }
+
   function buildTooltipContent(chordName, result) {
     var pre = el('pre');
     var code = el('code');
     pre.appendChild(code);
+    // For the eye; a screen reader gets the same string by string
+    var spoken = null;
 
     if (!result) {
       code.textContent = chordName + ': kein Griffbild hinterlegt';
@@ -196,25 +219,137 @@
       // it runs full-width below both columns rather than inside either.
       if (result.note) lines.push('', result.note);
       code.textContent = lines.join('\n');
+
+      pre.setAttribute('aria-hidden', 'true');
+      spoken = el('div', 'visually-hidden');
+      spoken.appendChild(spokenStrings('Gitarre:', GUITAR_STRINGS, result.tab));
+      if (result.ukulele) spoken.appendChild(spokenStrings('Ukulele:', UKULELE_STRINGS, result.ukulele));
+      if (result.note) spoken.appendChild(el('p', null, result.note));
     }
 
     var frag = document.createDocumentFragment();
     frag.appendChild(pre);
+    if (spoken) frag.appendChild(spoken);
     return frag;
   }
+
+  // ---- How the chords sit in a line ----
+  // Two of the reader's settings (⚙️, kept by body-controls.html):
+  // „Akkorde innerhalb eines Worts erlauben" off moves a chord from the middle
+  // of a word to its start, the word whole again: a screen reader stressed a
+  // word cut in two wrongly, and the eye stumbles over it too. „Griffbild beim
+  // Antippen eines Akkords" off makes the chords part of their line rather
+  // than buttons: a screen reader reads a line in one go, the chords' names in
+  // it, where it stopped at every chord. Both are worked from each line's
+  // markup as built, kept aside, so either can be undone.
+  var LETTER_END = /\p{L}$/u, LETTER_START = /^\p{L}/u, WORD_END = /[\p{L}'’-]+$/u;
+  var lines = null;
+
+  function toWordStarts(line) {
+    Array.prototype.forEach.call(line.querySelectorAll('button.chord'), function (chord) {
+      var before = chord.previousSibling, after = chord.nextSibling;
+      if (!before || before.nodeType !== 3 || !LETTER_END.test(before.data)) return;
+      if (!after || after.nodeType !== 3 || !LETTER_START.test(after.data)) return;
+      var start = before.data.length - before.data.match(WORD_END)[0].length;
+      var word = start ? before.splitText(start) : before;
+      word.parentNode.insertBefore(chord, word);
+    });
+    line.normalize();
+  }
+
+  function intoTheLine(line) {
+    Array.prototype.forEach.call(line.querySelectorAll('button.chord'), function (chord) {
+      var code = chord.querySelector('code');
+      code.setAttribute('aria-hidden', 'true');
+      var name = el('span', 'visually-hidden chord-spoken', ' ' + chord.getAttribute('aria-label') + ' ');
+      name.lang = 'en';
+      chord.replaceWith(code, name);
+    });
+    // One line, one stop for VoiceOver (role="text", WebKit's own): the runs
+    // of the paragraph between its <br>s
+    var run = [];
+    function wrap() {
+      if (!run.length) return;
+      var text = el('span');
+      text.setAttribute('role', 'text');
+      run[0].parentNode.insertBefore(text, run[0]);
+      run.forEach(function (node) { text.appendChild(node); });
+      run = [];
+    }
+    Array.prototype.slice.call(line.childNodes).forEach(function (node) {
+      if (node.nodeName === 'BR') wrap(); else run.push(node);
+    });
+    wrap();
+  }
+
+  function opensTooltip(chord) {
+    chord.setAttribute('aria-expanded', 'false');
+    chord.setAttribute('aria-controls', 'chord-tooltip');
+  }
+
+  // { inWord, fingerings }: both true is the book as built
+  function lay(how) {
+    if (!lines) {
+      if (how.inWord && how.fingerings) return;
+      lines = [];
+      Array.prototype.forEach.call(document.querySelectorAll('.reveal .slides button.chord'), function (chord) {
+        var line = chord.closest('p, li');
+        if (line && !lines.some(function (l) { return l.el === line; })) lines.push({ el: line, html: line.innerHTML });
+      });
+    }
+    lines.forEach(function (line) {
+      line.el.innerHTML = line.html;
+      if (!how.inWord) toWordStarts(line.el);
+      if (!how.fingerings) intoTheLine(line.el);
+      Array.prototype.forEach.call(line.el.querySelectorAll('button.chord'), opensTooltip);
+    });
+  }
+
+  // Kept on the device: mostly a screen reader's settings, which its user
+  // should have to make only once
+  var STORED = { inWord: 'chords-in-words', fingerings: 'chord-fingerings' };
+  function stored() {
+    var how = {};
+    Object.keys(STORED).forEach(function (key) {
+      try { how[key] = localStorage.getItem(STORED[key]) !== 'off'; } catch (e) { how[key] = true; }
+    });
+    return how;
+  }
+
+  window.songChords = {
+    get: stored,
+    set: function (how) {
+      Object.keys(STORED).forEach(function (key) {
+        try { localStorage.setItem(STORED[key], how[key] ? 'on' : 'off'); } catch (e) {}
+      });
+      lay(how);
+    }
+  };
+  // At once, the deck being parsed: before the slides are fitted, so a line
+  // is fitted as it will stay
+  lay(stored());
 
   window.addEventListener('load', function () {
     // The outer element handles fixed positioning in plain (unzoomed) viewport
     // pixels; the inner one gets the CSS `zoom` applied. Zooming the outer
     // element directly would also scale its own left/top offsets, throwing
     // off the positioning math below.
+    // Not read out as it appears: the focus goes into it, to its ✕, and a
+    // screen reader goes through it at its listener's pace, a string at a
+    // time, to the OK at its end. Read out whole, the tab was a jumble with
+    // no way back to a string. ✕ and OK are a screen reader's and the
+    // keyboard's, unseen until focused (shared.css): a finger closes it by a
+    // tap beside it, as before.
     var tooltip = el('div');
     tooltip.id = 'chord-tooltip';
-    tooltip.setAttribute('role', 'tooltip');
+    tooltip.setAttribute('role', 'dialog');
+    var closeButton = el('button', 'chord-tooltip-close', '✕');
+    closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Schliessen');
     var tooltipInner = el('div', 'chord-tooltip-inner');
-    // Read out when it appears: the focus stays on the chord.
-    tooltipInner.setAttribute('aria-live', 'polite');
-    tooltip.appendChild(tooltipInner);
+    var okButton = el('button', 'chord-tooltip-ok', 'OK');
+    okButton.type = 'button';
+    tooltip.append(closeButton, tooltipInner, okButton);
     document.body.appendChild(tooltip);
     document.body.classList.add('chords-clickable');
 
@@ -227,12 +362,12 @@
     // a chord focused from the keyboard, and after a mouse click blurs the
     // chord and turns the page instead.
     var CHORD = '.reveal section button.chord';
-    Array.prototype.forEach.call(document.querySelectorAll(CHORD), function (chordEl) {
-      chordEl.setAttribute('aria-expanded', 'false');
-      chordEl.setAttribute('aria-controls', 'chord-tooltip');
-    });
+    Array.prototype.forEach.call(document.querySelectorAll(CHORD), opensTooltip);
 
     function hideTooltip() {
+      // Back to the chord, if the focus was in here (not where a tap beside
+      // it put it, nor on a heading the deck has moved to: screen-reader.js)
+      if (activeChord && tooltip.contains(document.activeElement)) activeChord.focus({ preventScroll: true });
       tooltip.classList.remove('visible');
       if (activeChord) {
         activeChord.classList.remove('chord-active');
@@ -308,10 +443,14 @@
       tooltipInner.innerHTML = '';
       tooltipInner.appendChild(buildTooltipContent(chordName, lookupChord(chordName, songSection)));
 
+      tooltip.setAttribute('aria-label', 'Details zu Akkord ' + (chordEl.getAttribute('aria-label') || chordName));
       tooltip.classList.add('visible');
       fitFontSize(chordEl);
       positionTooltip(chordEl);
+      closeButton.focus({ preventScroll: true });
     }
+    closeButton.addEventListener('click', hideTooltip);
+    okButton.addEventListener('click', hideTooltip);
 
     document.addEventListener('click', function (e) {
       var chordEl = e.target.closest && e.target.closest(CHORD);

@@ -323,11 +323,28 @@
         try { localStorage.setItem('background-parallax', parallax ? 'on' : 'off'); } catch (e) {}
       });
 
+      // How the chords sit in a line: chords.js keeps it, and lays them out.
+      // With no chords shown, there is nothing to lay out: both disabled
+      var inWordCheckbox = document.getElementById('chords-in-words-checkbox');
+      var fingeringsCheckbox = document.getElementById('chord-fingerings-checkbox');
       var chordsCheckbox = document.getElementById('show-chords-checkbox');
-      chordsCheckbox.checked = !document.body.classList.contains('chords-hidden');
-      chordsCheckbox.addEventListener('change', function() {
+      function showChords() {
         document.body.classList.toggle('chords-hidden', !chordsCheckbox.checked);
-      });
+        inWordCheckbox.disabled = fingeringsCheckbox.disabled = !chordsCheckbox.checked;
+      }
+      chordsCheckbox.checked = !document.body.classList.contains('chords-hidden');
+      chordsCheckbox.addEventListener('change', showChords);
+      showChords();
+      if (window.songChords) {
+        var chordsHow = songChords.get();
+        inWordCheckbox.checked = chordsHow.inWord;
+        fingeringsCheckbox.checked = chordsHow.fingerings;
+        [inWordCheckbox, fingeringsCheckbox].forEach(function(checkbox) {
+          checkbox.addEventListener('change', function() {
+            songChords.set({ inWord: inWordCheckbox.checked, fingerings: fingeringsCheckbox.checked });
+          });
+        });
+      }
 
       var settingsModal = document.getElementById('settings-modal');
       document.getElementById('open-settings').addEventListener('click', function() {
@@ -788,8 +805,12 @@
         </div>
       </div>
     </fieldset>
-    <div class="settings-footer">
+    <div class="settings-chords">
       <label class="settings-checkbox"><input type="checkbox" id="show-chords-checkbox"> Akkorde anzeigen</label>
+      <label class="settings-checkbox"><input type="checkbox" id="chords-in-words-checkbox"> Akkorde auch mitten im Wort</label>
+      <label class="settings-checkbox"><input type="checkbox" id="chord-fingerings-checkbox"> Griffbild beim Antippen</label>
+    </div>
+    <div class="settings-footer">
       <button type="button" id="open-playlist" aria-haspopup="dialog">Playlist</button>
       <button type="button" id="open-background" aria-haspopup="dialog">Hintergrund</button>
       <button id="settings-close">Schliessen</button>

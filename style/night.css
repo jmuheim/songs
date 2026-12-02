@@ -274,7 +274,8 @@ body.controls-idle.controls-dismissed .reveal .controls {
 /* The button too, not just its pill: an empty chord button would still be a
    Tab stop. */
 body.chords-hidden .reveal code,
-body.chords-hidden .reveal button.chord {
+body.chords-hidden .reveal button.chord,
+body.chords-hidden .reveal .chord-spoken {
   display: none;
 }
 
@@ -1289,7 +1290,26 @@ dialog.overlay-modal::backdrop {
   }
 }
 
-/* The chords' checkbox and the buttons share a row: one less */
+/* The chords' three checkboxes in a row of their own, above the buttons */
+/* Close above the buttons: on a phone held sideways, the font list is at its
+   least already, and a wider gap ran the dialog off the bottom */
+.settings-chords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1em;
+  margin: 0 0 0.2em;
+}
+
+.settings-chords .settings-checkbox {
+  margin: 0;
+}
+
+/* With no chords shown, how they sit has nothing to say (body-controls.html) */
+.settings-checkbox:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .settings-footer {
   display: flex;
   flex-wrap: wrap;
@@ -1299,9 +1319,8 @@ dialog.overlay-modal::backdrop {
 }
 
 /* „Playlist" and „Hintergrund" beside „Schliessen", all on the right,
-   narrower than the dialogs' other buttons, or the three didn't fit the row
-   beside the checkbox. On a phone held upright they take two rows, still
-   one less than in full width */
+   narrower than the dialogs' other buttons. On a phone held upright they
+   take two rows, still one less than in full width */
 #open-playlist {
   margin-left: auto;
 }
@@ -1335,7 +1354,7 @@ dialog.overlay-modal::backdrop {
    svh, the height with a phone's browser bars shown. */
 .settings-font-list {
   position: relative;
-  max-height: max(3.5em, min(14em, 100svh - 16.3em));
+  max-height: max(3.5em, min(14em, 100svh - 18.3em));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 0.15em 0.15em;
@@ -1407,7 +1426,7 @@ dialog.overlay-modal::backdrop {
 /* On a phone held upright, the colours take two rows */
 @media (width < 500px) {
   .settings-font-list {
-    max-height: max(3.5em, min(14em, 100svh - 22.4em));
+    max-height: max(3.5em, min(14em, 100svh - 26.4em));
   }
 }
 
@@ -1434,12 +1453,18 @@ dialog.overlay-modal::backdrop {
     margin-top: 0.4em;
   }
 
+  /* At its least a little lower than elsewhere, and with less of a gap
+     below it: the chords' row above the buttons takes that room */
   .settings-font-list {
-    max-height: max(3.5em, 100svh - 14.7em);
+    max-height: max(3em, 100svh - 16.7em);
+  }
+
+  .settings-fonts {
+    margin-bottom: 0.3em;
   }
 
   body.custom-background .settings-font-list {
-    max-height: max(3.5em, 100svh - 14.4em);
+    max-height: max(3em, 100svh - 16.4em);
   }
 }
 

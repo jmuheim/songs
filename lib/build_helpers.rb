@@ -424,7 +424,9 @@ module BuildHelpers
   # print.html has), the button makes it pressable — focusable, Enter and Space
   # natively — and chords.js opens its fingering on the click. Only the classes
   # chords.js knows a fingering colour for (a–g, and x for a percussive hit).
-  # See decisions/2026-10-28-chords-are-real-button-elements.md.
+  # See decisions/2026-10-28-chords-are-real-button-elements.md. A screen
+  # reader hears its name in English (spoken_chord), as the book writes it:
+  # „Am" read out was „am", and „E" „grosses E".
   def chord_buttons(html)
     doc = Nokogiri::HTML(html)
     doc.css('.slides section code[class]').each do |code|
@@ -433,10 +435,52 @@ module BuildHelpers
       button = Nokogiri::XML::Node.new('button', doc)
       button['type'] = 'button'
       button['class'] = 'chord'
+      button['lang'] = 'en'
+      button['aria-label'] = spoken_chord(code.text)
       code.add_next_sibling(button)
       button.add_child(code)
     end
     doc.to_html
+  end
+
+  CHORD_NUMBERS = { '2' => 'two', '4' => 'four', '5' => 'five', '6' => 'six', '7' => 'seven',
+                    '9' => 'nine', '11' => 'eleven', '13' => 'thirteen' }.freeze
+
+  # A chord's name as an English speaker says it: „Am" → „A minor", „F#m" →
+  # „F sharp minor", „Bb" → „B flat major", „Am/E" → „A minor over E",
+  # „Gsus4" → „G sus four", „Cmaj7" and „CM7" → „C major seven". International
+  # names, like the book's: B is B, not H. One it can't read whole is left as
+  # it is written.
+  def spoken_chord(name)
+    return 'percussive hit' if name.casecmp?('X')
+
+    chord, bass = name.split('/', 2)
+    root = chord.match(/\A([A-G])([#b]?)(.*)\z/) or return name
+    words = [spoken_note(root[1], root[2])]
+    rest = root[3]
+    words << 'major' if rest.empty?
+    until rest.empty?
+      part = rest.match(/\A(?:(maj|M)(\d*)|(m)|(sus)(\d*)|(add)(\d+)|(dim)|(aug|\+)|(\d+))/) or return name
+      if part[1] then words << 'major' << CHORD_NUMBERS[part[2]]
+      elsif part[3] then words << 'minor'
+      elsif part[4] then words << 'sus' << CHORD_NUMBERS[part[5].empty? ? '4' : part[5]]
+      elsif part[6] then words << 'add' << CHORD_NUMBERS[part[7]]
+      elsif part[8] then words << 'diminished'
+      elsif part[9] then words << 'augmented'
+      else words << CHORD_NUMBERS[part[10]]
+      end
+      return name if words.last.nil? && !(part[1] && part[2].empty?)
+      rest = part.post_match
+    end
+    if bass
+      note = bass.match(/\A([A-G])([#b]?)\z/) or return name
+      words << 'over' << spoken_note(note[1], note[2])
+    end
+    words.compact.join(' ')
+  end
+
+  def spoken_note(letter, accidental)
+    { '#' => "#{letter} sharp", 'b' => "#{letter} flat" }.fetch(accidental, letter)
   end
 
   def toc_filter_select(doc, id:, label:, options:)
