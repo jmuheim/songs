@@ -586,16 +586,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       # sits at 1.1, well clear of 1 (no zoom, or the old stretch cap): fitted
       # between the desktop chevrons on one line, the runner's old, longer
       # title („Lieblings-Songs 🔥🎶🌛") came out at 1.24. „Liedli 🔥🎶🌛" fits
-      # one line here, and the author line „Unsere liebsten Lieder" under it
-      # is the wider of the two: it sets the scale, 2.21 locally. The
-      # ceiling leaves room for the emoji to set that line a little
-      # differently.
+      # one line here and comes out at 2.46, and the ceiling leaves room for
+      # the emoji to set that line a little differently.
       if ENV['CI']
         expect(page).to have_css('section.deck-title-slide .slide-content[data-fitted]', visible: :all)
         title_scale = page.evaluate_script("parseFloat(document.querySelector('section.deck-title-slide .slide-content').style.transform.replace('scale(', ''))")
         expect(title_scale).to be_between(1.1, 3)
       else
-        expect_scale('section.deck-title-slide .slide-content', '2.20745')
+        expect_scale('section.deck-title-slide .slide-content', '2.45772')
       end
 
       page.evaluate_script("Reveal.slide(2, 1)")
