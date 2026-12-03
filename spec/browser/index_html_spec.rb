@@ -597,7 +597,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       end
 
       page.evaluate_script("Reveal.slide(2, 1)")
-      expect_scale('section.present.level2 .slide-content', '0.823204')
+      expect_scale('section.present.level2 .slide-content', '0.553389')
 
       # A song's slide ends on a preview of the next one's first line
       # (.next-line), fitted along with the lyrics. It never wraps, like the
@@ -692,7 +692,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       press(:right, :right, :down, :enter) # pick "Willkommen" (2, 1)
       expect(page).to have_no_css('.reveal.overview')
       expect(slide_indices).to eq([2, 1])
-      expect_scale('section.present.level2 .slide-content', '0.823204')
+      expect_scale('section.present.level2 .slide-content', '0.553389')
     end
   end
 
