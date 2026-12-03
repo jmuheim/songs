@@ -517,13 +517,14 @@ RSpec.describe 'index.html', :js, type: :feature do
     # [0, 0] for a title that fills the width. Measured on the text's own line
     # boxes (a Range): a wrapped title's box spans the full width either way.
     # Not the ⭐'s label, for a screen reader alone, which runs on far past its
-    # 1px box.
+    # 1px box. Wrapped: more lines than children with text, the ⭐ and ℹ️
+    # being icons, with none.
     TITLE_FILL = <<~JS.freeze
       (function () {
         var content = Reveal.getCurrentSlide().querySelector('.slide-content');
-        var range = document.createRange(), left = Infinity, right = -Infinity, lines = 0;
+        var range = document.createRange(), left = Infinity, right = -Infinity, lines = 0, texted = 0;
         Array.prototype.forEach.call(content.children, function (child) {
-          var texts = document.createTreeWalker(child, NodeFilter.SHOW_TEXT), text;
+          var texts = document.createTreeWalker(child, NodeFilter.SHOW_TEXT), text, before = lines;
           while ((text = texts.nextNode())) {
             if (text.parentElement.closest('.visually-hidden')) continue;
             range.selectNodeContents(text);
@@ -531,10 +532,11 @@ RSpec.describe 'index.html', :js, type: :feature do
               lines++; left = Math.min(left, r.left); right = Math.max(right, r.right);
             });
           }
+          if (lines > before) texted++;
         });
         var padding = parseFloat(getComputedStyle(content).paddingLeft) *
                       content.getBoundingClientRect().width / content.offsetWidth;
-        return { wrapped: lines > content.children.length,
+        return { wrapped: lines > texted,
                  shortfall: [left - padding, innerWidth - right - padding] };
       })()
     JS
@@ -547,6 +549,16 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(fill['shortfall']).to all(be_within(1).of(0))
     end
 
+    # Waits for the content to be fitted at exactly this scale. have_css alone
+    # says only that it found none, and the scale it got is what a failure on
+    # CI, with no browser at hand to measure it, needs to say.
+    def expect_scale(content, scale)
+      return if page.has_css?(%(#{content}[style="transform: scale(#{scale});"]), visible: :all)
+
+      actual = page.evaluate_script("document.querySelector(#{content.to_json}).style.transform")
+      expect(actual).to eq("scale(#{scale})"), "expected #{content} at scale(#{scale}), but it is at #{actual}"
+    end
+
     # The lines the current slide's heading is set on
     HEADING_LINES = <<~JS.freeze
       (function () {
@@ -556,7 +568,9 @@ RSpec.describe 'index.html', :js, type: :feature do
       })()
     JS
 
-    it 'fits the slide on slide change and again on window resize, and a wrapped title by its widest line' do
+    # Every scale that is off, not only the first: a change to what a slide
+    # holds moves several at once
+    it 'fits the slide on slide change and again on window resize, and a wrapped title by its widest line', :aggregate_failures do
       # A title that changes its wrapping changes its size after the observer
       # reported it; slide-zoom.js must not let the observer report it again
       # in the same frame ("ResizeObserver loop completed with undelivered
@@ -579,11 +593,11 @@ RSpec.describe 'index.html', :js, type: :feature do
         title_scale = page.evaluate_script("parseFloat(document.querySelector('section.deck-title-slide .slide-content').style.transform.replace('scale(', ''))")
         expect(title_scale).to be_between(1.1, 3)
       else
-        expect(page).to have_css('section.deck-title-slide .slide-content[style="transform: scale(2.45772);"]', visible: :all)
+        expect_scale('section.deck-title-slide .slide-content', '2.45772')
       end
 
       page.evaluate_script("Reveal.slide(2, 1)")
-      expect(page).to have_css('section.present.level2 .slide-content[style="transform: scale(0.823204);"]', visible: :all)
+      expect_scale('section.present.level2 .slide-content', '0.823204')
 
       # A song's slide ends on a preview of the next one's first line
       # (.next-line), fitted along with the lyrics. It never wraps, like the
@@ -617,7 +631,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       # empty, and a third line, under it the artist and the ⭐, would cost
       # more height than it saves width.
       page.evaluate_script("Reveal.slide(4, 0)") # Across the universe - Beatles
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.95028);"]', visible: :all)
+      expect_scale('section.present.level1 .slide-content', '1.92371')
       expect(page.evaluate_script(HEADING_LINES)).to eq(2)
 
 
@@ -640,14 +654,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       # On a screen as narrow as a phone held upright, the same title as on
       # the desktop takes three lines: there the width is short, not the height
       page.evaluate_script("Reveal.slide(4, 0)") # Across the universe - Beatles
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(1.31004);"]', visible: :all)
+      expect_scale('section.present.level1 .slide-content', '1.2959')
       expect(page.evaluate_script(HEADING_LINES)).to eq(3)
 
       # On a screen as wide and short as a phone held sideways, one: every
       # line more would cost more height than it saves width
       page.driver.browser.resize(width: 844, height: 390)
       page.evaluate_script("window.dispatchEvent(new Event('resize'))")
-      expect(page).to have_css('section.present.level1 .slide-content[style="transform: scale(0.946191);"]', visible: :all)
+      expect_scale('section.present.level1 .slide-content', '0.946191')
       expect(page.evaluate_script(HEADING_LINES)).to eq(1)
 
       expect(page.evaluate_script('window._errors')).to eq([])
@@ -673,12 +687,12 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(unfitted).to eq(0)
       # The overview gives each slide the full screen height; the Introduction
       # still gets its own fit, not one capped at 1 by measuring that height
-      expect(page).to have_css('#einleitung > .slide-content[style="transform: scale(2.77854);"]', visible: :all)
+      expect_scale('#einleitung > .slide-content', '2.77854')
 
       press(:right, :right, :down, :enter) # pick "Willkommen" (2, 1)
       expect(page).to have_no_css('.reveal.overview')
       expect(slide_indices).to eq([2, 1])
-      expect(page).to have_css('section.present.level2 .slide-content[style="transform: scale(0.823204);"]', visible: :all)
+      expect_scale('section.present.level2 .slide-content', '0.823204')
     end
   end
 
@@ -810,7 +824,8 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_css('#go-to-toc[aria-current="page"]') # „aktuelle Seite" to a screen reader
       expect(corner.('go-to-toc', 'backgroundColor')).to eq(link_rgb)
 
-      page.execute_script("document.getElementById('TOC').scrollTop = 400")
+      # Padded, so the fixture's few songs reach past the screen
+      page.execute_script("document.querySelector('#TOC nav ol').style.paddingBottom = '2000px'; document.getElementById('TOC').scrollTop = 400")
       expect(page.evaluate_script("document.getElementById('TOC').scrollTop")).to be > 0
       click_link('Inhaltsverzeichnis')
       wait_for_js("document.getElementById('TOC').scrollTop === 0")

@@ -451,13 +451,19 @@ button.song-info {
   cursor: pointer;
 }
 
-/* As tall as the emoji it stands for was, and as high on the line: a title
-   slide, fitted to its height, keeps its height. ℹ️ beside it likewise. */
+/* 1em, as the emoji it stands for was; ℹ️ beside it likewise. In a box of
+   its own, not on a line: there its height added up with the ascent and
+   descent of the button's sans-serif, each platform's own, and a title
+   slide, fitted to its height, came out at another size on each. */
+.song-wish-heart,
+.song-info-icon {
+  display: flex;
+}
+
 .song-wish-heart .icon,
 .song-info-icon .icon {
   width: 1em;
   height: 1em;
-  vertical-align: -0.125em;
 }
 
 button.song-wish[aria-pressed="true"] .song-wish-heart .icon {
