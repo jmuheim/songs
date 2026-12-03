@@ -19,12 +19,12 @@
 # songs.josh.ch (the deploy key is locked to it); lied.li is a symlink to it, so
 # both hosts read this one file, and the rule below tells them apart by host.
 # songs.josh.ch is the old address and www.lied.li a variant: both go to lied.li.
-# 302: a browser keeps a 301 for good.
+# 301: the move is for good, and a browser keeps it so.
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
   RewriteCond %{HTTP_HOST} ^(songs\.josh\.ch|www\.lied\.li)$ [NC]
-  RewriteRule ^ https://lied.li%{REQUEST_URI} [R=302,L]
+  RewriteRule ^ https://lied.li%{REQUEST_URI} [R=301,L]
 </IfModule>
 
 <IfModule mod_headers.c>

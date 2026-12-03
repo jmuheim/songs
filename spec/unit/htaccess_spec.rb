@@ -8,7 +8,7 @@ RSpec.describe '.htaccess' do
 
   it "redirects songs.josh.ch and www.lied.li to lied.li, keeping the path" do
     expect(rules).to match(
-      /RewriteCond %\{HTTP_HOST\} \^\(songs\\\.josh\\\.ch\|www\\\.lied\\\.li\)\$ \[NC\]\s+RewriteRule \^ https:\/\/lied\.li%\{REQUEST_URI\} \[R=302,L\]/
+      /RewriteCond %\{HTTP_HOST\} \^\(songs\\\.josh\\\.ch\|www\\\.lied\\\.li\)\$ \[NC\]\s+RewriteRule \^ https:\/\/lied\.li%\{REQUEST_URI\} \[R=301,L\]/
     )
   end
 
