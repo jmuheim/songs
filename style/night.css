@@ -235,8 +235,8 @@ body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) 
 }
 
 /* The label, shown as a tooltip (body-controls.html says when), and on every
-   button the first time they show (controls-intro, see below). A transparent
-   top border bridges the gap to the button, so the pointer can move onto it. */
+   button the first time they show (controls-intro, see below). A pseudo-element
+   bridges the gap to the button, so the pointer can move onto it. */
 .ctrl.tooltip-hover:not(.tooltip-dismissed) > .visually-hidden,
 .ctrl:focus-visible:not(.tooltip-dismissed) > .visually-hidden,
 body.controls-intro .ctrl > .visually-hidden {
@@ -246,13 +246,24 @@ body.controls-intro .ctrl > .visually-hidden {
   overflow: visible;
   clip-path: none;
   z-index: 101;
+  margin-top: 0.4rem;
   padding: 0.25em 0.6em;
-  border-top: 0.4rem solid transparent;
-  background: var(--color-surface) padding-box;
-  color: var(--color-text);
-  border-radius: 0.3em;
+  background: var(--r-link-color);
+  color: var(--r-background-color);
+  border-radius: 0.6em;
   font-family: sans-serif;
-  font-size: 1rem;
+  font-size: 2rem;
+}
+
+.ctrl.tooltip-hover:not(.tooltip-dismissed) > .visually-hidden::before,
+.ctrl:focus-visible:not(.tooltip-dismissed) > .visually-hidden::before,
+body.controls-intro .ctrl > .visually-hidden::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.4rem;
+  height: 0.4rem;
 }
 
 #top-left-controls .ctrl > .visually-hidden,
@@ -274,8 +285,17 @@ body.controls-intro .ctrl > .visually-hidden {
 body.controls-intro .controls-bottom .ctrl > .visually-hidden {
   top: auto;
   bottom: 100%;
-  border-top: none;
-  border-bottom: 0.4rem solid transparent;
+  margin-top: 0;
+  margin-bottom: 0.4rem;
+}
+
+#bottom-left-controls .ctrl.tooltip-hover:not(.tooltip-dismissed) > .visually-hidden::before,
+#bottom-left-controls .ctrl:focus-visible:not(.tooltip-dismissed) > .visually-hidden::before,
+#bottom-right-controls .ctrl.tooltip-hover:not(.tooltip-dismissed) > .visually-hidden::before,
+#bottom-right-controls .ctrl:focus-visible:not(.tooltip-dismissed) > .visually-hidden::before,
+body.controls-intro .controls-bottom .ctrl > .visually-hidden::before {
+  top: auto;
+  bottom: -0.4rem;
 }
 
 /* A few seconds after they last showed, the buttons and the chevrons fade
