@@ -14,6 +14,19 @@
 # trip is wasted on files that never change between deploys (fonts, the
 # vendored reveal.js/qrcodejs builds), so those get a long-lived cache below
 # instead.
+#
+# The song book lives at lied.li. The server's directory is still called
+# songs.josh.ch (the deploy key is locked to it); lied.li is a symlink to it, so
+# both hosts read this one file, and the rule below tells them apart by host.
+# songs.josh.ch is the old address and www.lied.li a variant: both go to lied.li.
+# 302: a browser keeps a 301 for good.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{HTTP_HOST} ^(songs\.josh\.ch|www\.lied\.li)$ [NC]
+  RewriteRule ^ https://lied.li%{REQUEST_URI} [R=302,L]
+</IfModule>
+
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|css|js)$">
     Header set Cache-Control "no-cache, must-revalidate"

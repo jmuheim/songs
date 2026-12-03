@@ -2,8 +2,8 @@
 
 ## Willkommen
 
-Das ist eine Sammlung meiner liebsten Gitarrenlieder.
-🎤😍🎸🔥 Du findest sie auf [songs.josh.ch](https://songs.josh.ch).
+Das ist eine Sammlung unserer liebsten Lieder, die man gut mit Gitarre und anderen Instrumenten begleiten kann.
+🎤😍🎸🔥 Du findest sie auf [lied.li](https://lied.li).
 
 - Wische nach links/rechts zum nächsten Lied, nach oben/unten durchs Lied
 - Am Computer: Pfeiltasten oder die Pfeile am Bildschirmrand
@@ -13,7 +13,8 @@ Das ist eine Sammlung meiner liebsten Gitarrenlieder.
 
 Lasst uns zusammen singen und Spass haben! 💫
 
-🙏 Liebe Grüsse, Josua + Monika 🌛
+🙏 Liebe Grüsse  
+Josua, Monika und Freunde 🌛
 
 ## Grundakkorde
 

@@ -2,7 +2,7 @@
 
 A collection of songs I perform on guitar. Written in Markdown with inline chord notation, compiled into an interactive Reveal.js slideshow and a print-friendly version.
 
-A live version is at [songs.josh.ch](https://songs.josh.ch).
+A live version is at [lied.li](https://lied.li) (songs.josh.ch, its old address, redirects there).
 
 ## Features
 
@@ -33,12 +33,12 @@ A live version is at [songs.josh.ch](https://songs.josh.ch).
 
 ```bash
 ./build           # Build index.html, sw.js (the service worker) and print.html
-./build --deploy  # HTML + deploy to songs.josh.ch (manual fallback)
+./build --deploy  # HTML + deploy to lied.li (manual fallback)
 ./build --dev     # Without the service worker
 ./dev             # Watch, rebuild, and live-reload on every change (local only; builds with --dev)
 ```
 
-The usual way to publish is **not** `--deploy`: a push to `master` deploys to songs.josh.ch from CI once the tests pass (`.github/workflows/test.yml`).
+The usual way to publish is **not** `--deploy`: a push to `master` deploys to lied.li from CI once the tests pass (`.github/workflows/test.yml`).
 
 > Song files contain non-ASCII characters; `build` sets `LANG` and the UTF-8 encoding itself, so no `LANG=…` prefix is needed.
 
@@ -59,9 +59,19 @@ npm install --prefix multiplex-server   # once
 bundle exec rspec
 ```
 
-The browser specs run their own multiplex server on `127.0.0.1`, on a port the OS picks (so two test runs at once don't collide), so a spec that logs in as host never broadcasts through the relay songs.josh.ch uses.
+**Inside Claude Code's sandbox** headless Chrome can't start (it needs the user's temp folder under `/var/folders/`, which the sandbox blocks), so a browser spec hangs there. Run the suite in two calls: `bundle exec rspec spec/unit spec/integration` in the sandbox, and `bundle exec rspec spec/browser` outside it, via an entry in `.claude/settings.local.json`:
 
-GitHub Actions runs the whole suite on every push to `master` and on every pull request (`.github/workflows/test.yml`). A green run on `master` then deploys to songs.josh.ch.
+```json
+"sandbox": {
+  "excludedCommands": ["bundle exec rspec spec/browser", "bundle exec rspec spec/browser/*"]
+}
+```
+
+The exclusion only applies when the command *starts* with that text and contains nothing else: no `cd … &&`, no `| tail`, no `> log`, no variable in front.
+
+The browser specs run their own multiplex server on `127.0.0.1`, on a port the OS picks (so two test runs at once don't collide), so a spec that logs in as host never broadcasts through the relay lied.li uses.
+
+GitHub Actions runs the whole suite on every push to `master` and on every pull request (`.github/workflows/test.yml`). A green run on `master` then deploys to lied.li.
 
 ## Adding songs
 
