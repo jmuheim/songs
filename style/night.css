@@ -252,7 +252,10 @@ body.controls-intro .ctrl > .visually-hidden {
   color: var(--r-background-color);
   border-radius: 0.6em;
   font-family: sans-serif;
-  font-size: 2rem;
+  /* 2rem, but no larger than two side by side fit the width (held upright,
+     a phone's tooltips would overlap) and no taller than the height spares
+     (held sideways, they would cover the slide) */
+  font-size: clamp(0.75rem, min(5vw, 5vh), 2rem);
 }
 
 .ctrl.tooltip-hover:not(.tooltip-dismissed) > .visually-hidden::before,

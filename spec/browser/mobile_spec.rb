@@ -132,6 +132,69 @@ RSpec.describe 'mobile layout', :js, type: :feature do
     end
   end
 
+  # --- the corner buttons' tooltips: the links' colour, sized to the screen ---
+
+  describe 'tooltips of the corner buttons' do
+    let(:tooltips) do
+      %w[go-to-toc fullscreen-toggle multiplex-status-button open-settings].map do |id|
+        "document.querySelector('##{id} > .visually-hidden')"
+      end
+    end
+
+    it 'are a solid pill in the links\' colour with the background\'s colour for the text, no border' do
+      page.driver.browser.resize(width: 1280, height: 800)
+      load_presentation
+      colours = page.evaluate_script(<<~JS)
+        (function () {
+          // All four at once, as on the first visit (the intro): a tooltip
+          // otherwise shows under the mouse or the keyboard's focus only
+          document.body.classList.add('controls-intro');
+          document.body.classList.remove('controls-idle');
+          var button = document.getElementById('open-settings');
+          var tip = button.querySelector('.visually-hidden');
+          var b = getComputedStyle(button), t = getComputedStyle(tip);
+          return { buttonColor: b.color, buttonBackground: b.backgroundColor,
+                   tipColor: t.color, tipBackground: t.backgroundColor,
+                   border: t.borderTopWidth + ' ' + t.borderBottomWidth };
+        })()
+      JS
+      aggregate_failures do
+        # The icon is in the links' colour on the page's background: the pill
+        # is the same two the other way round, like the filled buttons
+        expect(colours['tipBackground']).to eq(colours['buttonColor'])
+        expect(colours['tipColor']).to eq(colours['buttonBackground'])
+        # A transparent border used to bridge the gap to the button, and
+        # squared off the corners beside it
+        expect(colours['border']).to eq('0px 0px')
+      end
+    end
+
+    it 'take the font size the width and the height leave, and two side by side never overlap' do
+      # A laptop; an iPhone upright and an iPhone SE upright (two tooltips of
+      # a row would overlap at a fixed size); an iPhone held sideways (they
+      # would cover the slide)
+      { [1280, 800] => 32, [375, 812] => 18.75, [320, 568] => 16, [844, 390] => 19.5 }.each do |(width, height), size|
+        page.driver.browser.resize(width: width, height: height)
+        load_presentation
+        measured = page.evaluate_script(<<~JS)
+          (function () {
+            document.body.classList.add('controls-intro');
+            document.body.classList.remove('controls-idle');
+            var tips = [#{tooltips.join(', ')}];
+            var rects = tips.map(function (tip) { return tip.getBoundingClientRect(); });
+            return { size: parseFloat(getComputedStyle(tips[0]).fontSize),
+                     // top row: 📖 and ↕️; bottom row: 🔥 and ⚙️
+                     topGap: rects[1].left - rects[0].right,
+                     bottomGap: rects[3].left - rects[2].right };
+          })()
+        JS
+        expect(measured['size']).to be_within(0.1).of(size), "font size at #{width}x#{height}"
+        expect(measured['topGap']).to be > 0, "top row at #{width}x#{height}"
+        expect(measured['bottomGap']).to be > 0, "bottom row at #{width}x#{height}"
+      end
+    end
+  end
+
   # --- section#TOC overflow / scroll behaviour ---
 
   describe '#TOC scroll behaviour' do
