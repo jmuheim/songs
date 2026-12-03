@@ -13,7 +13,7 @@ module BuildHelpers
   FRONTMATTER = <<~MD
     ---
     title:  Liedli 🔥🎶🌛
-    author: 😊 Unsere Lieblings-Songs ❤️
+    author: 😊 Unsere liebsten Lieder ❤️
     lang:   de-CH
     ---
   MD
