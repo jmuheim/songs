@@ -1076,6 +1076,17 @@ RSpec.describe 'index.html', :js, type: :feature do
     before { load_presentation }
     after { page.evaluate_script("['theme', 'theme-colors', 'title-font', 'text-font'].forEach(function (k) { localStorage.removeItem(k); })") }
 
+    it 'paints the body in the scheme\'s background itself, so the page isn\'t white until reveal.js has started' do
+      # reveal.css gives the body a (white) background only with the class
+      # reveal.js puts on it as it starts, after the whole page and its
+      # scripts are in: until then, the page was white
+      page.execute_script("document.body.classList.remove('reveal-viewport')")
+      expect(computed('body', 'backgroundColor')).to eq(rgb('#111111'))
+      # And the scheme's, not only Dunkel's
+      page.execute_script("document.body.dataset.theme = 'bright'")
+      expect(computed('body', 'backgroundColor')).to eq(rgb('#fffad5'))
+    end
+
     it 'switches colours and fonts from the settings dialog, persists them, and restores them on reload' do
       expect(page).to have_no_css('body.theme-light')
       expect(body_background_color).to eq('#111111')

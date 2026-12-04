@@ -138,8 +138,12 @@ body[data-theme="rainbow"] {
 
 /* The theme's variables, and the dialogs', the toast's and the tooltips':
    a shade of the text over the background. Declared on the body, where the
-   five are, so they are mixed from the reader's own. */
+   five are, so they are mixed from the reader's own. The body wears the
+   background itself, from the first paint: reveal.css gives it one only with
+   the class reveal.js puts on it as it starts, after the whole page and its
+   scripts are in, and until then the page was white. */
 body {
+  background-color: var(--r-background-color);
   --r-background-color: var(--color-background);
   --r-background: var(--color-background);
   --r-main-color: var(--color-text);
@@ -214,13 +218,13 @@ body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) 
   outline: 2px solid transparent;
 }
 
+/* A button that is filled already (above) stays so under the mouse: a click
+   on 📖 must show it has worked, and the mouse is still on it. The
+   keyboard's focus is a ring off it. */
 :is(#go-to-toc[aria-current="page"],
     #fullscreen-toggle[aria-pressed="true"],
     #multiplex-status-button.multiplex-in-session,
     body:has(#multiplex-info-modal[open]) #multiplex-status-button,
-/* A button that is filled already (above) stays so under the mouse: a click
-   on 📖 must show it has worked, and the mouse is still on it. The
-   keyboard's focus is a ring off it. */
     body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) #open-settings):focus-visible {
   outline: 2px solid var(--r-link-color);
   outline-offset: 2px;
