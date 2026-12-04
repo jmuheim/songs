@@ -396,10 +396,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(tooltip_shown?('go-to-toc')).to be true
       expect(tooltip_shown?('open-settings')).to be true
 
-      # Then they fade, the chevrons with them, and the labels are gone for good
+      # Then they fade, the chevrons with them. The labels fade with the
+      # buttons, their children, and go only once the fade is over (they used
+      # to vanish at once, the buttons still there), and are gone for good
       wait_until_idle
       expect(page).to have_no_css('#go-to-toc')
       expect(page).to have_no_css('.reveal .controls')
+      expect(tooltip_shown?('go-to-toc')).to be true
+      expect(page).to have_no_css('body.controls-intro', visible: :all)
       expect(tooltip_shown?('go-to-toc')).to be false
 
       # A tap where ⚙️ was only brings them back: faded, it lets the tap
@@ -822,6 +826,8 @@ RSpec.describe 'index.html', :js, type: :feature do
       click_link('Inhaltsverzeichnis')
       expect(page).to have_css('#TOC.present')
       expect(page).to have_css('#go-to-toc[aria-current="page"]') # „aktuelle Seite" to a screen reader
+      # Filled, and it stays so with the mouse still on it, where it was
+      # pressed (a button under the mouse fills in: this one is filled already)
       expect(corner.('go-to-toc', 'backgroundColor')).to eq(link_rgb)
 
       # Padded, so the fixture's few songs reach past the screen
@@ -842,11 +848,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       within('#settings-modal') { click_button('Schliessen') }
       expect(corner.('open-settings', 'backgroundColor')).not_to eq(link_rgb)
 
-      # Under a mouse: tooltip-hover, which body-controls.html sets for a
-      # mouse alone, where there is hover (the QR modal spec hovers for real)
-      expect(corner.('fullscreen-toggle', 'borderTopColor')).not_to eq(link_rgb)
-      page.execute_script("document.getElementById('fullscreen-toggle').classList.add('tooltip-hover')")
+      # The border is always there, so a button doesn't merge with a dark
+      # background; under a mouse it fills in, its icon cut out. That is
+      # tooltip-hover, which body-controls.html sets for a mouse alone, where
+      # there is hover (the QR modal spec hovers for real)
       expect(corner.('fullscreen-toggle', 'borderTopColor')).to eq(link_rgb)
+      expect(corner.('fullscreen-toggle', 'backgroundColor')).not_to eq(link_rgb)
+      page.execute_script("document.getElementById('fullscreen-toggle').classList.add('tooltip-hover')")
+      expect(corner.('fullscreen-toggle', 'backgroundColor')).to eq(link_rgb)
     end
   end
 

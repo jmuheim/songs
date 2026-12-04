@@ -178,7 +178,7 @@ body {
   align-items: center;
   background: var(--r-background-color);
   color: var(--r-link-color); /* the icon's */
-  border: 2px solid transparent;
+  border: 2px solid var(--r-link-color);
   border-radius: 50%;
   padding: 0.4em;
   cursor: pointer;
@@ -201,14 +201,16 @@ body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) 
   color: var(--r-background-color);
 }
 
-/* Under the mouse (tooltip-hover: a mouse's, not a finger's, which would
-   stay) or the keyboard's focus: a ring in the links' colour, its border. A
-   filled one has that colour at its edge already, so its ring stands off it
-   by a gap of the background. The transparent outline is for forced colours,
-   which drop both. */
+/* The border is always there, in the links' colour, so that a button doesn't
+   merge with a dark background (or the lyrics under it). Under the mouse
+   (tooltip-hover: a mouse's, not a finger's, which would stay) or the
+   keyboard's focus a button turns its colours round: filled, its icon cut
+   out. The tooltip beside it wears the same two colours. The transparent
+   outline is for forced colours, which keep the border only. */
 .ctrl.tooltip-hover,
 .ctrl:focus-visible {
-  border-color: var(--r-link-color);
+  background: var(--r-link-color);
+  color: var(--r-background-color);
   outline: 2px solid transparent;
 }
 
@@ -216,8 +218,12 @@ body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) 
     #fullscreen-toggle[aria-pressed="true"],
     #multiplex-status-button.multiplex-in-session,
     body:has(#multiplex-info-modal[open]) #multiplex-status-button,
-    body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) #open-settings):is(.tooltip-hover, :focus-visible) {
-  box-shadow: 0 0 0 2px var(--r-background-color), 0 0 0 4px var(--r-link-color);
+/* A button that is filled already (above) stays so under the mouse: a click
+   on 📖 must show it has worked, and the mouse is still on it. The
+   keyboard's focus is a ring off it. */
+    body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) #open-settings):focus-visible {
+  outline: 2px solid var(--r-link-color);
+  outline-offset: 2px;
 }
 
 /* As large as the emoji they used to wear */

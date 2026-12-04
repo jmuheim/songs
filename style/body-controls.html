@@ -642,14 +642,27 @@
     if (window.CONTROLS_STAY) return; // the specs, but the one about this
     var ms = window.CONTROLS_MS || { first: 5000, again: 3000 }; // which shortens these
     var ACTS = 'a, button, select, input, label, #chord-tooltip';
-    var body = document.body, timer = null, down = null, downOn = null, acts = false, mouse = null;
+    var body = document.body, timer = null, introTimer = null, down = null, downOn = null, acts = false, mouse = null;
     function rest(quick) {
       clearTimeout(timer);
-      body.classList.remove('controls-intro');
       body.classList.toggle('controls-dismissed', quick);
       body.classList.add('controls-idle');
+      // The labels of the intro are the buttons' children and fade with them:
+      // they stay until the fade is over (night.css: 1 s, 0.2 s dismissed),
+      // or they would vanish while the buttons are still there
+      if (body.classList.contains('controls-intro')) {
+        clearTimeout(introTimer);
+        introTimer = setTimeout(endIntro, quick ? 250 : 1100);
+      }
+    }
+    function endIntro() {
+      clearTimeout(introTimer);
+      introTimer = null;
+      body.classList.remove('controls-intro');
     }
     function wake(delay) {
+      // Coming back mid-fade: the labels have had their time
+      if (introTimer) endIntro();
       body.classList.remove('controls-idle');
       clearTimeout(timer);
       timer = setTimeout(function() { rest(false); }, delay || ms.again);
