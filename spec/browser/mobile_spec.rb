@@ -13,10 +13,11 @@ RSpec.describe 'mobile layout', :js, type: :feature do
     wait_for_reveal
   end
 
-  # --- @media (max-width: 768px) { section#TOC { font-size: 0.75em } } ---
+  # --- @media (max-width: 768px) { section#TOC { font-size: 0.75em } }, and
+  # the filter bar on a phone held upright ---
 
   describe '#TOC font-size media query' do
-    it 'is 0.75em on mobile, inherits on desktop, and is smaller on mobile than desktop' do
+    it 'is 0.75em on mobile, inherits on desktop, and is smaller on mobile than desktop; on a phone the filter bar keeps clear of the top corners' do
       page.driver.browser.resize(width: 375, height: 812)
       load_presentation
       mobile_px = page.evaluate_script(
@@ -26,6 +27,32 @@ RSpec.describe 'mobile layout', :js, type: :feature do
         "parseFloat(getComputedStyle(document.querySelector('section#TOC').parentElement).fontSize)"
       )
       expect(mobile_px).to be_within(0.5).of(parent_px * 0.75)
+
+      # The filter bar starts below 📖 and ↕️, which left too little room
+      # between them for its selects: none of its controls lies under one.
+      # Its labels are hidden there, and still name their selects
+      page.execute_script('Reveal.slide(1)')
+      expect(page).to have_css('section#TOC.present')
+      corners = %w[go-to-toc fullscreen-toggle]
+      overlapping = page.evaluate_script(<<~JS)
+        (function () {
+          function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+          var corners = #{corners.to_json}.map(function (id) { return document.getElementById(id).getBoundingClientRect(); });
+          return Array.prototype.filter.call(document.querySelectorAll('#toc-filter select, #toc-filter button'), function (control) {
+            var r = control.getBoundingClientRect();
+            return corners.some(function (c) { return hit(r, c); });
+          }).map(function (control) { return control.textContent.trim().slice(0, 20); });
+        })()
+      JS
+      expect(page.evaluate_script("document.querySelectorAll('#toc-filter select, #toc-filter button').length")).to be >= 4 # else this proves little
+      expect(overlapping).to eq([])
+      labels = page.evaluate_script(<<~JS)
+        Array.prototype.map.call(document.querySelectorAll('#toc-filter select'), function (select) {
+          return [select.labels[0].textContent.trim(), select.labels[0].getBoundingClientRect().width];
+        })
+      JS
+      expect(labels.map(&:first)).to eq(%w[Sprache Genre])
+      expect(labels.map(&:last)).to all(be <= 1)
 
       page.driver.browser.resize(width: 1280, height: 800)
       load_presentation
