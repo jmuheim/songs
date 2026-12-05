@@ -256,10 +256,11 @@ body.chords-clickable .reveal section button.chord:hover > code,
 }
 
 /* „Nächstes Lied" on a song's last slide (body-controls.html shows it where
-   there is a next one): below „Ende des Lieds", as small, but not dimmed,
-   since it is there to be pressed. Never `display` here: that would beat
-   its [hidden]. */
-.reveal section .playlist-next {
+   there is a next one, while the playlist runs), or „Zum Inhaltsverzeichnis"
+   where it ends: below „Ende des Lieds", as small, but not dimmed, since it
+   is there to be pressed. Never `display` here: that would beat its
+   [hidden]. */
+.reveal section :is(.playlist-next, .playlist-toc) {
   font: inherit;
   font-size: 0.6em;
   margin-top: 0.8em;
@@ -270,7 +271,7 @@ body.chords-clickable .reveal section button.chord:hover > code,
   cursor: pointer;
 }
 
-/* „Playlist fertig", in the button's place once nothing is left on the list */
+/* „Playlist fertig", above the button, where nothing is left on the list */
 .reveal section .playlist-done {
   font-size: 0.6em;
   margin: 0.8em 0 0;

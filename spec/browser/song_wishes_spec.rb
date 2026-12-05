@@ -6,11 +6,13 @@ require 'capybara/rspec'
 # slug. Outside a session, every device's stars are its playlist, kept on it
 # and numbered. In a session the host's playlist is the room's, and the
 # guests' hearts are wishes, counted across the room; a guest's own playlist
-# waits for afterwards. „Nächstes Lied" on a song's last slide goes on by the
-# playlist, or by the most wishes. See
+# waits for afterwards. Once the playlist is started, „Nächstes Lied" on a
+# song's last slide goes along it, and on to what its dialog says comes
+# after it. See
 # decisions/2026-11-11-guests-wish-for-songs-with-a-heart-counted-per-session.md,
-# decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md and
-# decisions/2026-12-01-every-device-has-a-playlist-of-its-own.md.
+# decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md,
+# decisions/2026-12-01-every-device-has-a-playlist-of-its-own.md and
+# decisions/2026-12-05-a-playlist-runs-once-it-is-started.md.
 RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
   before(:all) do
     FixtureBuilder.build!
@@ -88,7 +90,23 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
   end
 
   NEXT_BUTTON = 'section.present .playlist-next'.freeze
+  TOC_BUTTON = 'section.present .playlist-toc'.freeze
   DONE = 'section.present .playlist-done'.freeze
+
+  # ⚙️ › „Playlist" › „Am Ende der Playlist"
+  def after_the_list(choice)
+    open_playlist_dialog
+    select choice, from: 'Am Ende der Playlist'
+    within('#playlist-modal') { click_button('Schliessen') }
+  end
+
+  # A song's last sub-slide, shown, where its way on is
+  def to_the_end_of(h)
+    last = last_slide_of(h)
+    page.execute_script("Reveal.slide(#{h}, #{last})")
+    wait_for_js("Reveal.getIndices().h === #{h} && Reveal.getIndices().v === #{last}")
+    expect(slide_indices).to eq([h, last])
+  end
 
   # The playlist dialog's list, row by row: each song's place and its title
   def expect_playlist(*names)
@@ -206,7 +224,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
   end
 
-  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ and dragging by the ⭐ put it in order, ✕ takes a song off, a title opens it, and „Playlist fertig“ ends the last one' do
+  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ (shown to the keyboard) and dragging by the ⭐ put it in order, ✕ takes a song off, „Zufällig ordnen“ shuffles it, a title opens a song; „Playlist starten“ runs it, and the select says what comes after it' do
     visit FixtureBuilder::URL_PATH
     wait_for_reveal
     go_to_toc
@@ -217,26 +235,59 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     open_playlist_dialog
     expect_playlist('Imagine - John Lennon', '74-75 - The Connells', 'Riptide - Vance Joy')
     expect(page).to have_css("#playlist-list li .playlist-grip use[href='#icon-star']", count: 3, visible: :all) # the handles
-    expect(page).to have_button('Imagine - John Lennon nach oben', disabled: true) # first already
-    expect(page).to have_button('Riptide - Vance Joy nach unten', disabled: true) # last already
+    expect(page).to have_button('Imagine - John Lennon nach oben', disabled: true, visible: :all) # first already
+    expect(page).to have_button('Riptide - Vance Joy nach unten', disabled: true, visible: :all) # last already
     # Its titles in their own language; the fixture's 74-75 is tagged
     # Deutsch, the page's own
     expect(page).to have_css("#playlist-list li[data-song='#{RIPTIDE}'] .playlist-song span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true)
     expect(page).to have_css("#playlist-list li[data-song='#{RIPTIDE}'] .playlist-up span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true, visible: :all)
     expect(page).to have_no_css("#playlist-list li[data-song='#{CONNELLS}'] [lang]", visible: :all)
 
+    # ↑ ↓ are the keyboard's and a screen reader's (a pointer drags by the
+    # ⭐): out of sight, though in the page, until the keyboard's focus is in
+    # their row, which then stands out from edge to edge. ✕ always shows.
+    shown = lambda do
+      page.evaluate_script(<<~JS)
+        Array.prototype.map.call(document.querySelectorAll('#playlist-list li'), function (li) {
+          return ['.playlist-up', '.playlist-down', '.playlist-remove'].map(function (button) {
+            return li.querySelector(button).getBoundingClientRect().width > 1;
+          });
+        })
+      JS
+    end
+    shade = ->(row) { page.evaluate_script("getComputedStyle(document.querySelector('#playlist-list li:nth-child(#{row})')).backgroundColor") }
+    list_background = page.evaluate_script("getComputedStyle(document.getElementById('playlist-list')).backgroundColor")
+    expect(shown.call).to eq([[false, false, true]] * 3)
+    expect(shade.call(3)).to eq(list_background)
+    # Into Riptide's row from its title (focused from script: a click opens
+    # the song), on to its ↑ by the keyboard
+    page.execute_script("document.querySelector('#playlist-list li:nth-child(3) .playlist-song').focus()")
+    press(:tab)
+    expect(page).to have_css('#playlist-list li:nth-child(3) .playlist-up:focus-visible')
+    expect(shown.call).to eq([[false, false, true], [false, false, true], [true, true, true]])
+    focused = shade.call(3)
+    expect(focused).not_to eq(list_background)
+
     # ↑ moves a song up a place, the focus staying with it for the next press,
     # and a screen reader hears where it is now. Its star counts anew.
-    click_button('Riptide - Vance Joy nach oben')
+    press(:enter)
     expect_playlist('Imagine - John Lennon', 'Riptide - Vance Joy', '74-75 - The Connells')
     expect(page.evaluate_script("document.activeElement.closest('li').dataset.song")).to eq(RIPTIDE)
     expect(page.evaluate_script("document.activeElement.className")).to eq('playlist-up')
+    expect(shown.call[1]).to eq([true, true, true]) # still the keyboard's focus
     expect(page).to have_css('#playlist-status', text: 'Riptide - Vance Joy: Platz 2', visible: :all)
     expect(page).to have_css("#playlist-status span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true, visible: :all)
     expect_heart(toc_heart(RIPTIDE), pressed: true, count: '2.', visible: :all)
-    click_button('Imagine - John Lennon nach unten')
+    # Back over Riptide's title and Imagine's ✕ to its ↓
+    3.times { press([:shift, :tab]) }
+    expect(page).to have_css("#playlist-list li[data-song='#{IMAGINE}'] .playlist-down:focus-visible")
+    press(:enter)
     expect_playlist('Riptide - Vance Joy', 'Imagine - John Lennon', '74-75 - The Connells')
     expect(page.evaluate_script("document.activeElement.className")).to eq('playlist-down') # likewise
+    # A row under the mouse stands out alike: whose ✕ that is
+    expect(shade.call(3)).to eq(list_background)
+    find('#playlist-list li:nth-child(3)').hover
+    expect(shade.call(3)).to eq(focused)
 
     # Dragged by its ⭐ with a real mouse (CDP's own input, not made-up
     # events: the row holds the pointer captured), a song goes where it is
@@ -257,24 +308,91 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy')
     expect_heart(toc_heart(IMAGINE), pressed: false, count: nil, visible: :all)
 
+    # „Zufällig ordnen": never the same order again, so two songs swap
+    click_button('Zufällig ordnen')
+    expect_playlist('Riptide - Vance Joy', '74-75 - The Connells')
+    expect(page).to have_css('#playlist-status', text: 'Zufällig geordnet', visible: :all)
+    expect_heart(toc_heart(RIPTIDE), pressed: true, count: '1.', visible: :all)
+
     # A title opens its song, the dialog closed
     within('#playlist-list') { click_button('74-75 - The Connells') }
     expect(page).not_to have_visible('#playlist-modal')
     wait_for_js('Reveal.getIndices().h === 3')
     expect(slide_indices).to eq([3, 0])
+    # Played „einfach so", not started: its end offers no way on
+    to_the_end_of(3)
+    expect(page).to have_css('section.present .next-line-end', visible: :all)
+    expect(page).to have_no_css(NEXT_BUTTON)
+    expect(page).to have_no_css(DONE)
 
-    # Played through by „Nächstes Lied": at the end of the last song,
-    # „Playlist fertig" in its place
-    last = last_slide_of(3)
-    page.execute_script("Reveal.slide(3, #{last})")
-    expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Riptide»')
-    expect(page).to have_css("#{NEXT_BUTTON} .playlist-next-title[lang='en']")
+    # Started, with the table of contents after it: from its first song,
+    # and on by „Nächstes Lied"
+    after_the_list('Zum Inhaltsverzeichnis')
+    open_playlist_dialog
+    click_button('Playlist starten')
+    expect(page).not_to have_visible('#playlist-modal')
+    wait_for_js('Reveal.getIndices().h === 7')
+    expect(slide_indices).to eq([7, 0])
+    to_the_end_of(7)
+    expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
+    expect(page).to have_no_css("#{NEXT_BUTTON} .playlist-next-title[lang]") # Deutsch, the page's
     expect(page).to have_no_css(DONE)
     find(NEXT_BUTTON).click
-    wait_for_js('Reveal.getIndices().h === 7')
-    last = last_slide_of(7)
-    page.execute_script("Reveal.slide(7, #{last})")
+    wait_for_js('Reveal.getIndices().h === 3')
+    expect(slide_indices).to eq([3, 0])
+    # The last one: „Playlist fertig", and on to the table of contents
+    to_the_end_of(3)
     expect(page).to have_css(DONE, text: 'Playlist fertig')
+    expect(page).to have_no_css(NEXT_BUTTON)
+    find(TOC_BUTTON, text: 'Zum Inhaltsverzeichnis').click
+    expect(page).to have_css('#TOC.present')
+
+    # „Playlist wiederholen": from the top again, where the songs left by
+    # „Nächstes Lied" come round anew
+    after_the_list('Playlist wiederholen')
+    to_the_end_of(3)
+    expect(page).to have_css(DONE, text: 'Playlist fertig')
+    expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Riptide»')
+    expect(page).to have_no_css(TOC_BUTTON)
+    find(NEXT_BUTTON).click
+    wait_for_js('Reveal.getIndices().h === 7')
+    to_the_end_of(7)
+    expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
+    expect(page).to have_no_css(DONE)
+    find(NEXT_BUTTON).click
+    wait_for_js('Reveal.getIndices().h === 3')
+
+    # „Zufällige Lieder": once through, one the table of contents shows that
+    # is neither the song itself nor left in this run, the same one for as
+    # long as it may still come
+    after_the_list('Zufällige Lieder')
+    to_the_end_of(3)
+    expect(page).to have_css(DONE, text: 'Playlist fertig')
+    pick = find("#{NEXT_BUTTON} .playlist-next-title").text
+    expect(['Across the universe', 'I Have a Dream', 'Imagine']).to include(pick)
+    page.execute_script("Reveal.slide(3, 0)")
+    to_the_end_of(3)
+    expect(page).to have_css(NEXT_BUTTON, text: "Nächstes Lied: «#{pick}»")
+
+    # „Aufhören": „Playlist fertig", and nothing more
+    after_the_list('Aufhören')
+    expect(page).to have_css(DONE, text: 'Playlist fertig')
+    expect(page).to have_no_css(NEXT_BUTTON)
+    expect(page).to have_no_css(TOC_BUTTON)
+
+    # The run is the device's, and kept: a reload still has it, and only
+    # „Playlist beenden" ends it
+    page.refresh
+    wait_for_reveal
+    open_playlist_dialog
+    expect(page).to have_select('Am Ende der Playlist', selected: 'Aufhören')
+    click_button('Playlist beenden')
+    expect(page).to have_css('#playlist-status', text: 'Playlist beendet', visible: :all)
+    expect(page).to have_button('Playlist starten')
+    within('#playlist-modal') { click_button('Schliessen') }
+    to_the_end_of(7)
+    expect(page).to have_css('section.present .next-line-end', visible: :all)
+    expect(page).to have_no_css(DONE)
     expect(page).to have_no_css(NEXT_BUTTON)
   end
 
@@ -369,7 +487,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end
   end
 
-  it "makes the host's playlist: ahead of the evening, starred and numbered, only to read for the guests while the host alone makes it, played after a while at a song's end or on moving on, and „Nächstes Lied“ along it" do
+  it "makes the host's playlist: ahead of the evening, starred and numbered, only to read for the guests while the host alone makes it; started, played after a while at a song's end or on moving on, „Nächstes Lied“ along it, and repeated" do
     secret = nil
     using_session(:host) do
       # Days before, at home: no session, and no password needed, its marks
@@ -387,13 +505,6 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
       expect_symbol(toc_heart(CONNELLS), 'star')
       expect(page).to have_css("#{toc_heart(CONNELLS)} .visually-hidden", text: 'Auf die Playlist: 74-75, Platz 2', visible: :all)
-      # Played through alone, „Nächstes Lied" goes along it
-      last = last_slide_of(6) # Imagine
-      page.execute_script("Reveal.slide(6, #{last})")
-      wait_for_js("Reveal.getIndices().h === 6 && Reveal.getIndices().v === #{last}")
-      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
-      expect(page).to have_no_css("#{NEXT_BUTTON} .playlist-next-title[lang]") # Deutsch, the page's
-      go_to_toc
 
       # The evening: the playlist is there. While the guests may wish, its
       # marks are hearts again, one vote each…
@@ -416,20 +527,35 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(DREAM), pressed: false, count: nil)
       expect_symbol(toc_heart(IMAGINE), 'star')
       expect(page).to have_css("#{toc_heart(DREAM)}[disabled]")
+      # Its own playlist is its own to order and to shuffle, for afterwards,
+      # but the host starts the room's
+      open_playlist_dialog
+      expect(page).to have_button('Zufällig ordnen', disabled: true) # nothing on it
+      expect(page).to have_no_button('Playlist starten')
+      within('#playlist-modal') { click_button('Schliessen') }
     end
 
     using_session(:host) do
-      # Live scrolling the first song to its last slide: the next one on the
-      # playlist waits there. Played only after a while there, here longer
-      # than this example takes
+      # Live scrolling the first song to its last slide, the playlist not
+      # started: no way on there, and stayed at, not played
       page.execute_script('Reveal.slide(6, 0)') # Imagine
       wait_for_js('Reveal.getIndices().h === 6')
       start_live(mode: :self)
       expect(page).to have_css('#multiplex-status', text: 'Du scrollst live')
+      page.execute_script('window.MULTIPLEX.playedAfter = 300')
+      to_the_end_of(6)
+      sleep 0.6
+      expect(page).to have_no_css(NEXT_BUTTON)
+      expect(page).to have_no_css("#{toc_heart(IMAGINE)}.song-played", visible: :all)
+      # Started: from the first song on the playlist, the room along. The
+      # next one waits at its end. Played only after a while there, here
+      # longer than this example takes
       page.execute_script('window.MULTIPLEX.playedAfter = 600000')
-      last = last_slide_of(6)
-      page.execute_script("Reveal.slide(6, #{last})")
-      wait_for_js("Reveal.getIndices().v === #{last}")
+      open_playlist_dialog
+      click_button('Playlist starten')
+      wait_for_js('Reveal.getIndices().v === 0')
+      expect(slide_indices).to eq([6, 0])
+      to_the_end_of(6)
       expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
     end
 
@@ -469,6 +595,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       page.execute_script("Reveal.slide(3, #{last})")
       expect(page).to have_css("#{toc_heart(CONNELLS)}.song-played", visible: :all)
       expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Riptide»')
+      expect(page).to have_css("#{NEXT_BUTTON} .playlist-next-title[lang='en']") # in its own language
     end
     using_session(:guest) do
       expect(page).to have_css("#{toc_heart(CONNELLS)}.song-played", visible: :all)
@@ -491,6 +618,21 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end
 
     using_session(:host) do
+      # Repeated: from its end, on to the top of the list again, played anew
+      after_the_list('Playlist wiederholen')
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Imagine»')
+      find(NEXT_BUTTON).click
+      wait_for_js('Reveal.getIndices().h === 6')
+      expect(slide_indices).to eq([6, 0])
+    end
+    using_session(:guest) do
+      wait_for_js('Reveal.getIndices().h === 6')
+      expect(page).to have_no_css("#{toc_heart(IMAGINE)}.song-played", visible: :all)
+      expect_heart(toc_heart(IMAGINE), pressed: true, count: '1.', visible: :all)
+      expect_heart(toc_heart(RIPTIDE), pressed: true, count: '3.', visible: :all)
+    end
+
+    using_session(:host) do
       # Emptied, the playlist is gone everywhere
       open_playlist_dialog
       within('#playlist-modal') { click_button('Playlist leeren') }
@@ -505,7 +647,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end
   end
 
-  it 'lets the room decide while the guests wish: „Nächstes Lied“ goes to the most wished, the host’s order breaking a tie' do
+  it 'goes along the playlist first and, with the most wished after it, on to the guests’ wishes, the most wished first' do
     secret = nil
     using_session(:host) do
       visit FixtureBuilder::URL_PATH
@@ -519,33 +661,67 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
 
     using_session(:guest) do
       join_session(secret)
-      page.execute_script('window.MULTIPLEX.wishSync = 300')
       go_to_toc
-      find(toc_heart(RIPTIDE)).click
-      find(toc_heart(CONNELLS)).click
-      expect_heart(toc_heart(CONNELLS), pressed: true, count: 2)
     end
 
     using_session(:host) do
+      # Two guests' wishes, from a socket of their own (forceNew, so the
+      # relay sees another client), each said every round as a tab does. Not
+      # from the guest's tab: in the background its rounds are throttled, and
+      # the host let its wishes lapse now and then
+      page.execute_script(<<~JS)
+        window._spy = io(window.MULTIPLEX.url, { forceNew: true });
+        window._spy.on('connect', function() {
+          setInterval(function() {
+            [['spy1', ['#{RIPTIDE}', '#{CONNELLS}']], ['spy2', ['#{RIPTIDE}', '#{DREAM}']]].forEach(function (guest) {
+              window._spy.emit('multiplex-statechanged', {
+                type: 'wish', wishes: guest[1], from: guest[0],
+                secret: window.MULTIPLEX.secret, socketId: window.MULTIPLEX.socketId
+              });
+            });
+          }, 100);
+        });
+      JS
+      expect_heart(toc_heart(RIPTIDE), pressed: false, count: 2)
+      expect_heart(toc_heart(DREAM), pressed: false, count: 1)
       expect_heart(toc_heart(CONNELLS), pressed: true, count: 2)
-      expect_heart(toc_heart(RIPTIDE), pressed: false, count: 1)
-      # Browsing, no live scroll: from the end of a song on nobody's list…
-      last = last_slide_of(5) # I Have a Dream
-      page.execute_script("Reveal.slide(5, #{last})")
-      wait_for_js("Reveal.getIndices().h === 5 && Reveal.getIndices().v === #{last}")
-      # …to the most wished
+      expect_heart(toc_heart(IMAGINE), pressed: true, count: 1)
+
+      # Not started, browsing: a song's end has no way on
+      to_the_end_of(5) # I Have a Dream
+      expect(page).to have_no_css(NEXT_BUTTON)
+
+      # Started, with the most wished after it: the playlist first, though
+      # the room wishes 74-75 more than Imagine
+      after_the_list('Meistgewünschte Lieder')
+      open_playlist_dialog
+      click_button('Playlist starten')
+      wait_for_js('Reveal.getIndices().h === 6')
+      expect(slide_indices).to eq([6, 0])
+      to_the_end_of(6)
       expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
       find(NEXT_BUTTON).click
       wait_for_js('Reveal.getIndices().h === 3')
       expect(slide_indices).to eq([3, 0])
-      # From its end, Imagine and Riptide are wished once each: the host's
-      # playlist has Imagine
-      last = last_slide_of(3)
-      page.execute_script("Reveal.slide(3, #{last})")
-      wait_for_js("Reveal.getIndices().v === #{last}")
-      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Imagine»')
+      # Through it: on to the guests' wishes, the most wished first, though
+      # I Have a Dream comes first in the book
+      to_the_end_of(3)
+      expect(page).to have_css(DONE, text: 'Playlist fertig')
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «Riptide»')
+      find(NEXT_BUTTON).click
+      wait_for_js('Reveal.getIndices().h === 7')
+      to_the_end_of(7)
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «I Have a Dream»')
+      expect(page).to have_no_css(DONE) # no song of the playlist's
       # Played nothing: no live scroll reached an end
       expect(page).to have_no_css("#{toc_heart(CONNELLS)}.song-played", visible: :all)
+    end
+
+    using_session(:guest) do
+      # The host's playlist runs for the whole room: a guest browsing on its
+      # own is offered the way on as well
+      to_the_end_of(6)
+      expect(page).to have_css(NEXT_BUTTON, text: 'Nächstes Lied: «74-75»')
     end
   end
 end

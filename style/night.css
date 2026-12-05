@@ -504,20 +504,20 @@ button.song-info:focus-visible {
   outline-offset: 2px;
 }
 
-/* „Nächstes Lied" (layout in shared.css): a filled pill, like the TOC
-   filter's, turning round under the mouse */
-.reveal section .playlist-next {
+/* „Nächstes Lied" and „Zum Inhaltsverzeichnis" (layout in shared.css): a
+   filled pill, like the TOC filter's, turning round under the mouse */
+.reveal section :is(.playlist-next, .playlist-toc) {
   color: var(--r-background-color);
   background: var(--r-link-color);
   border-color: var(--r-link-color);
 }
 
-.reveal section .playlist-next:hover {
+.reveal section :is(.playlist-next, .playlist-toc):hover {
   color: var(--r-link-color);
   background: var(--r-background-color);
 }
 
-.reveal section .playlist-next:focus-visible {
+.reveal section :is(.playlist-next, .playlist-toc):focus-visible {
   outline: 3px solid var(--r-heading-color);
   outline-offset: 2px;
 }
@@ -1216,11 +1216,28 @@ dialog.overlay-modal::backdrop {
 
 /* The playlist, a song to a row (body-controls.html): its ⭐ to drag it by, its
    place, its title (a button: it opens the song), ↑ ↓ and ✕. Wider than the
-   other dialogs, for the titles. The list scrolls, as tall as the screen
-   leaves room for (svh, a phone's bars shown), and is positioned, so that a
-   row's offsetTop is its place in it, which the drag goes by. */
+   other dialogs, for the titles. The box is as tall as the dialog may be
+   (the browser's own margin, 1em and 3px each side, svh: a phone's bars
+   shown), and the list takes what its select and its buttons leave, and
+   scrolls. It is positioned, so that a row's offsetTop is its place in it,
+   which the drag goes by. */
 #playlist-modal .modal-box {
+  display: flex;
+  flex-direction: column;
   width: min(42rem, 94vw);
+  max-height: calc(100svh - 2rem - 6px);
+}
+
+#playlist-modal .modal-box > *,
+.playlist-body > * {
+  flex-shrink: 0;
+}
+
+#playlist-modal .playlist-body {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 0;
 }
 
 /* On a large screen set smaller, like the settings: in the dialogs' 2rem,
@@ -1235,11 +1252,12 @@ dialog.overlay-modal::backdrop {
   position: relative;
   list-style: none;
   margin: 0 0 0.8em;
-  padding: 0.3em 0.4em;
+  padding: 0.3em 0;
   border-radius: 0.8rem;
   background: var(--r-background-color);
   color: var(--r-main-color);
-  max-height: max(4.4em, 100svh - 17em);
+  flex-shrink: 1;
+  min-height: 2.2em;
   overflow-y: auto;
   overscroll-behavior: contain;
   text-align: left;
@@ -1251,8 +1269,28 @@ dialog.overlay-modal::backdrop {
   display: flex;
   align-items: center;
   gap: 0.3em;
-  padding: 0.1em 0;
+  padding: 0.1em 0.4em;
   background: var(--r-background-color);
+}
+
+/* The row under the mouse, or with the keyboard's focus, a shade lighter
+   from edge to edge: which song its ✕ takes off */
+.playlist-item:hover,
+.playlist-item:has(:focus-visible) {
+  background: color-mix(in srgb, var(--r-main-color) 12%, var(--r-background-color));
+}
+
+/* ↑ ↓ are the keyboard's and a screen reader's way (a pointer drags by the
+   ⭐): shown while the row has the keyboard's focus, and .visually-hidden
+   otherwise, so they stay Tab stops and a screen reader's to press */
+#playlist-list .playlist-item:not(:has(:focus-visible)) :is(.playlist-up, .playlist-down) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The song's star, filled as in the table of contents, and the handle it is
@@ -1344,10 +1382,42 @@ dialog.overlay-modal::backdrop {
   opacity: 0.6;
 }
 
-/* In a session the dialog says whose playlist counts, and the list makes
-   room for it */
-#playlist-modal:has(#playlist-session-info:not([hidden])) #playlist-list {
-  max-height: max(4.4em, 100svh - 19.2em);
+/* What comes after the list, its label beside the select where there is
+   the width, set as small as the list */
+#playlist-after-field {
+  font-size: 0.8em;
+  margin-bottom: 0.8em;
+}
+
+#playlist-after-field label {
+  font-size: 1em;
+}
+
+#playlist-after-field select {
+  margin: 0;
+}
+
+@media (width >= 500px) {
+  #playlist-after-field {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+
+  #playlist-after-field label {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  #playlist-after-field select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Three buttons: a row where they fit, two where they don't */
+#playlist-modal .modal-buttons {
+  flex-wrap: wrap;
 }
 
 /* On a phone held upright the buttons leave a title little room, and there
@@ -1360,13 +1430,38 @@ dialog.overlay-modal::backdrop {
   }
 }
 
-@media (height < 500px) {
-  #playlist-list {
-    max-height: max(4.4em, 100svh - 14.5em);
+/* A phone held sideways is wide but low: the list on the left, as tall as
+   the screen allows, its select and its buttons stacked beside it, a size
+   smaller */
+@media (height < 500px) and (width >= 600px) {
+  #playlist-modal .modal-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 1em;
   }
 
-  #playlist-modal:has(#playlist-session-info:not([hidden])) #playlist-list {
-    max-height: max(4.4em, 100svh - 16.7em);
+  #playlist-title,
+  #playlist-info {
+    grid-column: 1 / -1;
+  }
+
+  .playlist-controls {
+    align-self: start;
+  }
+
+  #playlist-after-field {
+    display: block;
+  }
+
+  #playlist-after-field label {
+    margin-bottom: 0.3em;
+  }
+
+  #playlist-modal .modal-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    font-size: 0.8em;
   }
 }
 

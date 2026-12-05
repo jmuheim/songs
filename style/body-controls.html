@@ -964,18 +964,37 @@
      listed here to put in order (↑ ↓, or dragged by the ⭐) and to take songs off. In
      a session the host's counts, and the guests' waits for afterwards, which
      the dialog says only there: a phone held sideways has no room to spare.
-     The list is the script's to fill. -->
+     „Playlist starten" runs it: only then does a song's end offer „Nächstes
+     Lied", and what comes after the list is the select's. Held sideways, the
+     list and its controls stand side by side (night.css), hence the two
+     wrappers. The list is the script's to fill. -->
 <dialog id="playlist-modal" class="overlay-modal" aria-labelledby="playlist-title">
   <div class="modal-box">
     <h2 id="playlist-title" tabindex="-1" autofocus>Playlist</h2>
     <button type="button" id="playlist-close" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Schliessen</span></button>
-    <p id="playlist-info">Deine Sterne, der Reihe nach. Am Ende eines Lieds geht es mit „Nächstes Lied" weiter.</p>
-    <ol id="playlist-list" aria-labelledby="playlist-title"></ol>
-    <p id="playlist-empty">Noch leer: Setze Sterne bei den Liedern.</p>
-    <p id="playlist-session-info" hidden>In einer Singrunde gilt die Playlist des Gastgebers, deine bleibt dir für danach.</p>
-    <p id="playlist-status" role="status"></p>
-    <div class="modal-buttons">
-      <button type="button" id="playlist-clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg> Playlist leeren</button>
+    <p id="playlist-info">Deine Sterne, der Reihe nach. Ist die Playlist gestartet, geht es am Ende jedes Lieds mit „Nächstes Lied" weiter.</p>
+    <div class="playlist-body">
+      <ol id="playlist-list" aria-labelledby="playlist-title"></ol>
+      <p id="playlist-empty">Noch leer: Setze Sterne bei den Liedern.</p>
+      <p id="playlist-session-info" hidden>In einer Singrunde gilt die Playlist des Gastgebers, deine bleibt dir für danach.</p>
+      <p id="playlist-status" role="status"></p>
+    </div>
+    <div class="playlist-controls">
+      <div class="settings-field" id="playlist-after-field">
+        <label for="playlist-after">Am Ende der Playlist</label>
+        <select id="playlist-after">
+          <option value="stop">Aufhören</option>
+          <option value="toc">Zum Inhaltsverzeichnis</option>
+          <option value="repeat">Playlist wiederholen</option>
+          <option value="wishes">Meistgewünschte Lieder</option>
+          <option value="random">Zufällige Lieder</option>
+        </select>
+      </div>
+      <div class="modal-buttons">
+        <button type="button" id="playlist-start"><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg> <span id="playlist-start-label">Playlist starten</span></button>
+        <button type="button" id="playlist-shuffle"><svg class="icon" aria-hidden="true"><use href="#icon-arrows-shuffle"></use></svg> Zufällig ordnen</button>
+        <button type="button" id="playlist-clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg> Playlist leeren</button>
+      </div>
     </div>
   </div>
 </dialog>
@@ -1130,6 +1149,10 @@ window.addEventListener('load', function() {
   var wishModeLabel    = document.getElementById('wish-mode-label');
   var wishModeBox      = document.getElementById('wish-mode');
   var playlistClearBtn = document.getElementById('playlist-clear');
+  var playlistStartBtn = document.getElementById('playlist-start');
+  var playlistStartLabel = document.getElementById('playlist-start-label');
+  var playlistShuffleBtn = document.getElementById('playlist-shuffle');
+  var playlistAfter    = document.getElementById('playlist-after');
 
   // ---- Session, host and live scrolling ----
   // A session is one evening. Whoever has its secret is in it, on the relay
@@ -1190,7 +1213,7 @@ window.addEventListener('load', function() {
   // hearts this evening's wishes instead. The host says whether the guests'
   // hearts count too (wishMode 'all': the most wished comes next) or the
   // playlist alone ('host'), and keeps which songs were played: those whose
-  // last slide the live scroll reached.
+  // last slide the live scroll reached while the playlist ran.
   var playlist = [];
   try { playlist = JSON.parse(localStorage.getItem('playlist')) || []; } catch (e) {}
   if (!Array.isArray(playlist)) playlist = [];
@@ -1198,7 +1221,22 @@ window.addEventListener('load', function() {
   var wishMode = 'all';
   var played = [];
   var hostFrom = null;        // the host's sender id: its wishes are its playlist
-  var passed = [];            // songs this tab left by „Nächstes Lied", never proposed to it again
+  var passed = [];            // in a session: songs this tab left by „Nächstes Lied", never proposed to it again
+  // A playlist runs once it is started (its dialog's „Playlist starten"), and
+  // only then does a song's end offer „Nächstes Lied", and the room's live
+  // scroll mark songs played. In a session the host's run is the room's, and
+  // rides on its heartbeat with what comes after the list (`sessionAfter`);
+  // outside one a device runs its own (`ownRun`, kept on it with the songs it
+  // left by „Nächstes Lied", forgotten after twelve idle hours like a
+  // session). What comes after the list is each device's own choice too
+  // (localStorage 'playlist-after'), for its own runs and the sessions it
+  // hosts. See decisions/2026-12-05-a-playlist-runs-once-it-is-started.md.
+  var AFTER_MODES = ['stop', 'toc', 'repeat', 'wishes', 'random'];
+  var sessionRun = false;
+  var sessionAfter = 'stop';
+  var ownRun = null;          // { at, passed } while this device runs its own playlist
+  try { ownRun = JSON.parse(localStorage.getItem('playlist-run')); } catch (e) {}
+  if (!ownRun || !(Date.now() - ownRun.at < SESSION_TTL_MS) || !Array.isArray(ownRun.passed)) ownRun = null;
 
   function amScroller() { return !!live && live.scrollerId === senderId; }
 
@@ -1460,8 +1498,9 @@ window.addEventListener('load', function() {
   }
 
   // Who hosts (by claim), who is present, the Sprache and Genre the lists show,
-  // whose hearts make the playlist and what was played, and what is
-  // live-scrolled, if anything, on every beat for as long as this tab hosts. A host that was offline while it was
+  // whose hearts make the playlist, whether it runs, what comes after it and
+  // what was played, and what is live-scrolled, if anything, on every beat
+  // for as long as this tab hosts. A host that was offline while it was
   // taken over learns of it within one beat, and the end of a live scroll is
   // repeated with the rest, so one lost packet strands nobody. `fresh` marks a
   // live scroll's opening broadcast (set only by startLive): a client tells
@@ -1470,7 +1509,7 @@ window.addEventListener('load', function() {
   function broadcastHost(fresh) {
     if (!isHost) return;
     emit({ type: 'host', claim: hostClaim, fresh: !!fresh, present: present, filter: filter,
-           wishMode: wishMode, played: played, live: live && {
+           wishMode: wishMode, run: sessionRun, after: sessionAfter, played: played, live: live && {
       id: live.id, song: live.song, songTitle: live.songTitle, mode: live.mode, scrollerId: live.scrollerId
     }});
   }
@@ -1520,12 +1559,19 @@ window.addEventListener('load', function() {
     heardClaim = data.claim;
     var heardMode = data.wishMode === 'host' ? 'host' : 'all';
     var heardPlayed = Array.isArray(data.played) ? data.played : [];
-    if (data.from !== hostFrom || heardMode !== wishMode || heardPlayed.join(',') !== played.join(',')) {
+    var heardRun = !!data.run, heardAfter = afterOf(data.after);
+    if (data.from !== hostFrom || heardMode !== wishMode || heardPlayed.join(',') !== played.join(',') ||
+        heardRun !== sessionRun || heardAfter !== sessionAfter) {
       var sameHost = data.from === hostFrom, before = listPlayed();
+      if (heardRun && !sessionRun) passed = []; // started: from the top
       hostFrom = data.from;
       wishMode = heardMode;
       played = heardPlayed;
+      sessionRun = heardRun;
+      sessionAfter = heardAfter;
+      persistSession();
       renderWishes();
+      updateControls();
       if (sameHost && !before && listPlayed()) showToast(LIST_PLAYED_TOAST);
     }
     var heardPresent = data.present || allHosts();
@@ -1787,7 +1833,8 @@ window.addEventListener('load', function() {
         localStorage.setItem('multiplex-session', JSON.stringify({
           secret: secret, seenAt: seenAt, heardClaim: heardClaim,
           hostClaim: isHost ? hostClaim : 0, present: present, filter: filter, live: live, scrolling: amScroller(),
-          position: amScroller() ? scrollerPosition : null, wishes: myWishes, wishMode: wishMode, played: played
+          position: amScroller() ? scrollerPosition : null, wishes: myWishes, wishMode: wishMode, played: played,
+          run: sessionRun, after: sessionAfter
         }));
       } else {
         localStorage.removeItem('multiplex-session');
@@ -1851,6 +1898,24 @@ window.addEventListener('load', function() {
   // Whether the guests' hearts count, as this device's host chose last
   function storedWishMode() {
     try { return localStorage.getItem('wish-mode') === 'host' ? 'host' : 'all'; } catch (e) { return 'all'; }
+  }
+  // What comes after the list, as a heartbeat says it, or as this device
+  // chose last (its own runs, and the sessions it hosts)
+  function afterOf(value) { return AFTER_MODES.indexOf(value) >= 0 ? value : 'stop'; }
+  function storedAfter() {
+    try { return afterOf(localStorage.getItem('playlist-after')); } catch (e) { return 'stop'; }
+  }
+  // Whether the playlist runs, and what comes after it: the session's (the
+  // host's), or this device's own
+  function runOn() { return secret ? sessionRun : !!ownRun; }
+  function afterMode() { return secret ? sessionAfter : storedAfter(); }
+  // The songs this tab left by „Nächstes Lied" in this run
+  function passedSongs() { return secret ? passed : ownRun ? ownRun.passed : []; }
+  function saveRun() {
+    try {
+      if (ownRun) localStorage.setItem('playlist-run', JSON.stringify(ownRun));
+      else localStorage.removeItem('playlist-run');
+    } catch (e) {}
   }
 
   function broadcastWishes() {
@@ -1921,15 +1986,19 @@ window.addEventListener('load', function() {
   }
 
   // ---- Playlist: „Nächstes Lied" ----
-  // Each song's last slide ends on a button to the next song
-  // (inject_next_song_buttons in lib/build_helpers.rb), for whoever may
-  // navigate: the scroller takes the room along, a follower has none. Next
-  // is the first song, by the host's playlist, or, while the guests wish too,
-  // by the most wishes (the playlist's order, then the book's, breaking a
-  // tie), that is not the song itself, has not been played, nor been left by
-  // this button on this tab (which keeps it from going back and forth
-  // between two songs where nothing is played: outside a session, or
-  // browsing in one).
+  // While the playlist runs, each song's last slide ends on a button to the
+  // next song (inject_next_song_buttons in lib/build_helpers.rb), for whoever
+  // may navigate: the scroller takes the room along, a follower has none.
+  // Next is the first song on the host's playlist that is not the song
+  // itself, has not been played, nor been left by this button in this run
+  // (which keeps it from going back and forth between two songs where
+  // nothing is played: outside a session, or browsing in one). Once the
+  // list is through, what comes after it is the dialog's select: nothing
+  // more („Playlist fertig" alone), the table of contents (to pick from the
+  // guests' hearts, say), the list again from the top, the most wished
+  // (while the guests may wish; the playlist's order, then the book's,
+  // breaking a tie) or a song at random among those the table of contents
+  // shows: neither played, nor the song itself, either.
   var nextButtons = document.querySelectorAll('.playlist-next');
   var songIndex = {}; // slug → the index of its stack
   Array.prototype.forEach.call(horizontalSlides(), function(stack, h) {
@@ -1937,66 +2006,190 @@ window.addEventListener('load', function() {
     if (song) songIndex[song] = h;
   });
 
-  function ranking() {
+  // The host's playlist, as far as the book has its songs
+  function listSongs() {
+    return hostsPlaylist().filter(function(slug) { return slug in songIndex; });
+  }
+
+  function mostWished() {
+    if (!secret || wishMode !== 'all') return [];
     var list = hostsPlaylist();
-    if (byPlaylist()) return list.slice();
     function place(slug) { var i = list.indexOf(slug); return i < 0 ? Infinity : i; }
-    return Object.keys(counts).sort(function(a, b) {
+    return Object.keys(counts).filter(function(slug) { return slug in songIndex; }).sort(function(a, b) {
       return counts[b] - counts[a] || place(a) - place(b) || songIndex[a] - songIndex[b];
     });
   }
 
-  // Where nothing is left but the song itself, the list has been played
-  // through: its last slide says „Playlist fertig" (p.playlist-done, built
-  // beside the button), to a follower as well.
+  function shownSongs() {
+    return Array.prototype.map.call(document.querySelectorAll('#TOC ol li:not(.toc-hidden) button.song-wish'),
+      function(star) { return star.dataset.song; }).filter(function(slug) { return slug in songIndex; });
+  }
+
+  // What every song's way on is worked out from, each part at most once
+  function stepContext() {
+    var wished = null, shown = null;
+    return {
+      list: listSongs(),
+      wished: function() { return wished || (wished = mostWished()); },
+      shown: function() { return shown || (shown = shownSongs()); }
+    };
+  }
+
+  // Where the song `from` leads while the playlist runs ('': where it
+  // starts): `next`, a song (`restart`: the list from the top again), or
+  // `toc`, or nowhere; `done` where the list runs out, for „Playlist
+  // fertig". A song at random stays the same from a given song for as long
+  // as it may still come next.
+  var randomPicks = {};
+  function stepFrom(from, ctx) {
+    var skip = played.concat(passedSongs());
+    function fresh(slug) { return slug !== from && skip.indexOf(slug) < 0; }
+    var left = ctx.list.filter(fresh);
+    if (left.length) return { next: left[0] };
+    var step = {}, mode = afterMode();
+    if (mode === 'toc') step.toc = true;
+    else if (mode === 'repeat') {
+      var again = ctx.list.filter(function(slug) { return slug !== from; });
+      if (again.length) { step.next = again[0]; step.restart = true; }
+    } else if (mode === 'wishes') step.next = ctx.wished().filter(fresh)[0];
+    else if (mode === 'random') {
+      var pool = ctx.shown().filter(fresh), pick = randomPicks[from];
+      if (pool.indexOf(pick) < 0) pick = randomPicks[from] = pool[Math.floor(Math.random() * pool.length)];
+      step.next = pick;
+    }
+    step.done = ctx.list.indexOf(from) >= 0 || !(step.next || step.toc);
+    return step;
+  }
+
   function updateNextButtons() {
-    var order = ranking().filter(function(slug) { return slug in songIndex; });
+    var ctx = runOn() && stepContext(), mayGo = navMode !== 'follower';
     Array.prototype.forEach.call(nextButtons, function(button) {
       var from = songOf(button.closest('.slides > section'));
-      var left = order.filter(function(slug) {
-        return slug !== from && played.indexOf(slug) < 0 && passed.indexOf(slug) < 0;
-      });
-      var next = navMode !== 'follower' && left[0];
+      var step = ctx ? stepFrom(from, ctx) : {};
+      var next = mayGo && step.next;
       button.hidden = !next;
       button.dataset.next = next || '';
+      button.dataset.restart = next && step.restart ? 'true' : '';
       if (next) {
         var title = button.querySelector('.playlist-next-title'), text = songTitleAt(songIndex[next]);
         if (title.textContent !== text) title.textContent = text;
         sameLanguage(title, songHeadingAt(songIndex[next]));
       }
+      var toc = button.parentNode.querySelector('.playlist-toc');
+      if (toc) toc.hidden = !(mayGo && step.toc);
       var done = button.parentNode.querySelector('.playlist-done');
-      if (done) done.hidden = !order.length || left.length > 0;
+      if (done) done.hidden = !step.done;
     });
   }
+  // A song at random may have been filtered out of the table of contents
+  // since: fresh on the way to a song's end
+  Reveal.on('slidechanged', function() { if (runOn()) updateNextButtons(); });
 
   // In a session, the moment the last song left on the list is played, the
   // whole room is told: the host as it marks it, a guest as it hears it. Not
   // a guest that joins once it was (its first word from this host).
   function listPlayed() {
-    var order = ranking().filter(function(slug) { return slug in songIndex; });
-    return order.length > 0 && order.every(function(slug) { return played.indexOf(slug) >= 0; });
+    var list = listSongs();
+    return runOn() && list.length > 0 && list.every(function(slug) { return played.indexOf(slug) >= 0; });
   }
   var LIST_PLAYED_TOAST = [[svgIcon('confetti'), ' Playlist fertig']];
 
+  // This tab left `from` by the button: not proposed to it again in this run
+  function pass(from) {
+    var left = passedSongs();
+    if (!from || left.indexOf(from) >= 0) return;
+    left.push(from);
+    if (!secret && ownRun) { ownRun.at = Date.now(); saveRun(); }
+  }
+
+  // The list again from the top: what this tab left by the button may come
+  // again, and so may what the room played of it, the host's to say
+  // (replayList), once the room is on its way to the first song
+  var restarting = false;
+  function newRound() {
+    if (secret) passed = [];
+    else if (ownRun) { ownRun.passed = []; ownRun.at = Date.now(); saveRun(); }
+    randomPicks = {};
+    if (isHost) restarting = true;
+  }
+  function replayList() {
+    var list = listSongs();
+    var kept = played.filter(function(slug) { return list.indexOf(slug) < 0; });
+    if (kept.length === played.length) return;
+    played = kept;
+    persistSession();
+    broadcastHost();
+    renderWishes();
+  }
+
   document.addEventListener('click', function(e) {
-    var button = e.target.closest('.playlist-next');
-    if (!button || !button.dataset.next || navMode === 'follower') return;
+    var button = e.target.closest('.playlist-next, .playlist-toc');
+    if (!button || navMode === 'follower' || !runOn()) return;
     var from = songOf(button.closest('.slides > section'));
-    if (from && passed.indexOf(from) < 0) passed.push(from);
-    Reveal.slide(songIndex[button.dataset.next], 0); // the scroller's room follows (slidechanged)
+    if (button.classList.contains('playlist-toc')) {
+      pass(from);
+      gotoToc(); // the scroller's room follows
+    } else {
+      if (!button.dataset.next) return;
+      if (button.dataset.restart) newRound(); else pass(from);
+      Reveal.slide(songIndex[button.dataset.next], 0); // the scroller's room follows (slidechanged)
+    }
     updateNextButtons();
   });
+
+  // „Playlist starten": from the first song still to play, or, with
+  // everything on the list played, from the top again; where the list is
+  // empty, from what comes after it. A follower's deck stays with the
+  // scroller, who goes on from the next song's end. In a session only the
+  // host starts it, for the room.
+  function startRun() {
+    if (secret) {
+      if (!isHost) return;
+      sessionRun = true;
+      passed = [];
+    } else {
+      ownRun = { at: Date.now(), passed: [] };
+      saveRun();
+    }
+    randomPicks = {};
+    if (isHost && listPlayed()) replayList();
+    persistSession();
+    broadcastHost();
+    renderWishes();
+    updateControls();
+    playlistModal.close();
+    var step = stepFrom('', stepContext());
+    if (navMode !== 'follower' && step.next) Reveal.slide(songIndex[step.next], 0);
+    else if (navMode !== 'follower' && step.toc) gotoToc();
+    else showToast(['Die Playlist läuft']);
+  }
+
+  function stopRun() {
+    if (secret) {
+      if (!isHost) return;
+      sessionRun = false;
+      passed = [];
+    } else {
+      ownRun = null;
+      saveRun();
+    }
+    persistSession();
+    broadcastHost();
+    renderWishes();
+    updateControls();
+    playlistStatus.textContent = 'Playlist beendet';
+  }
 
   // Played: a song the live scroll stayed on the last slide of for a few
   // seconds (PLAYED_AFTER_MS; cfg.playedAfter lets the specs shorten it), or
   // moved on from there to another one, as the host's deck saw it (scrolling,
-  // or following the guest who scrolls). Not one it only passed the end of
-  // and went back up from, nor while the host browses on its own: it may
-  // look a song up without playing it.
+  // or following the guest who scrolls), while the playlist runs. Not one it
+  // only passed the end of and went back up from, nor while the host browses
+  // on its own: it may look a song up without playing it.
   var PLAYED_AFTER_MS = 5000;
   var ending = null; // { song, h, timer } while the live scroll is on a song's last slide
   function markPlayed(song) {
-    if (!isHost || played.indexOf(song) >= 0) return;
+    if (!isHost || !sessionRun || played.indexOf(song) >= 0) return;
     var before = listPlayed();
     played.push(song);
     persistSession();
@@ -2011,7 +2204,13 @@ window.addEventListener('load', function() {
       if (at.h !== ending.h) markPlayed(ending.song); // on to another song
       ending = null;
     }
-    if (!isHost || navMode === 'free') return; // free: no live scroll, or still waiting for a guest
+    // A new round: the host pressed „Nächstes Lied" from the top, or the
+    // room was taken to a song on the list once all of it was played (by a
+    // guest who scrolls, say), with the list to repeat
+    if (isHost && sessionRun && (restarting ||
+        afterMode() === 'repeat' && listSongs().indexOf(song) >= 0 && listPlayed())) replayList();
+    restarting = false;
+    if (!isHost || !sessionRun || navMode === 'free') return; // free: no live scroll, or still waiting for a guest
     if (!song || played.indexOf(song) >= 0) return;
     if ((at.v || 0) < stack.querySelectorAll(':scope > section').length - 1) return;
     ending = { song: song, h: at.h, timer: setTimeout(function() {
@@ -2039,9 +2238,11 @@ window.addEventListener('load', function() {
     var opened = !secret;
     if (opened) {
       join(newSecret());
-      // Whose hearts make the playlist, as this device's host chose last
-      // time; nothing played yet
+      // Whose hearts make the playlist and what comes after it, as this
+      // device's host chose last time; not running, nothing played yet
       wishMode = storedWishMode();
+      sessionAfter = storedAfter();
+      sessionRun = false;
       played = [];
     }
     hostClaim = Math.max(Date.now(), heardClaim + 1, hostClaim + 1);
@@ -2134,6 +2335,9 @@ window.addEventListener('load', function() {
     filter = filterOf(null);
     wishMode = 'all';
     played = [];
+    sessionRun = false;
+    sessionAfter = 'stop';
+    passed = [];
     hostFrom = null;
     forgetWishes(); // they were this evening's
     persistSession();
@@ -2193,6 +2397,16 @@ window.addEventListener('load', function() {
     document.getElementById('playlist-session-info').hidden = !inSession;
     wishModeBox.checked = wishMode === 'all';
     playlistClearBtn.disabled = !playlist.length;
+    // The playlist's dialog: started and ended by the host in a session (a
+    // guest's own waits for afterwards), with somewhere to start from; what
+    // comes after it, the room's or this device's own for afterwards
+    var running = runOn();
+    playlistStartBtn.hidden = !!secret && !isHost;
+    playlistStartLabel.textContent = running ? 'Playlist beenden' : 'Playlist starten';
+    playlistStartBtn.querySelector('use').setAttribute('href', running ? '#icon-player-stop' : '#icon-player-play');
+    playlistStartBtn.disabled = !running && !listSongs().length && ['wishes', 'random'].indexOf(afterMode()) < 0;
+    playlistShuffleBtn.disabled = toShuffle().length < 2;
+    playlistAfter.value = secret && !isHost ? storedAfter() : afterMode();
   }
 
   // ---- Buttons and dialogs ----
@@ -2329,10 +2543,11 @@ window.addEventListener('load', function() {
   // ---- Playlist: its dialog's list ----
   // The dialog lists this device's playlist, its stars in their order. A song
   // moves up or down by ↑ ↓, or dragged by its ⭐ (the pointer's way; ↑ ↓ are
-  // the keyboard's and a screen reader's), comes off by ✕, and opens by its
-  // title. A song the room has played (on the host's list) wears a ✓ instead
-  // of its place. The list is built afresh only when it changed, and never
-  // while a row is dragged: the stars are counted again every few seconds.
+  // the keyboard's and a screen reader's, shown only while the row has the
+  // keyboard's focus: night.css), comes off by ✕, and opens by its title. A
+  // song the room has played (on the host's list) wears a ✓ instead of its
+  // place. The list is built afresh only when it changed, and never while a
+  // row is dragged: the stars are counted again every few seconds.
   // See decisions/2026-12-01-the-playlist-dialog-lists-the-songs-to-order-them.md.
   var listKey = null;
   var dragging = null; // { li, id, y, offset, frame } while a row is dragged
@@ -2554,6 +2769,48 @@ window.addEventListener('load', function() {
     renderWishes();
   });
 
+  playlistStartBtn.addEventListener('click', function() {
+    if (runOn()) stopRun(); else startRun();
+  });
+
+  // What comes after the list: this device's choice for its own runs and the
+  // sessions it hosts, and the room's for the host's
+  playlistAfter.addEventListener('change', function() {
+    var mode = afterOf(playlistAfter.value);
+    try { localStorage.setItem('playlist-after', mode); } catch (e) {}
+    if (secret && !isHost) return; // a guest's own, for afterwards
+    if (secret) {
+      sessionAfter = mode;
+      persistSession();
+      broadcastHost();
+    }
+    randomPicks = {};
+    updateNextButtons();
+    updateControls(); // „Playlist starten" from the most wished, or at random, with an empty list
+  });
+
+  // „Zufällig ordnen": the songs still to play (all of them but those the
+  // room played, the host's ✓) in a new order, never the same one again;
+  // a played song keeps its place
+  function toShuffle() {
+    return playlist.filter(function(slug) { return !(isHost && played.indexOf(slug) >= 0); });
+  }
+  playlistShuffleBtn.addEventListener('click', function() {
+    var songs = toShuffle(), before = songs.join(','), places = [];
+    if (songs.length < 2) return;
+    playlist.forEach(function(slug, i) { if (songs.indexOf(slug) >= 0) places.push(i); });
+    for (var tries = 0; tries < 10 && songs.join(',') === before; tries++) {
+      for (var i = songs.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)), song = songs[i];
+        songs[i] = songs[j];
+        songs[j] = song;
+      }
+    }
+    places.forEach(function(at, k) { playlist[at] = songs[k]; });
+    playlistChanged();
+    playlistStatus.textContent = 'Zufällig geordnet';
+  });
+
   playlistClearBtn.addEventListener('click', function() {
     playlistModal.close();
     playlist = [];
@@ -2628,6 +2885,8 @@ window.addEventListener('load', function() {
     myWishes = stored.wishes || [];
     wishMode = stored.wishMode === 'host' ? 'host' : 'all';
     played = stored.played || [];
+    sessionRun = !!stored.run;
+    sessionAfter = afterOf(stored.after);
     if (stored.hostClaim) {
       isHost = true;
       hostClaim = stored.hostClaim;

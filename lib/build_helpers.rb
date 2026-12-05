@@ -387,25 +387,36 @@ module BuildHelpers
     stack.css('> section.level2').reject { |slide| slide.at_css('> h2')&.text&.strip == ABOUT_HEADING }
   end
 
-  # The playlist's way on: a button on each song's last sub-slide, after its
-  # „Ende des Lieds", that takes whoever may navigate (the scroller, or anyone
-  # not following) to the next song on the playlist, or the one wished most
-  # (body-controls.html works it out, fills in its title and shows it; with
-  # no playlist it stays hidden). Beside it, as hidden, „Playlist fertig",
-  # which the script shows in its place once nothing is left on the list.
-  # After inject_next_line_previews and before wrap_slide_content, so they
-  # land in .slide-content below the preview, and slide-zoom.js fits them
-  # with the slide once they show. See
-  # decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md and
-  # decisions/2026-12-01-the-playlist-dialog-lists-the-songs-to-order-them.md.
+  # The playlist's way on, while it runs (its dialog's „Playlist starten"):
+  # on each song's last sub-slide, after its „Ende des Lieds", a button that
+  # takes whoever may navigate (the scroller, or anyone not following) to the
+  # next song on the playlist, or, once it is through, to what its dialog
+  # says comes after it (body-controls.html works it out, fills in its title
+  # and shows it; while no playlist runs it stays hidden). Before it, as
+  # hidden, „Playlist fertig", which the script shows where the list runs
+  # out, and after it „Zum Inhaltsverzeichnis", the way on where the
+  # playlist ends there. After inject_next_line_previews and before
+  # wrap_slide_content, so they land in .slide-content below the preview,
+  # and slide-zoom.js fits them with the slide once they show. See
+  # decisions/2026-11-26-the-hosts-playlist-and-the-next-song-button.md,
+  # decisions/2026-12-01-the-playlist-dialog-lists-the-songs-to-order-them.md
+  # and decisions/2026-12-05-a-playlist-runs-once-it-is-started.md.
   NEXT_SONG_LABEL = 'Nächstes Lied:'
   PLAYLIST_DONE = 'Playlist fertig'
+  PLAYLIST_TOC = 'Zum Inhaltsverzeichnis'
 
   def inject_next_song_buttons(html)
     doc = Nokogiri::HTML(html)
     song_stacks(doc).each do |stack|
       last = sung_slides(stack).last
       next unless last
+
+      done = Nokogiri::XML::Node.new('p', doc)
+      done['class'] = 'playlist-done'
+      done['hidden'] = ''
+      done.add_child(icon(doc, 'confetti'))
+      done.add_child(Nokogiri::XML::Text.new(" #{PLAYLIST_DONE}", doc))
+      last.add_child(done)
 
       button = Nokogiri::XML::Node.new('button', doc)
       button['type'] = 'button'
@@ -419,12 +430,13 @@ module BuildHelpers
       button.add_child(Nokogiri::XML::Text.new('»', doc))
       last.add_child(button)
 
-      done = Nokogiri::XML::Node.new('p', doc)
-      done['class'] = 'playlist-done'
-      done['hidden'] = ''
-      done.add_child(icon(doc, 'confetti'))
-      done.add_child(Nokogiri::XML::Text.new(" #{PLAYLIST_DONE}", doc))
-      last.add_child(done)
+      toc = Nokogiri::XML::Node.new('button', doc)
+      toc['type'] = 'button'
+      toc['class'] = 'playlist-toc'
+      toc['hidden'] = ''
+      toc.add_child(icon(doc, 'book'))
+      toc.add_child(Nokogiri::XML::Text.new(" #{PLAYLIST_TOC}", doc))
+      last.add_child(toc)
     end
     doc.to_html
   end

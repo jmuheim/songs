@@ -30,12 +30,21 @@ RSpec.describe 'inject_next_song_buttons' do
 
   let(:doc) { Nokogiri::HTML(inject_next_song_buttons(deck(INTRO_STACK, SONG_STACK))) }
 
-  it 'puts one hidden button on the last sung slide of a song, after its „Ende des Lieds“, for the script to fill in' do
+  it 'puts „Playlist fertig“ on the last sung slide of a song, after its „Ende des Lieds“, as hidden, for the script to show where the list runs out' do
+    done = doc.css('p.playlist-done')
+    expect(done.size).to eq(1)
+    expect(done.first.parent['id']).to eq('refrain') # not the Infos slide, though it comes later here
+    expect(done.first.previous_element['class']).to eq('next-line next-line-end')
+    expect(done.first.key?('hidden')).to be true
+    expect(done.first.text).to eq(' Playlist fertig')
+    expect(done.first.at_css('svg.icon[aria-hidden="true"] use')['href']).to eq('#icon-confetti')
+  end
+
+  it 'puts one hidden button right after it, for the script to fill in with the next song while a playlist runs' do
     buttons = doc.css('button.playlist-next')
     expect(buttons.size).to eq(1)
     button = buttons.first
-    expect(button.parent['id']).to eq('refrain') # not the Infos slide, though it comes later here
-    expect(button.previous_element['class']).to eq('next-line next-line-end')
+    expect(button.previous_element['class']).to eq('playlist-done')
     expect(button['type']).to eq('button')
     expect(button.key?('hidden')).to be true
     expect(button.at_css('.playlist-next-title').text).to eq('')
@@ -43,17 +52,20 @@ RSpec.describe 'inject_next_song_buttons' do
     expect(button.at_css('svg.icon[aria-hidden="true"] use')['href']).to eq('#icon-player-skip-forward')
   end
 
-  it 'puts „Playlist fertig“ right after it, as hidden, for the script to show in its place' do
-    done = doc.css('p.playlist-done')
-    expect(done.size).to eq(1)
-    expect(done.first.previous_element['class']).to eq('playlist-next')
-    expect(done.first.key?('hidden')).to be true
-    expect(done.first.text).to eq(' Playlist fertig')
-    expect(done.first.at_css('svg.icon[aria-hidden="true"] use')['href']).to eq('#icon-confetti')
+  it 'puts „Zum Inhaltsverzeichnis“ last, as hidden, the way on where the playlist ends there' do
+    toc = doc.css('button.playlist-toc')
+    expect(toc.size).to eq(1)
+    expect(toc.first.previous_element['class']).to eq('playlist-next')
+    expect(toc.first.next_element).to be_nil
+    expect(toc.first['type']).to eq('button')
+    expect(toc.first.key?('hidden')).to be true
+    expect(toc.first.text).to eq(' Zum Inhaltsverzeichnis')
+    expect(toc.first.at_css('svg.icon[aria-hidden="true"] use')['href']).to eq('#icon-book')
   end
 
   it 'leaves the Introduction alone, which is no song' do
     expect(doc.css('section#willkommen button.playlist-next')).to be_empty
     expect(doc.css('section#willkommen p.playlist-done')).to be_empty
+    expect(doc.css('section#willkommen button.playlist-toc')).to be_empty
   end
 end

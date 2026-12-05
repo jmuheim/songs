@@ -151,7 +151,8 @@ RSpec.describe 'HTML golden files' do
       expect(page.css('use').map { |use| use['href'] } - symbols).to be_empty # none missing
     end
     # On every corner button, in every button of the 🔥 dialog, on each song's
-    # ❤️ (a ⭐ once wishes.js has a playlist to show), ℹ️ and „Nächstes Lied"
+    # ❤️ (a ⭐ once wishes.js has a playlist to show), ℹ️, „Nächstes Lied" and
+    # „Zum Inhaltsverzeichnis"
     { '#go-to-toc' => %w[book], '#fullscreen-toggle' => %w[arrows-maximize arrows-minimize],
       '#multiplex-status-button' => %w[campfire], '#open-settings' => %w[settings],
       '#live-toggle' => %w[rocket], '#show-qr' => %w[qrcode], '#session-join' => %w[ticket],
@@ -159,9 +160,11 @@ RSpec.describe 'HTML golden files' do
       '#TOC button.song-wish' => %w[heart], 'section.level1 button.song-wish' => %w[heart],
       'section.level1 button.song-info' => %w[info-circle],
       'button.playlist-next' => %w[player-skip-forward], 'p.playlist-done' => %w[confetti],
+      'button.playlist-toc' => %w[book],
       # ⚙️'s, the playlist's, a field's way on, and who scrolls
       'label[for="theme-select"]' => %w[palette], '.settings-fonts legend' => %w[typography],
       '#open-playlist' => %w[playlist], '#open-background' => %w[photo], '#playlist-clear' => %w[trash],
+      '#playlist-start' => %w[player-play], '#playlist-shuffle' => %w[arrows-shuffle],
       '#host-confirm' => %w[arrow-right], '#join-confirm' => %w[arrow-right],
       '#scroll-self' => %w[user], '#scroll-guest' => %w[users] }.each do |selector, icons|
       control = doc.at_css(selector)
@@ -184,7 +187,7 @@ RSpec.describe 'HTML golden files' do
     # Not one emoji left in what the page offers around the songs (its
     # scripts aside), nor in the buttons the build puts on the slides
     around = doc.xpath("//body//text()[not(ancestor::script) and not(ancestor::*[contains(concat(' ', @class, ' '), ' reveal ')])]")
-    on_slides = doc.css('.reveal button.song-wish, .reveal button.song-info, .reveal button.playlist-next, .reveal p.playlist-done').flat_map { |node| node.xpath('.//text()').to_a }
+    on_slides = doc.css('.reveal button.song-wish, .reveal button.song-info, .reveal button.playlist-next, .reveal button.playlist-toc, .reveal p.playlist-done').flat_map { |node| node.xpath('.//text()').to_a }
     expect((around.to_a + on_slides).map(&:text).join(' ')).not_to match(/\p{Extended_Pictographic}/)
     # The Introduction names two of the buttons by their icons, in print.html too
     [doc, print_doc].each do |page|

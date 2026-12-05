@@ -111,7 +111,14 @@ RSpec.describe 'mobile layout', :js, type: :feature do
         # half of them need a session, a host and a song first. All that
         # matters here is their size once open, the 🔥 dialog's both as a
         # visitor and as a host sees it. With a background picture, its
-        # dialog shows the veil and whether it moves too
+        # dialog shows the veil and whether it moves too. The playlist with
+        # every song on it, put in its list by its own button
+        page.execute_script(<<~JS)
+          document.querySelectorAll('#TOC button.song-wish[aria-pressed="false"]').forEach(function (star) { star.click(); });
+          document.getElementById('open-playlist').click();
+          document.getElementById('playlist-modal').close();
+        JS
+        expect(page).to have_css('#playlist-list li', minimum: 5, visible: :all)
         [false, true].each do |picture|
           overflowing = page.evaluate_script(<<~JS)
             (function () {
@@ -133,6 +140,14 @@ RSpec.describe 'mobile layout', :js, type: :feature do
               shown.concat(gone).forEach(function (id) { document.getElementById(id).hidden = gone.indexOf(id) >= 0; });
               if (tooTall(document.getElementById('multiplex-info-modal'))) overflowing.push('multiplex-info-modal as host');
               shown.concat(gone).forEach(function (id) { document.getElementById(id).hidden = shown.indexOf(id) >= 0; });
+              // The playlist's in a session, as its host sees it: the line
+              // on whose playlist counts, and what was just done
+              var session = document.getElementById('playlist-session-info'), status = document.getElementById('playlist-status');
+              session.hidden = false;
+              status.textContent = 'Zufällig geordnet';
+              if (tooTall(document.getElementById('playlist-modal'))) overflowing.push('playlist-modal in a session');
+              session.hidden = true;
+              status.textContent = '';
               return overflowing;
             })()
           JS
