@@ -69,6 +69,13 @@ RSpec.describe 'mobile layout', :js, type: :feature do
         })()
       JS
       expect(clear).to be true
+      # …and takes no tap: what lies under it („Nächstes Lied" at a song's
+      # end) gets it
+      in_toast = page.evaluate_script(<<~JS)
+        (function (r) { return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('#multiplex-toast'); })(
+          document.getElementById('multiplex-toast').getBoundingClientRect())
+      JS
+      expect(in_toast).to be false
       expect(page.evaluate_script("['multiplex-status-button', 'open-settings'].map(function (id) { return document.getElementById(id).getBoundingClientRect().bottom; })")).to eq(bottoms)
 
       page.driver.browser.resize(width: 1280, height: 800)

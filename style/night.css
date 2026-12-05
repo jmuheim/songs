@@ -814,9 +814,10 @@ body.theme-light #multiplex-status-button.multiplex-following::before {
   transition: opacity 0.3s ease;
 }
 
+/* It takes no tap, shown or not: it holds words only, and lies over the
+   bottom centre, where „Nächstes Lied" ends a song */
 #multiplex-toast.visible {
   opacity: 1;
-  pointer-events: auto;
 }
 
 /* ↕️ „Vollbild" on iPhone Safari (body-controls.html): while the runway is up,
