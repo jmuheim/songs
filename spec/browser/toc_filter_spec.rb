@@ -45,7 +45,9 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
         expect(page).to have_select('Genre', options: ['Alle', 'Mantra', 'Pop', 'Rock'])
         expect(page).to have_select('Sprache', selected: 'Alle')
         expect(page).to have_select('Genre', selected: 'Alle')
-        expect(page).to have_button('Zurücksetzen')
+        # How many songs the list shows, „Zurücksetzen (5)" to the eye; and
+        # with nothing filtered, nothing to reset
+        expect(page).to have_button('Zurücksetzen (5 Lieder)', disabled: true)
       end
       expect(visible_entries).to include('74-75 - The Connells') # nothing hidden yet
       # The Introduction isn't a song and carries no tags — the build drops it
@@ -129,9 +131,11 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     uncheck 'Monika'
     close_gastgeber
     expect(visible_entries).to eq(['Imagine - John Lennon', 'Riptide - Vance Joy']) # Daniel's
+    expect(page).to have_button('Zurücksetzen (2 Lieder)', disabled: false) # a Gastgeber unticked is a filter too
 
     click_button 'Zurücksetzen'
     expect(page).to have_css(VISIBLE_ENTRY, count: 5, visible: :all)
+    expect(page).to have_button('Zurücksetzen (5 Lieder)', disabled: true)
     expect(page).to have_css('#toc-filter-gastgeber-open', text: 'Lieder von: Alle')
     open_gastgeber
     expect(page).to have_checked_field('Josua')
@@ -154,6 +158,7 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
   it 'filters to the selected Sprache, and restores everything on "Alle", without paging the deck' do
     select 'Deutsch', from: 'Sprache'
     expect(visible_entries).to eq(['74-75 - The Connells']) # Deutsch = {74-75}
+    expect(page).to have_button('Zurücksetzen (1 Lied)', disabled: false)
     # How many are left, for the eye and for a screen reader (the toast is
     # a live region)
     expect(page).to have_css('#multiplex-toast.visible', text: '1 Lied gefunden')
@@ -168,6 +173,7 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
 
     select 'Alle', from: 'Sprache'
     expect(visible_entries).to include('Imagine - John Lennon')
+    expect(page).to have_button('Zurücksetzen (5 Lieder)', disabled: true) # back to no filter, by hand
   end
 
   it 'combines Sprache and Genre with AND, and shows a "no results" message for an empty intersection' do
@@ -192,15 +198,23 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     expect(page).to have_no_css('#toc-filter-empty', visible: :visible) # results again, message gone
   end
 
-  it 'hides untagged entries while filtering and restores them with „Zurücksetzen"' do
+  it 'hides untagged entries while filtering and restores them with „Zurücksetzen", by the keyboard too' do
     select 'Pop', from: 'Genre'
     expect(visible_entries).not_to include('74-75 - The Connells')  # Rock only, no Pop
     expect(visible_entries.size).to eq(3)
 
-    click_button 'Zurücksetzen'
+    # By the keyboard. Focused from script: Cuprite's send_keys would click it
+    # first, and a mouse's click leaves a focus Space doesn't keep
+    page.execute_script("document.getElementById('toc-filter-reset').focus()")
+    expect(active_element_id).to eq('toc-filter-reset')
+    press(:enter)
     expect(visible_entries).to include('74-75 - The Connells')
     expect(page).to have_select('Sprache', selected: 'Alle')
     expect(page).to have_select('Genre', selected: 'Alle')
+    # Disabled now, the button would have left the focus nowhere, from where
+    # Space pages the deck: it goes on to the bar's first control
+    expect(page).to have_button('Zurücksetzen', disabled: true)
+    expect(active_element_id).to eq('toc-filter-sprache')
   end
 
   it 'stays visible (sticky) even once the list has scrolled past a full screen' do

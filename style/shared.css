@@ -383,6 +383,12 @@ section.level1 h1 {
   vertical-align: bottom;
 }
 
+/* „Zurücksetzen (12)": how many songs the list shows. Digits of one width, so
+   the button doesn't twitch as the count changes */
+.toc-filter-count {
+  font-variant-numeric: tabular-nums;
+}
+
 /* The Gastgeber checkboxes, in #gastgeber-modal */
 .toc-filter-checkboxes {
   margin-bottom: 1.5em;
@@ -414,10 +420,20 @@ section.level1 h1 {
   padding-right: 2em;
 }
 
+/* Small enough, and narrow enough at the sides, that „Lieder von: Alle" and
+   „Zurücksetzen (81)" share a row, 375px wide too */
 @media (width < 500px) {
   #toc-filter select,
   #toc-filter button {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
+  }
+
+  #toc-filter select {
+    padding-left: .6em;
+  }
+
+  #toc-filter button {
+    padding-inline: .6em;
   }
 }
 

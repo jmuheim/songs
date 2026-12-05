@@ -215,7 +215,8 @@ module BuildHelpers
   # a checkbox group for Gastgeber (any number of hosts can be checked at
   # once, OR'd together — a song usually has just one host, but showing songs
   # for *either* of two checked hosts is more useful than forcing one at a
-  # time), and a reset button („Zurücksetzen") at the top of #TOC. The first <li> is the
+  # time), and a reset button („Zurücksetzen (12)", with how many songs the list
+  # shows) at the top of #TOC. The first <li> is the
   # Introduction — it has no song behind it, so it is skipped. See
   # decisions/2026-10-05-gastgeber-filter-uses-checkboxes-not-a-select.md.
   # The list also gets a heading, TOC_HEADING, for a screen reader alone.
@@ -278,11 +279,7 @@ module BuildHelpers
     fieldset.add_child(toc_filter_select(doc, id: 'toc-filter-sprache', label: 'Sprache', options: sprachen)) unless sprachen.empty?
     fieldset.add_child(toc_filter_select(doc, id: 'toc-filter-genre', label: 'Genre', options: genres)) unless genres.empty?
     fieldset.add_child(toc_filter_gastgeber_button(doc)) unless gastgeber.empty?
-    reset = Nokogiri::XML::Node.new('button', doc)
-    reset['type'] = 'button'
-    reset['id'] = 'toc-filter-reset'
-    reset.content = 'Zurücksetzen'
-    fieldset.add_child(reset)
+    fieldset.add_child(toc_filter_reset_button(doc, songs: list.css('li').size))
 
     heading.add_next_sibling(fieldset)
     # The Gastgeber live in a dialog of their own, outside the slides: it is
@@ -568,6 +565,27 @@ module BuildHelpers
     selection['class'] = 'toc-filter-selection'
     selection.content = 'Alle'
     button.add_child(selection)
+    button
+  end
+
+  # „Zurücksetzen", with how many songs the list shows: „Zurücksetzen (12)",
+  # „12 Lieder" for a screen reader. As built nothing is filtered, so it has
+  # nothing to reset and is disabled; toc-filter.js keeps both current.
+  def toc_filter_reset_button(doc, songs:)
+    button = Nokogiri::XML::Node.new('button', doc)
+    button['type'] = 'button'
+    button['id'] = 'toc-filter-reset'
+    button['disabled'] = ''
+    button.add_child(Nokogiri::XML::Text.new('Zurücksetzen (', doc))
+    count = Nokogiri::XML::Node.new('span', doc)
+    count['class'] = 'toc-filter-count'
+    count.content = songs.to_s
+    button.add_child(count)
+    noun = Nokogiri::XML::Node.new('span', doc)
+    noun['class'] = 'visually-hidden toc-filter-noun'
+    noun.content = songs == 1 ? ' Lied' : ' Lieder'
+    button.add_child(noun)
+    button.add_child(Nokogiri::XML::Text.new(')', doc))
     button
   end
 

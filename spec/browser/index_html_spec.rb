@@ -2832,7 +2832,8 @@ RSpec.describe 'index.html', :js, type: :feature do
         using_session(:guest) do
           expect(page).to have_select('Sprache', selected: 'Alle', disabled: false)
           expect(page).to have_select('Genre', selected: 'Alle', disabled: false)
-          expect(page).to have_button('Zurücksetzen', disabled: false)
+          # The guest's own again, and nothing picked in either: nothing to reset
+          expect(page).to have_button('Zurücksetzen', disabled: true)
           expect(page).to have_css(button, text: 'Lieder von: Josua')
           expect(toc_entries).to eq(['74-75 - The Connells', 'Across the universe - Beatles'])
         end

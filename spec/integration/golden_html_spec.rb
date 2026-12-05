@@ -82,7 +82,12 @@ RSpec.describe 'HTML golden files' do
     legend = doc.at_css('#toc-filter legend')
     expect(legend.text.strip).to eq('Filter')
     expect(legend['class']).to eq('visually-hidden')
-    expect(doc.at_css('#toc-filter-reset').text.strip).to eq('Zurücksetzen')
+    # With how many songs the list shows (5, „Lieder" for a screen reader alone),
+    # and as built, with nothing filtered, disabled
+    reset = doc.at_css('#toc-filter-reset')
+    expect(reset.text.strip).to eq('Zurücksetzen (5 Lieder)')
+    expect(reset.at_css('.toc-filter-noun')['class']).to include('visually-hidden')
+    expect(reset).to have_attribute('disabled')
   end
 
   it 'puts the Gastgeber in a dialog of their own, opened by a "Lieder von" button in the bar' do

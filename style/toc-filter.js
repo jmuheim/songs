@@ -12,11 +12,13 @@
 // stays), then AND into the rest — see
 // decisions/2026-10-05-gastgeber-filter-uses-checkboxes-not-a-select.md. An
 // untagged entry hides while any filter is active. „Zurücksetzen" clears every
-// control. The selects, checkboxes and the button are real form controls, so
-// the keyboardCondition in body-controls.html already keeps their keys from
-// reaching Reveal. Outside a session the selection is this client's own; in
-// one it is the host's, for everyone, but for a Sprache or Genre the host
-// left at „Alle" (setSession below).
+// control, says how many songs the list shows („Zurücksetzen (12)") and is
+// disabled while there is nothing for it to clear. The selects, checkboxes
+// and the button are real form controls, so the keyboardCondition in
+// body-controls.html already keeps their keys from reaching Reveal. Outside a
+// session the selection is this client's own; in one it is the host's, for
+// everyone, but for a Sprache or Genre the host left at „Alle" (setSession
+// below).
 (function () {
   function init() {
     var bar = document.getElementById('toc-filter');
@@ -26,6 +28,8 @@
     var genre     = document.getElementById('toc-filter-genre');
     var gastgeber = Array.prototype.slice.call(document.querySelectorAll('.toc-filter-gastgeber'));
     var reset     = document.getElementById('toc-filter-reset');
+    var count     = reset && reset.querySelector('.toc-filter-count');
+    var noun      = reset && reset.querySelector('.toc-filter-noun');
     var items     = Array.prototype.slice.call(document.querySelectorAll('#TOC nav li'));
     var empty     = document.getElementById('toc-filter-empty');
     var openBtn   = document.getElementById('toc-filter-gastgeber-open');
@@ -55,6 +59,13 @@
       return gastgeber.filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
     }
 
+    // Whether „Zurücksetzen" has anything to clear: a Sprache or Genre that is
+    // one's own to pick, or, outside a session, a Gastgeber unticked
+    function resettable() {
+      var own = [sprache, genre].some(function (select) { return select && !select.disabled && select.value; });
+      return own || (!inSession && checkedHosts().length < gastgeber.length);
+    }
+
     function render() {
       if (selection) {
         var checked = checkedHosts();
@@ -67,6 +78,9 @@
         if (shown) visible++;
       });
       if (empty) empty.classList.toggle('toc-hidden', visible > 0);
+      if (count) count.textContent = visible;
+      if (noun) noun.textContent = visible === 1 ? ' Lied' : ' Lieder';
+      if (reset) reset.disabled = !resettable();
       return visible;
     }
 
@@ -99,12 +113,20 @@
 
     if (reset) {
       reset.addEventListener('click', function () {
+        var focused = document.activeElement === reset;
         // A disabled select is the host's, not this guest's to clear
         if (sprache && !sprache.disabled) sprache.value = '';
         if (genre && !genre.disabled) genre.value = '';
         // In a session the Gastgeber are whose songs the evening has, not a filter
         if (!inSession) gastgeber.forEach(function (checkbox) { checkbox.checked = true; });
         changed();
+        // Nothing left to clear, the button is disabled and would drop the
+        // focus to <body>, from where Space pages the deck: on to the bar's
+        // first control instead
+        if (focused) {
+          var next = bar.querySelector('select:enabled, button:enabled');
+          if (next) next.focus();
+        }
       });
     }
 
@@ -147,8 +169,6 @@
           else if (select.disabled) select.value = ''; // the host let go of it
           select.disabled = locked && !!value;
         });
-        var own = [sprache, genre].some(function (select) { return select && !select.disabled; });
-        if (reset) reset.disabled = locked && !own;
         gastgeber.forEach(function (checkbox) {
           checkbox.checked = !inSession || session.present.indexOf(checkbox.value) !== -1;
           checkbox.disabled = locked;

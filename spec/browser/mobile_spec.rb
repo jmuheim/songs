@@ -53,6 +53,16 @@ RSpec.describe 'mobile layout', :js, type: :feature do
       JS
       expect(labels.map(&:first)).to eq(%w[Sprache Genre])
       expect(labels.map(&:last)).to all(be <= 1)
+      # „Lieder von" and „Zurücksetzen" share their row, „Zurücksetzen" with
+      # its count of songs too: the fixture's 5 set to as many digits as the
+      # book's. Not on the CI runner: the pills are set in the platform's own
+      # sans-serif, Helvetica on an iPhone and on a Mac, and the Linux
+      # runner's, which no phone reads the book in, is another width
+      unless ENV['CI']
+        page.execute_script("document.querySelector('#toc-filter-reset .toc-filter-count').textContent = '88'")
+        tops = page.evaluate_script("['toc-filter-gastgeber-open', 'toc-filter-reset'].map(function (id) { return document.getElementById(id).getBoundingClientRect().top; })")
+        expect(tops.first).to eq(tops.last)
+      end
 
       # A toast is a pill between 🔥 and ⚙️, clear of both, and they stay
       # where they are
