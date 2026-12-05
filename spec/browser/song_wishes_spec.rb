@@ -57,10 +57,8 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page).to have_css('#multiplex-status', text: 'Singrunde starten')
   end
 
-  # ⚙️ › „Playlist", every device's. A toast lifts the bottom corners clear
-  # of it, and a click at the start of that slide misses ⚙️
+  # ⚙️ › „Playlist", every device's
   def open_playlist_dialog
-    wait_for_js("document.getElementById('bottom-right-controls').getAnimations().length === 0")
     click_button('Einstellungen')
     within('#settings-modal') { click_button('Playlist') }
     expect(page).to have_visible('#playlist-modal')
@@ -500,7 +498,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(RIPTIDE), pressed: false, count: nil, visible: :all)
       open_playlist_dialog
       expect(page).to have_button('Playlist leeren', disabled: true) # nothing left to empty
-      within('#playlist-modal') { click_button('OK') }
+      within('#playlist-modal') { click_button('Schliessen') }
     end
     using_session(:guest) do
       expect_heart(toc_heart(RIPTIDE), pressed: false, count: nil, visible: :all)

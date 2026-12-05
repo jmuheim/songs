@@ -136,9 +136,9 @@ body[data-theme="rainbow"] {
   --theme-text-font: comic;
 }
 
-/* The theme's variables, and the dialogs', the toast's and the tooltips':
-   a shade of the text over the background. Declared on the body, where the
-   five are, so they are mixed from the reader's own. The body wears the
+/* The theme's variables. Declared on the body, where the five are, so they
+   are the reader's own; the dialogs, the toast and the tooltips wear the
+   links' colour and the background's, no shade between. The body wears the
    background itself, from the first paint: reveal.css gives it one only with
    the class reveal.js puts on it as it starts, after the whole page and its
    scripts are in, and until then the page was white. */
@@ -153,12 +153,6 @@ body {
   --r-selection-background-color: var(--color-link);
   --r-selection-color: var(--color-background);
   --thumbBG: var(--color-link);
-  --color-surface: color-mix(in srgb, var(--color-text) 6%, var(--color-background));
-  --color-field: color-mix(in srgb, var(--color-text) 15%, var(--color-background));
-  --color-control: color-mix(in srgb, var(--color-text) 25%, var(--color-background));
-  --color-control-hover: color-mix(in srgb, var(--color-text) 33%, var(--color-background));
-  --color-control-border: color-mix(in srgb, var(--color-text) 50%, var(--color-background));
-  --color-border: color-mix(in srgb, var(--color-text) 35%, var(--color-background));
 }
 
 /* The group lets a tap through, only its buttons take one: faded out, they
@@ -440,43 +434,56 @@ section#TOC::-webkit-scrollbar-thumb {
 }
 
 .toc-filter-field label {
-  color: var(--r-main-color);
-}
-
-.toc-filter-checkboxes input:focus-visible {
-  outline: 3px solid var(--r-main-color);
-  outline-offset: 2px;
+  color: var(--r-link-color);
 }
 
 #toc-filter-empty {
   color: var(--r-main-color);
 }
 
+/* Filled pills, like the corner buttons' tooltips: the links' colour, the
+   words in the background's; the select's arrow drawn in them too. Under
+   the mouse they turn round, to the links' colour in their outline. */
 #toc-filter select,
 #toc-filter button {
-  color: var(--r-main-color);
-  border-color: var(--r-main-color);
-  opacity: 0.85;
+  color: var(--r-background-color);
+  background-color: var(--r-link-color);
+  border-color: var(--r-link-color);
+}
+
+#toc-filter select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.15em) 55%, calc(100% - 0.8em) 55%;
+  background-size: 0.35em 0.35em;
+  background-repeat: no-repeat;
 }
 
 #toc-filter select:hover,
 #toc-filter button:hover {
-  opacity: 1;
+  color: var(--r-link-color);
+  background-color: var(--r-background-color);
 }
 
 #toc-filter select:disabled,
 #toc-filter button:disabled {
   opacity: 0.5;
+  color: var(--r-background-color);
+  background-color: var(--r-link-color);
 }
 
 #toc-filter select:focus-visible,
 #toc-filter button:focus-visible {
-  outline: 3px solid var(--r-main-color);
+  outline: 3px solid var(--r-link-color);
   outline-offset: 2px;
 }
 
+/* The list it opens is the system's, not the pill's colours (some browsers
+   carry the select's own over, and its words had too little contrast) */
 #toc-filter select option {
-  color: initial; /* <option> ignores the select's own color in some browsers */
+  color: CanvasText;
+  background-color: Canvas;
 }
 
 /* The ⭐ and ❤️ on each song (wishes.js) — colours; layout is in shared.css.
@@ -497,15 +504,17 @@ button.song-info:focus-visible {
   outline-offset: 2px;
 }
 
-/* „Nächstes Lied" (layout in shared.css): a control's pill, as in the dialogs */
+/* „Nächstes Lied" (layout in shared.css): a filled pill, like the TOC
+   filter's, turning round under the mouse */
 .reveal section .playlist-next {
-  color: var(--color-text);
-  background: var(--color-control);
-  border-color: var(--color-control-border);
+  color: var(--r-background-color);
+  background: var(--r-link-color);
+  border-color: var(--r-link-color);
 }
 
 .reveal section .playlist-next:hover {
-  background: var(--color-control-hover);
+  color: var(--r-link-color);
+  background: var(--r-background-color);
 }
 
 .reveal section .playlist-next:focus-visible {
@@ -704,14 +713,6 @@ section.level2 > .slide-content {
   align-self: center;
 }
 
-/* #multiplex-toast spans the full bottom edge while visible (below it in this
-   file): lift the bottom controls clear of it so a toast's text never
-   overlaps the rocket or the multiplex lamp. */
-#multiplex-toast.visible ~ .controls-bottom {
-  bottom: max(4.5em, 1em + var(--runway-lift, 0px));
-  transition: bottom 0.3s ease;
-}
-
 
 .reveal section strong {
   color: var(--color-bold);
@@ -780,22 +781,29 @@ body.theme-light #multiplex-status-button.multiplex-following::before {
   border-color: #1565c0;
 }
 
-/* A brief toast spanning the bottom of the screen, clear of the top-right
-   controls and the TOC filter it used to sit on top of. */
+/* A brief toast, a tooltip of the page's own: a pill in the links' colour,
+   at the bottom between 🔥 and ⚙️ and clear of both, so they stay where
+   they are. Each is 1em in from its edge and 4.8em and its 2px borders
+   wide, at the body's 16px; the toast keeps half a rem from them. A longer
+   one wraps, growing upward. It rises with them in the iPhone's kept
+   Vollbild (--runway-lift). */
 #multiplex-toast {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  bottom: calc(2rem + var(--runway-lift, 0px));
   z-index: 100;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 10.6rem - 8px);
   margin: 0;
-  padding: 0.6em 0.9em;
-  background: var(--color-surface);
+  padding: 0.35em 1em;
+  transform: translateX(-50%);
+  background: var(--r-link-color);
   border: none;
-  border-top: 1px solid var(--color-border);
-  color: var(--r-main-color);
+  border-radius: 0.6em;
+  color: var(--r-background-color);
   font-family: sans-serif;
-  font-size: 1rem;
+  font-size: clamp(0.8rem, min(4vw, 4vh), 1.35rem);
   text-align: center;
   /* Hidden by its opacity alone, and empty meanwhile (body-controls.html): it
      is the live region a screen reader hears it from, and must stay in the
@@ -807,7 +815,7 @@ body.theme-light #multiplex-status-button.multiplex-following::before {
 }
 
 #multiplex-toast.visible {
-  opacity: 0.95;
+  opacity: 1;
   pointer-events: auto;
 }
 
@@ -925,14 +933,20 @@ html.fullscreen-runway dialog {
   .runway-arrow { animation: none; }
 }
 
+/* Filled pills on the page, like the TOC filter's and „Nächstes Lied" */
 #fullscreen-runway button {
   padding: 0.4em 1.2em;
   font-size: 1em;
-  border-radius: 0.3em;
-  border: 1px solid var(--color-control-border);
-  background: var(--color-control);
-  color: var(--color-text);
+  border-radius: 999px;
+  border: 2px solid var(--r-link-color);
+  background: var(--r-link-color);
+  color: var(--r-background-color);
   cursor: pointer;
+}
+
+#fullscreen-runway button:hover {
+  background: var(--r-background-color);
+  color: var(--r-link-color);
 }
 
 #fullscreen-runway #runway-cancel {
@@ -1046,7 +1060,13 @@ html.fullscreen-runway dialog {
   visibility: hidden;
 }
 
-/* showModal() puts the dialog in the top layer, centred; .modal-box is its face */
+/* showModal() puts the dialog in the top layer, centred; .modal-box is its
+   face. A tooltip grown large, like the corner buttons' labels: a flat panel
+   in the links' colour, its words in the background's, no border, no shadow.
+   Readable wherever the links are: the same two colours, the other way round.
+   What shows the book's own content inside it (the fonts' list, the
+   playlist, a song's fingerings, the fields typed into) is a window onto the
+   page, in the page's colours. */
 dialog.overlay-modal {
   padding: 0;
   border: none;
@@ -1058,15 +1078,17 @@ dialog.overlay-modal::backdrop {
 }
 
 .modal-box {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5em;
+  position: relative; /* its ✕ (.dialog-close) */
+  background: var(--r-link-color);
+  border: none;
+  border-radius: 1.2rem;
   padding: 1.5em 2em;
   text-align: center;
-  color: var(--color-text);
+  color: var(--r-background-color);
   font-family: sans-serif;
   font-size: 2rem;
   width: min(36rem, 90vw);
+  max-width: 100%; /* of the dialog, which keeps clear of the screen's edges */
   box-sizing: border-box;
 }
 
@@ -1087,7 +1109,37 @@ dialog.overlay-modal::backdrop {
 
 .modal-box h2 {
   font-size: 1em;
-  font-weight: normal;
+  font-weight: bold;
+}
+
+/* ✕ in the box's top right corner, round like the corner buttons, where a
+   dialog closes without a word of its own: Schliessen, or Abbrechen where
+   it asks for something (its name, .visually-hidden). The title keeps
+   clear of it on both sides, so it stays centred. */
+.modal-box .dialog-close {
+  position: absolute;
+  top: 0.45em;
+  right: 0.45em;
+  width: 1.6em;
+  height: 1.6em;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--r-background-color);
+}
+
+.modal-box .dialog-close .icon {
+  width: 1em;
+  height: 1em;
+}
+
+.modal-box .dialog-close:hover {
+  background: var(--r-background-color);
+  color: var(--r-link-color);
+}
+
+.modal-box:has(> .dialog-close) > h2 {
+  padding: 0 1.4em;
 }
 
 /* Focused on opening, so a screenreader starts reading there; not a control */
@@ -1114,7 +1166,7 @@ dialog.overlay-modal::backdrop {
 #playlist-empty,
 #playlist-session-info {
   font-size: 0.8em;
-  opacity: 0.6;
+  opacity: 0.8;
   margin-top: -0.4em;
 }
 
@@ -1139,7 +1191,10 @@ dialog.overlay-modal::backdrop {
   position: relative;
   list-style: none;
   margin: 0 0 0.8em;
-  padding: 0;
+  padding: 0.3em 0.4em;
+  border-radius: 0.8rem;
+  background: var(--r-background-color);
+  color: var(--r-main-color);
   max-height: max(4.4em, 100svh - 17em);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1153,7 +1208,7 @@ dialog.overlay-modal::backdrop {
   align-items: center;
   gap: 0.3em;
   padding: 0.1em 0;
-  background: var(--color-surface);
+  background: var(--r-background-color);
 }
 
 /* The song's star, filled as in the table of contents, and the handle it is
@@ -1167,9 +1222,10 @@ dialog.overlay-modal::backdrop {
   user-select: none;
 }
 
+/* Lifted by a line in the links' colour rather than a shadow */
 .playlist-dragging {
   z-index: 1;
-  box-shadow: 0 0.2em 0.6em rgba(0, 0, 0, 0.5);
+  outline: 2px solid var(--r-link-color);
 }
 
 .playlist-dragging .playlist-grip {
@@ -1195,19 +1251,25 @@ dialog.overlay-modal::backdrop {
   min-width: 3ch;
 }
 
-.modal-box .playlist-item button {
-  padding: 0.25em 0.55em;
-}
-
-/* ✕ round, as tall as ↑ ↓: it takes the song off, they only move it */
-.modal-box .playlist-item .playlist-remove {
+/* ↑ ↓ ✕ round, in the links' colour like the corner buttons, filled under
+   the mouse */
+.modal-box .playlist-item button:not(.playlist-song) {
   width: 1.75em;
   height: 1.75em;
   padding: 0;
+  border-color: var(--r-link-color);
   border-radius: 50%;
+  background: transparent;
+  color: var(--r-link-color);
+}
+
+.modal-box .playlist-item button:not(.playlist-song):hover {
+  background: var(--r-link-color);
+  color: var(--r-background-color);
 }
 
 .modal-box .playlist-item .playlist-song {
+  display: block;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1215,11 +1277,15 @@ dialog.overlay-modal::backdrop {
   text-overflow: ellipsis;
   text-align: left;
   padding-left: 0.3em;
-  background: none;
   border-color: transparent;
+  border-radius: 0.3em;
+  background: none;
+  color: var(--r-main-color);
 }
 
 .modal-box .playlist-item .playlist-song:hover {
+  background: none;
+  color: var(--r-main-color);
   text-decoration: underline;
 }
 
@@ -1272,6 +1338,8 @@ dialog.overlay-modal::backdrop {
   display: none;
 }
 
+/* A field is a window onto the page: what is typed or picked there is the
+   reader's own. Ringed in the dialog's text colour while it has the focus. */
 .modal-box input[type="password"],
 .modal-box input[type="text"],
 .settings-field select {
@@ -1280,10 +1348,10 @@ dialog.overlay-modal::backdrop {
   padding: 0.4em 0.6em;
   margin-bottom: 1em;
   font-size: 1em;
-  background: var(--color-field);
-  border: 1px solid var(--color-border);
-  border-radius: 0.3em;
-  color: var(--color-text);
+  background-color: var(--r-background-color);
+  border: none;
+  border-radius: 0.6rem;
+  color: var(--r-main-color);
   box-sizing: border-box;
   outline: none;
 }
@@ -1291,7 +1359,21 @@ dialog.overlay-modal::backdrop {
 .modal-box input[type="password"]:focus,
 .modal-box input[type="text"]:focus,
 .settings-field select:focus {
-  border-color: var(--color-link);
+  outline: 2px solid var(--r-background-color);
+  outline-offset: 2px;
+}
+
+/* The select's own arrow, drawn in the links' colour: the browser's ignores
+   the colours */
+.settings-field select {
+  appearance: none;
+  padding-right: 2em;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--r-link-color) 50%),
+    linear-gradient(135deg, var(--r-link-color) 50%, transparent 50%);
+  background-position: calc(100% - 1.15em) 55%, calc(100% - 0.8em) 55%;
+  background-size: 0.35em 0.35em;
+  background-repeat: no-repeat;
 }
 
 .settings-field {
@@ -1316,15 +1398,17 @@ dialog.overlay-modal::backdrop {
   cursor: pointer;
 }
 
+/* Round, like the corner buttons, each colour in a ring of the page's own
+   background: on the dialog's, the links' colour would vanish */
 .settings-colors input {
   flex: none;
   width: 1.6em;
   height: 1.6em;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 0.3em;
-  background: none;
+  border: 2px solid var(--r-background-color);
+  border-radius: 50%;
+  background: var(--r-background-color);
   cursor: pointer;
 }
 
@@ -1334,16 +1418,16 @@ dialog.overlay-modal::backdrop {
 
 .settings-colors input::-webkit-color-swatch {
   border: none;
-  border-radius: 0.15em;
+  border-radius: 50%;
 }
 
 .settings-colors input::-moz-color-swatch {
   border: none;
-  border-radius: 0.15em;
+  border-radius: 50%;
 }
 
 .settings-colors input:focus-visible {
-  outline: 2px solid var(--color-link);
+  outline: 2px solid var(--r-background-color);
   outline-offset: 2px;
 }
 
@@ -1357,6 +1441,80 @@ dialog.overlay-modal::backdrop {
 
 .settings-checkbox input {
   margin-right: 0.5em;
+}
+
+/* A checkbox drawn in the dialog's text colour, filled and ticked when on
+   (the Gastgeber in „Lieder von") */
+.modal-box input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0 0.5em 0 0;
+  vertical-align: -0.2em;
+  border: 2px solid var(--r-background-color);
+  border-radius: 0.3em;
+  background: transparent;
+  cursor: pointer;
+}
+
+.modal-box input[type="checkbox"]:checked {
+  background: var(--r-background-color);
+}
+
+.modal-box input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 0.24em;
+  height: 0.5em;
+  border: solid var(--r-link-color);
+  border-width: 0 0.13em 0.13em 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* A guest's „Lieder von", the host's to choose (a setting's label is dimmed
+   whole, below) */
+.toc-filter-checkboxes input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.modal-box input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--r-background-color);
+  outline-offset: 2px;
+}
+
+/* A setting that is on or off is a switch (role="switch"): the chords',
+   the guests' wishes, the background's movement */
+.modal-box input[role="switch"] {
+  width: 2.1em;
+  height: 1.2em;
+  margin-right: 0.6em;
+  vertical-align: -0.28em;
+  border-radius: 999px;
+}
+
+.modal-box input[role="switch"]::after,
+.modal-box input[role="switch"]:checked::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.16em;
+  width: 0.68em;
+  height: 0.68em;
+  border: none;
+  border-radius: 50%;
+  background: var(--r-background-color);
+  transform: translateY(-50%);
+}
+
+.modal-box input[role="switch"]:checked::after {
+  left: auto;
+  right: 0.16em;
+  background: var(--r-link-color);
 }
 
 /* The fonts, a row each, its name a picture set in it (style/fonts/samples/,
@@ -1397,19 +1555,13 @@ dialog.overlay-modal::backdrop {
   cursor: default;
 }
 
+/* „Playlist" and „Hintergrund", each with its icon, narrower than the
+   dialogs' other buttons (the dialog closes by its ✕) */
 .settings-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5em;
-}
-
-/* „Playlist" and „Hintergrund" beside „Schliessen", all on the right,
-   narrower than the dialogs' other buttons. On a phone held upright they
-   take two rows, still one less than in full width */
-#open-playlist {
-  margin-left: auto;
 }
 
 .modal-box .settings-footer button {
@@ -1435,18 +1587,25 @@ dialog.overlay-modal::backdrop {
   font-size: 0.8em;
 }
 
+/* „Farben" and „Schriften" with an icon each, like the buttons */
+.settings-field > label .icon,
+.settings-fonts legend .icon {
+  vertical-align: -0.2em;
+}
+
 /* Positioned, so a row's offsetTop is its place in the list (the dialog
    scrolls a picked one into view as it opens). As tall as the screen leaves
    room for beside the rest of the dialog, and no taller than seven rows:
    svh, the height with a phone's browser bars shown. */
 .settings-font-list {
   position: relative;
-  max-height: max(3.5em, min(14em, 100svh - 18.3em));
+  max-height: max(3.5em, min(14em, 100svh - 18.4em));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 0.15em 0.15em;
-  border: 1px solid var(--color-border);
-  border-radius: 0.3em;
+  border-radius: 0.8rem;
+  background: var(--r-background-color); /* a window onto the page: its fonts on its colours */
+  color: var(--r-main-color);
 }
 
 /* The radio buttons in two columns under their heading, which stays on top
@@ -1464,7 +1623,7 @@ dialog.overlay-modal::backdrop {
   top: 0;
   z-index: 1;
   padding: 0.2em 0;
-  background: var(--color-surface);
+  background: var(--r-background-color);
   line-height: 1;
   text-align: center;
 }
@@ -1485,16 +1644,29 @@ dialog.overlay-modal::backdrop {
 }
 
 .settings-font-row label:has(:checked) {
-  background: color-mix(in srgb, var(--color-link) 20%, transparent);
+  background: color-mix(in srgb, var(--r-link-color) 22%, transparent);
 }
 
 .settings-font-row label:has(:focus-visible) {
-  outline: 2px solid var(--color-link);
+  outline: 2px solid var(--r-link-color);
   outline-offset: -2px;
 }
 
+/* Drawn in the links' colour, a dot in the ring when picked */
 .settings-font-row input {
+  appearance: none;
+  width: 1em;
+  height: 1em;
   margin: 0;
+  border: 2px solid var(--r-link-color);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.settings-font-row input:checked {
+  background: var(--r-link-color);
+  box-shadow: inset 0 0 0 0.17em var(--r-background-color);
 }
 
 /* A long name is shrunk to fit its row, never cut off */
@@ -1557,7 +1729,6 @@ dialog.overlay-modal::backdrop {
 
 .modal-box input.shake {
   animation: modal-shake 0.4s;
-  border-color: #f55;
 }
 
 @keyframes modal-shake {
@@ -1607,8 +1778,10 @@ dialog.song-info-modal .modal-box {
   margin-bottom: 0.2em;
 }
 
+/* On the dialog's colour the links' own would vanish: its words', underlined */
 .song-info-content a {
-  color: var(--r-link-color);
+  color: var(--r-background-color);
+  text-decoration: underline;
 }
 
 .song-info-content pre {
@@ -1622,21 +1795,48 @@ dialog.song-info-modal .modal-box {
   font-size: 0.8em;
   line-height: 1.3;
   padding: 0.6em 0.8em;
-  border-radius: 0.4em;
-  background: var(--color-field);
+  border-radius: 0.6rem;
+  background: var(--r-background-color); /* a window onto the page */
+  color: var(--r-main-color);
 }
 
-/* The scroll-choice dialog stacks its options, one per line. */
+/* The live-scroll dialog stacks its buttons, one per line */
 .modal-buttons-stacked {
   flex-direction: column;
+}
+
+/* Tiles, side by side: a large icon over the words (who scrolls) */
+.modal-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.modal-box .modal-tiles button {
+  flex-direction: column;
+  gap: 0.3em;
+  padding: 0.8em 0.5em 0.6em;
+  border-radius: 0.8rem;
+  font-size: 0.8em;
+}
+
+.modal-box .modal-tiles .icon {
+  width: 2.2em;
+  height: 2.2em;
+}
+
+/* A field's one way on, as wide as the field above it (Weiter, Beitreten;
+   Abbrechen is the ✕) */
+#host-confirm,
+#join-confirm {
+  width: 100%;
 }
 
 /* The live-scroll dialog as the host sees it (🚀 and its hint, „Gäste
    dürfen Lieder wünschen", 🔗, 🏁) ran past the bottom of a laptop's low
    window in its 2rem, and of a phone held sideways in any size: there it is
    set smaller, and on the phone wider, its buttons two to a row (the hint
-   and „Schliessen" across both; dense, so the checkbox fills the place
-   beside 🚀 that the hint leaves). */
+   across both; dense, so the switch fills the place beside 🚀 that the
+   hint leaves). */
 @media (width >= 500px) and (height < 800px) {
   #multiplex-info-modal .modal-box {
     font-size: 1.5rem;
@@ -1655,8 +1855,7 @@ dialog.song-info-modal .modal-box {
     grid-auto-flow: row dense;
   }
 
-  #live-toggle-hint,
-  #multiplex-info-close {
+  #live-toggle-hint {
     grid-column: 1 / -1;
   }
 
@@ -1665,22 +1864,53 @@ dialog.song-info-modal .modal-box {
   }
 }
 
+/* The buttons, pills the other way round: the background's colour, the
+   words and icon in the links'. Under the mouse they turn round again, to
+   the dialog's colours inside their outline. Where they would only undo
+   something (Playlist leeren, Nein danke, Entfernen) they are that outline
+   from the start. */
 .modal-box button {
-  padding: 0.4em 1.2em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  padding: 0.35em 1.1em;
   font-size: 1em;
-  border-radius: 0.3em;
-  border: 1px solid var(--color-control-border);
-  background: var(--color-control);
-  color: var(--color-text);
+  border-radius: 999px;
+  border: 2px solid var(--r-background-color);
+  background: var(--r-background-color);
+  color: var(--r-link-color);
   cursor: pointer;
 }
 
-.modal-box button:hover {
-  background: var(--color-control-hover);
+/* The author rule above outranks the hidden attribute's display: none */
+.modal-box button[hidden] {
+  display: none;
 }
 
-.modal-box button:disabled {
+.modal-box button:hover,
+#playlist-clear,
+#guest-decline,
+#background-remove {
+  background: transparent;
+  color: var(--r-background-color);
+}
+
+:is(#playlist-clear, #guest-decline, #background-remove):hover {
+  background: var(--r-background-color);
+  color: var(--r-link-color);
+}
+
+.modal-box button:focus-visible {
+  outline: 2px solid var(--r-background-color);
+  outline-offset: 2px;
+}
+
+.modal-box button:disabled,
+.modal-box button:disabled:hover {
   opacity: 0.5;
+  background: var(--r-background-color);
+  color: var(--r-link-color);
   cursor: not-allowed;
 }
 
@@ -1712,10 +1942,15 @@ dialog.song-info-modal .modal-box {
   margin-bottom: 1em;
 }
 
+/* Black on white whatever the scheme, as a camera reads it best, with a
+   white margin of its own on the dialog's colour (a scanner needs one) */
 #qr-canvas canvas,
 #qr-canvas img {
   max-width: 100%;
   height: auto;
+  box-sizing: border-box;
+  border: 0.4em solid #fff;
+  border-radius: 0.6rem;
 }
 
 /* Side by side past the mobile breakpoint used elsewhere (night.css above):
@@ -1848,16 +2083,30 @@ body[data-text-font="hieroglyphen"]  { --r-main-font: var(--font-hieroglyphen); 
   font-family: var(--r-main-font);
 }
 
+/* A chord's fingering is a tooltip like the corner buttons' labels: the
+   links' colour, its tab in the background's. ✕ and OK (for the keyboard
+   alone) the other way round, as in the dialogs. */
+.chord-tooltip-inner {
+  background-color: var(--r-link-color);
+}
+
+.chord-tooltip-inner code {
+  color: var(--r-background-color);
+  font-weight: bold;
+}
+
+#chord-tooltip > button {
+  color: var(--r-link-color);
+  background: var(--r-background-color);
+  border-color: var(--r-link-color);
+}
+
 /* On a light background (body-controls.html says which is) */
 
 /* The samples are white: darkened to a dark text. Nabla's has colours of
    its own. */
 body.theme-light .settings-font-row img:not(#font-nabla) {
   filter: invert(0.8);
-}
-
-body.theme-light .chord-tooltip-inner {
-  background-color: #ffe29a;
 }
 
 /* A picture of one's own behind the slides (⚙️ › Hintergrund,
@@ -1950,9 +2199,15 @@ body.custom-background #background-image {
 
 .background-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.5em;
   margin-bottom: 1em;
+}
+
+/* A pill on one line, the two on two rows where they don't fit side by side */
+.background-buttons button {
+  white-space: nowrap;
 }
 
 body:not(.custom-background) .background-picture-only {
@@ -1974,7 +2229,7 @@ body:not(.custom-background) .background-picture-only {
   flex: 1;
   min-width: 4em;
   margin: 0;
-  accent-color: var(--color-link);
+  accent-color: var(--r-background-color);
 }
 
 /* Only with a picture to remove; the focus moves on as it goes */
@@ -1982,10 +2237,12 @@ body:not(.custom-background) #background-remove {
   display: none;
 }
 
+/* Bold in the dialog's words: a red of its own would be lost on the links'
+   colour, whichever the scheme */
 #background-message {
   margin: -0.4em 0 1em;
   font-size: 0.8em;
-  color: #e5484d;
+  font-weight: bold;
 }
 
 #background-message:empty {

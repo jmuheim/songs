@@ -1189,14 +1189,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(scrolled).to be true
 
       # Every scheme sets five colours of its own, as its pickers show them,
-      # and the page wears them; whether they count as light follows the
-      # background. And a font for the text, which holds while the reader's
+      # and the page wears them, the dialogs too (a panel in the links'
+      # colour, its words in the background's); whether they count as light
+      # follows the background. And a font for the text, which holds while the reader's
       # is the scheme's (here), but not for the titles, where the reader
       # picked one (Comic Relief). Graustufen greys out the whole page
       light = %w[bright paper pink rainbow]
       text_fonts = { 'dark' => 'opensans', 'paper' => 'lora', 'terminal' => 'vt323', 'rainbow' => 'comic' }
       offered = all("input[name='text-font']").map(&:value) - ['']
-      surface = computed('.modal-box', 'backgroundColor')
       schemes = all('#theme-select option').map { |option| [option.text, option.value] } - [%w[Eigene custom]]
       seen = schemes.map do |label, value|
         select(label, from: 'theme-select')
@@ -1206,6 +1206,8 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(computed('body', 'backgroundColor')).to eq(rgb(colors['background']))
         expect(computed('.reveal', 'color')).to eq(rgb(colors['text']))
         expect(computed('section.deck-title-slide h1', 'color')).to eq(rgb(colors['title']))
+        expect(computed('#settings-modal .modal-box', 'backgroundColor')).to eq(rgb(colors['link']))
+        expect(computed('#settings-modal .modal-box', 'color')).to eq(rgb(colors['background']))
         expect(page).to(light.include?(value) ? have_css('body.theme-light') : have_no_css('body.theme-light'))
         expect(page).to have_css('body[data-title-font="comic"]')
         expect(offered).to include(find('body')['data-text-font']), "#{label}: #{find('body')['data-text-font']}"
@@ -1217,9 +1219,8 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(font_of('section.deck-title-slide p.author')).to start_with('"Comic Relief"') # Kunterbunt's, the last
 
       # A colour picked makes them the reader's own, the other four the
-      # scheme's they were picked from, and its fonts. The dialog's own
-      # colours are mixed from them, and whether they are light follows the
-      # background
+      # scheme's they were picked from, and its fonts. The dialog wears them,
+      # and whether they are light follows the background
       choose('title-font', option: '')
       select('Kunterbunt', from: 'theme-select')
       expect(page).to have_css('body.theme-light[data-title-font="nabla"][data-text-font="comic"]')
@@ -1230,7 +1231,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('body.theme-light')
       expect(computed('body', 'backgroundColor')).to eq('rgb(32, 48, 64)')
       expect(computed('section.deck-title-slide h1', 'color')).to eq(rgb(rainbow['title']))
-      expect(computed('.modal-box', 'backgroundColor')).not_to eq(surface)
+      expect(computed('#settings-modal .modal-box', 'color')).to eq('rgb(32, 48, 64)')
       own = rainbow.merge('background' => '#203040')
       expect(page.evaluate_script("localStorage.getItem('theme')")).to eq('custom')
       expect(JSON.parse(page.evaluate_script("localStorage.getItem('theme-colors')"))).to eq(own.merge('title-font' => 'nabla', 'text-font' => 'comic'))

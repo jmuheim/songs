@@ -709,10 +709,11 @@
 <dialog id="settings-modal" class="overlay-modal" aria-labelledby="settings-title">
   <div class="modal-box">
     <h2 id="settings-title" tabindex="-1" autofocus>Einstellungen</h2>
+    <button type="button" id="settings-close" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Schliessen</span></button>
     <!-- A scheme each (night.css), and the reader's own: a picker changed
          makes it „Eigene". Light and dark ones, the playful ones last. -->
     <div class="settings-field">
-      <label for="theme-select">Farben</label>
+      <label for="theme-select"><svg class="icon" aria-hidden="true"><use href="#icon-palette"></use></svg> Farben</label>
       <select id="theme-select">
         <option value="dark">Dunkel</option>
         <option value="bright">Hell</option>
@@ -741,7 +742,7 @@
          button for the titles and one for the text in each. „Passend zum
          Thema" ('') is the scheme's own (night.css). -->
     <fieldset class="settings-fonts">
-      <legend>Schriften</legend>
+      <legend><svg class="icon" aria-hidden="true"><use href="#icon-typography"></use></svg> Schriften</legend>
       <div class="settings-font-list">
         <div class="settings-font-head" aria-hidden="true">
           <span id="font-column-title">Titel</span>
@@ -855,14 +856,13 @@
       </div>
     </fieldset>
     <div class="settings-chords">
-      <label class="settings-checkbox"><input type="checkbox" id="show-chords-checkbox"> Akkorde anzeigen</label>
-      <label class="settings-checkbox"><input type="checkbox" id="chords-in-words-checkbox"> Akkorde auch mitten im Wort</label>
-      <label class="settings-checkbox"><input type="checkbox" id="chord-fingerings-checkbox"> Griffbild beim Antippen</label>
+      <label class="settings-checkbox"><input type="checkbox" role="switch" id="show-chords-checkbox"> Akkorde anzeigen</label>
+      <label class="settings-checkbox"><input type="checkbox" role="switch" id="chords-in-words-checkbox"> Akkorde auch mitten im Wort</label>
+      <label class="settings-checkbox"><input type="checkbox" role="switch" id="chord-fingerings-checkbox"> Griffbild beim Antippen</label>
     </div>
     <div class="settings-footer">
-      <button type="button" id="open-playlist" aria-haspopup="dialog">Playlist</button>
-      <button type="button" id="open-background" aria-haspopup="dialog">Hintergrund</button>
-      <button id="settings-close">Schliessen</button>
+      <button type="button" id="open-playlist" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-playlist"></use></svg> Playlist</button>
+      <button type="button" id="open-background" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-photo"></use></svg> Hintergrund</button>
     </div>
   </div>
 </dialog>
@@ -884,7 +884,7 @@
       <label for="background-veil">Schleier</label>
       <input type="range" id="background-veil" min="0" max="90" step="5">
     </div>
-    <label class="settings-checkbox background-picture-only"><input type="checkbox" id="background-parallax"> Hintergrund-Bewegung (Parallax) aktivieren</label>
+    <label class="settings-checkbox background-picture-only"><input type="checkbox" role="switch" id="background-parallax"> Hintergrund-Bewegung (Parallax) aktivieren</label>
     <button id="background-close">OK</button>
   </div>
 </dialog>
@@ -940,6 +940,7 @@
 <dialog id="multiplex-info-modal" class="overlay-modal" aria-labelledby="multiplex-info-title">
   <div class="modal-box">
     <h2 id="multiplex-info-title" tabindex="-1" autofocus>Live-Scrollen</h2>
+    <button type="button" id="multiplex-info-close" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Schliessen</span></button>
     <p id="multiplex-info-status"></p>
     <p id="multiplex-info-join">Scanne den QR-Code eines Gastgebers oder gib den Code der Singrunde ein, um mitzulesen.</p>
     <!-- What 🔥's badge shows, for the eye: a screen reader hears the status line above it, and the symbols read out were noise -->
@@ -947,13 +948,12 @@
     <div class="modal-buttons modal-buttons-stacked">
       <button id="live-toggle" aria-haspopup="dialog" aria-pressed="false" aria-describedby="live-toggle-hint" hidden><svg class="icon" aria-hidden="true"><use href="#icon-rocket"></use></svg> <span id="live-toggle-label">Live-Scrollen starten</span></button>
       <p id="live-toggle-hint" hidden>Live-Scrollen lässt sich nur auf einem Lied starten.</p>
-      <label class="settings-checkbox" id="wish-mode-label" hidden><input type="checkbox" id="wish-mode"> Gäste dürfen Lieder wünschen</label>
+      <label class="settings-checkbox" id="wish-mode-label" hidden><input type="checkbox" role="switch" id="wish-mode"> Gäste dürfen Lieder wünschen</label>
       <button id="show-qr" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#icon-qrcode"></use></svg> QR-Code zeigen</button>
       <button id="session-join" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"></use></svg> Mit Code beitreten</button>
       <button id="host-login" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-key"></use></svg> <span id="host-login-label">Als Gastgeber anmelden</span></button>
       <button id="session-leave" hidden><svg class="icon" aria-hidden="true"><use href="#icon-door-exit"></use></svg> Singrunde verlassen</button>
       <button id="session-end" hidden><svg class="icon" aria-hidden="true"><use href="#icon-flag"></use></svg> Singrunde beenden</button>
-      <button id="multiplex-info-close">Schliessen</button>
     </div>
   </div>
 </dialog>
@@ -966,14 +966,14 @@
 <dialog id="playlist-modal" class="overlay-modal" aria-labelledby="playlist-title">
   <div class="modal-box">
     <h2 id="playlist-title" tabindex="-1" autofocus>Playlist</h2>
+    <button type="button" id="playlist-close" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Schliessen</span></button>
     <p id="playlist-info">Deine Sterne, der Reihe nach. Am Ende eines Lieds geht es mit „Nächstes Lied" weiter.</p>
     <ol id="playlist-list" aria-labelledby="playlist-title"></ol>
     <p id="playlist-empty">Noch leer: Setze Sterne bei den Liedern.</p>
     <p id="playlist-session-info" hidden>In einer Singrunde gilt die Playlist des Gastgebers, deine bleibt dir für danach.</p>
     <p id="playlist-status" role="status"></p>
     <div class="modal-buttons">
-      <button type="button" id="playlist-clear">Playlist leeren</button>
-      <button type="button" id="playlist-close">OK</button>
+      <button type="button" id="playlist-clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg> Playlist leeren</button>
     </div>
   </div>
 </dialog>
@@ -981,14 +981,14 @@
 <dialog id="host-modal" class="overlay-modal" aria-labelledby="host-title">
   <form class="modal-box" method="dialog">
     <h2 id="host-title">Als Gastgeber anmelden</h2>
+    <button type="button" id="host-cancel" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Abbrechen</span></button>
     <div id="host-info">
       <p id="host-message" role="status">Gib das Passwort ein, um als Gastgeber durch den Abend zu führen.</p>
     </div>
     <label for="host-pw">Passwort</label>
     <input type="password" id="host-pw" autocomplete="off" autofocus>
     <div class="modal-buttons">
-      <button type="button" id="host-cancel">Abbrechen</button>
-      <button id="host-confirm">Weiter</button>
+      <button id="host-confirm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg> Weiter</button>
     </div>
   </form>
 </dialog>
@@ -996,12 +996,12 @@
 <dialog id="join-modal" class="overlay-modal" aria-labelledby="join-title">
   <form class="modal-box" method="dialog">
     <h2 id="join-title">Singrunde beitreten</h2>
+    <button type="button" id="join-cancel" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Abbrechen</span></button>
     <p id="join-info" role="status">Der Code steht unter dem QR-Code der Singrunde.</p>
     <label for="join-code">Code</label>
     <input type="text" id="join-code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus>
     <div class="modal-buttons">
-      <button type="button" id="join-cancel">Abbrechen</button>
-      <button id="join-confirm">Beitreten</button>
+      <button id="join-confirm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg> Beitreten</button>
     </div>
   </form>
 </dialog>
@@ -1021,11 +1021,11 @@
 <dialog id="scroll-choice-modal" class="overlay-modal" aria-labelledby="scroll-choice-title">
   <div class="modal-box">
     <h2 id="scroll-choice-title" tabindex="-1" autofocus>Wer soll scrollen?</h2>
+    <button type="button" id="scroll-choice-cancel" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Abbrechen</span></button>
     <p>«<span id="scroll-choice-song"></span>» wird als nächstes gespielt.</p>
-    <div class="modal-buttons modal-buttons-stacked">
-      <button id="scroll-self">Ich selber möchte scrollen</button>
-      <button id="scroll-guest">Ein Gast soll scrollen</button>
-      <button type="button" id="scroll-choice-cancel">Abbrechen</button>
+    <div class="modal-buttons modal-tiles">
+      <button id="scroll-self"><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg> Ich selber möchte scrollen</button>
+      <button id="scroll-guest"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg> Ein Gast soll scrollen</button>
     </div>
   </div>
 </dialog>

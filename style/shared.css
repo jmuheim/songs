@@ -122,10 +122,9 @@ body.chords-clickable .reveal section button.chord:hover > code,
   z-index: 1;
   padding: 0.2em 0.6em;
   font: 1rem sans-serif;
-  color: #000;
-  background: #fff;
-  border: 2px solid #000;
-  border-radius: 0.4em;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 999px;
 }
 
 .chord-tooltip-close {
@@ -148,11 +147,9 @@ body.chords-clickable .reveal section button.chord:hover > code,
   white-space: nowrap;
 }
 
+/* Its colours are the theme's (night.css) */
 .chord-tooltip-inner {
-  background-color: #ffe4ba;
-  border: 2px solid #000;
-  border-radius: 0.5em;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  border-radius: 0.8em;
 }
 
 .chord-tooltip-inner pre {
@@ -162,7 +159,6 @@ body.chords-clickable .reveal section button.chord:hover > code,
 
 .chord-tooltip-inner code {
   display: block;
-  color: #000;
   font-family: monospace;
   white-space: pre;
   padding: .75em 1em;
@@ -269,7 +265,8 @@ body.chords-clickable .reveal section button.chord:hover > code,
   margin-top: 0.8em;
   padding: 0.3em 0.9em;
   border-radius: 999px;
-  border: 1px solid transparent;
+  border-width: 2px;
+  border-style: solid;
   cursor: pointer;
 }
 
@@ -406,8 +403,14 @@ section.level1 h1 {
   cursor: pointer;
   padding: .25em .9em;
   border-radius: 999px;
-  border: 2px solid;
-  background: transparent;
+  border-width: 2px; /* its colours are night.css's, which comes before this file */
+  border-style: solid;
+}
+
+/* Its arrow is drawn (night.css): the browser's ignores the colours */
+#toc-filter select {
+  appearance: none;
+  padding-right: 2em;
 }
 
 @media (width < 500px) {

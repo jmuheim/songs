@@ -7,10 +7,6 @@
 module SessionHelpers
   # 🚀, 🔗 and the host login sit in the live-scroll dialog behind 🔥 (bottom left)
   def open_live_scroll_dialog
-    # A toast that just appeared lifts the bottom corners clear of it over
-    # 0.3s (night.css), and a click computed at the start of that slide lands
-    # where 🔥 used to be
-    wait_for_js("document.getElementById('bottom-left-controls').getAnimations().length === 0")
     find('#multiplex-status-button').click
     expect(page).to have_visible('#multiplex-info-modal')
   end

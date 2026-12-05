@@ -1,14 +1,14 @@
 <dialog id="host-modal" class="overlay-modal" aria-labelledby="host-title">
   <form class="modal-box" method="dialog">
     <h2 id="host-title">Als Gastgeber anmelden</h2>
+    <button type="button" id="host-cancel" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Abbrechen</span></button>
     <div id="host-info">
       <p id="host-message" role="status">Gib das Passwort ein, um als Gastgeber durch den Abend zu führen.</p>
     </div>
     <label for="host-pw">Passwort</label>
     <input type="password" id="host-pw" autocomplete="off" autofocus>
     <div class="modal-buttons">
-      <button type="button" id="host-cancel">Abbrechen</button>
-      <button id="host-confirm">Weiter</button>
+      <button id="host-confirm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg> Weiter</button>
     </div>
   </form>
 </dialog>

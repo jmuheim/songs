@@ -14,10 +14,10 @@ RSpec.describe 'mobile layout', :js, type: :feature do
   end
 
   # --- @media (max-width: 768px) { section#TOC { font-size: 0.75em } }, and
-  # the filter bar on a phone held upright ---
+  # the filter bar and the toast on a phone held upright ---
 
   describe '#TOC font-size media query' do
-    it 'is 0.75em on mobile, inherits on desktop, and is smaller on mobile than desktop; on a phone the filter bar keeps clear of the top corners' do
+    it 'is 0.75em on mobile, inherits on desktop, and is smaller on mobile than desktop; on a phone the filter bar keeps clear of the top corners and a toast of the bottom ones' do
       page.driver.browser.resize(width: 375, height: 812)
       load_presentation
       mobile_px = page.evaluate_script(
@@ -54,6 +54,23 @@ RSpec.describe 'mobile layout', :js, type: :feature do
       expect(labels.map(&:first)).to eq(%w[Sprache Genre])
       expect(labels.map(&:last)).to all(be <= 1)
 
+      # A toast is a pill between 🔥 and ⚙️, clear of both, and they stay
+      # where they are
+      bottoms = page.evaluate_script("['multiplex-status-button', 'open-settings'].map(function (id) { return document.getElementById(id).getBoundingClientRect().bottom; })")
+      find('#toc-filter select', match: :first).select('Englisch')
+      expect(page).to have_css('#multiplex-toast.visible', text: 'Lieder gefunden')
+      clear = page.evaluate_script(<<~JS)
+        (function () {
+          var toast = document.getElementById('multiplex-toast').getBoundingClientRect();
+          return ['multiplex-status-button', 'open-settings'].every(function (id) {
+            var corner = document.getElementById(id).getBoundingClientRect();
+            return toast.right <= corner.left || corner.right <= toast.left;
+          });
+        })()
+      JS
+      expect(clear).to be true
+      expect(page.evaluate_script("['multiplex-status-button', 'open-settings'].map(function (id) { return document.getElementById(id).getBoundingClientRect().bottom; })")).to eq(bottoms)
+
       page.driver.browser.resize(width: 1280, height: 800)
       load_presentation
       desktop_px = page.evaluate_script(
@@ -85,9 +102,10 @@ RSpec.describe 'mobile layout', :js, type: :feature do
           overflowing = page.evaluate_script(<<~JS)
             (function () {
               document.body.classList.toggle('custom-background', #{picture});
+              // Nor wider: a box wider than the dialog lost its right edge
               function tooTall(dialog) {
                 dialog.showModal();
-                var overflows = dialog.scrollHeight > dialog.clientHeight;
+                var overflows = dialog.scrollHeight > dialog.clientHeight || dialog.scrollWidth > dialog.clientWidth;
                 dialog.close();
                 return overflows;
               }

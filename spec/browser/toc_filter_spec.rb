@@ -157,12 +157,13 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     # How many are left, for the eye and for a screen reader (the toast is
     # a live region)
     expect(page).to have_css('#multiplex-toast.visible', text: '1 Lied gefunden')
-    # As wide as the screen, its padding within it: with width: 100% on top of
-    # it, it ran past the right edge, and its words sat off centre
+    # A pill centred at the bottom, its words with it (mobile_spec.rb: clear
+    # of 🔥 and ⚙️)
     toast_edges = page.evaluate_script(<<~JS)
-      (function (r) { return [r.left, r.right - document.documentElement.clientWidth] })(document.getElementById('multiplex-toast').getBoundingClientRect())
+      (function (r) { return [r.left, document.documentElement.clientWidth - r.right] })(document.getElementById('multiplex-toast').getBoundingClientRect())
     JS
-    expect(toast_edges).to eq([0, 0])
+    expect(toast_edges.first).to be > 0
+    expect(toast_edges.first).to be_within(1).of(toast_edges.last)
     expect(page).to have_css('#TOC.present') # a select change must not navigate the deck
 
     select 'Alle', from: 'Sprache'

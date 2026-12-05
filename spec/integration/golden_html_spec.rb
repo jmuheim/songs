@@ -158,9 +158,28 @@ RSpec.describe 'HTML golden files' do
       '#host-login' => %w[key], '#session-leave' => %w[door-exit], '#session-end' => %w[flag],
       '#TOC button.song-wish' => %w[heart], 'section.level1 button.song-wish' => %w[heart],
       'section.level1 button.song-info' => %w[info-circle],
-      'button.playlist-next' => %w[player-skip-forward], 'p.playlist-done' => %w[confetti] }.each do |selector, icons|
+      'button.playlist-next' => %w[player-skip-forward], 'p.playlist-done' => %w[confetti],
+      # ⚙️'s, the playlist's, a field's way on, and who scrolls
+      'label[for="theme-select"]' => %w[palette], '.settings-fonts legend' => %w[typography],
+      '#open-playlist' => %w[playlist], '#open-background' => %w[photo], '#playlist-clear' => %w[trash],
+      '#host-confirm' => %w[arrow-right], '#join-confirm' => %w[arrow-right],
+      '#scroll-self' => %w[user], '#scroll-guest' => %w[users] }.each do |selector, icons|
       control = doc.at_css(selector)
       expect(control.css('svg.icon[aria-hidden="true"] > use').map { |use| use['href'] }).to eq(icons.map { |icon| "#icon-#{icon}" }), selector
+    end
+    # Where a dialog closes without a word of its own, a ✕ in its corner,
+    # named in words for a screen reader (and for the specs' click_button)
+    closes = { 'settings-modal' => 'Schliessen', 'multiplex-info-modal' => 'Schliessen', 'playlist-modal' => 'Schliessen',
+               'host-modal' => 'Abbrechen', 'join-modal' => 'Abbrechen', 'scroll-choice-modal' => 'Abbrechen' }
+    closes.each do |dialog, name|
+      close = doc.css("##{dialog} button.dialog-close")
+      expect(close.size).to eq(1), dialog
+      expect(close.first.css('svg.icon > use').map { |use| use['href'] }).to eq(%w[#icon-x]), dialog
+      expect(close.first.at_css('.visually-hidden').text).to eq(name), dialog
+    end
+    # A setting that is on or off is a switch
+    %w[show-chords-checkbox chords-in-words-checkbox chord-fingerings-checkbox wish-mode background-parallax].each do |id|
+      expect(doc.at_css("input##{id}[type='checkbox']")['role']).to eq('switch'), id
     end
     # Not one emoji left in what the page offers around the songs (its
     # scripts aside), nor in the buttons the build puts on the slides
