@@ -1,5 +1,5 @@
 # Deployed verbatim alongside index.html and style/ (see the "Deploy to
-# songs.josh.ch" step in .github/workflows/test.yml and build's --deploy).
+# lied.li" step in .github/workflows/test.yml and build's --deploy).
 #
 # Without an explicit Cache-Control, browsers fall back to heuristic caching
 # of index.html and style/*.css|js, which can hold onto an old build for
@@ -15,11 +15,9 @@
 # vendored reveal.js/qrcodejs builds), so those get a long-lived cache below
 # instead.
 #
-# The song book lives at lied.li. The server's directory is still called
-# songs.josh.ch (the deploy key is locked to it); lied.li is a symlink to it, so
-# both hosts read this one file, and the rule below tells them apart by host.
-# songs.josh.ch is the old address and www.lied.li a variant: both go to lied.li.
-# 301: the move is for good, and a browser keeps it so.
+# The song book lives at lied.li, in the server's directory of that name.
+# www.lied.li reads this file too, and the rule below sends it to lied.li.
+# 301: lied.li is the address for good, and a browser keeps it so.
 #
 # Brotli: ./build writes a .br beside index.html, sw.js and every script and
 # stylesheet the page loads (precompress! in lib/build_helpers.rb), and a
@@ -34,7 +32,7 @@
   RewriteEngine On
   RewriteBase /
 
-  RewriteCond %{HTTP_HOST} ^(songs\.josh\.ch|www\.lied\.li)$ [NC]
+  RewriteCond %{HTTP_HOST} ^www\.lied\.li$ [NC]
   RewriteRule ^ https://lied.li%{REQUEST_URI} [R=301,L]
 
   RewriteCond %{HTTP:Accept-Encoding} \bbr\b

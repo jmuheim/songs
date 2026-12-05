@@ -57,7 +57,7 @@ jobs:
       - name: Run RSpec
         run: bundle exec rspec
 
-  # Deploy to songs.josh.ch — only on a push to master, and only after the
+  # Deploy to lied.li — only on a push to master, and only after the
   # suite is green (needs: rspec, so a red run blocks the deploy). This replaces
   # the old `./dev` loop that pushed every intermediate save live, untested.
   # `./build --deploy` stays as the manual fallback.
@@ -68,7 +68,7 @@ jobs:
     # Its own group, never cancelled mid-flight, so two master pushes deploy one
     # after the other instead of racing onto the server.
     concurrency:
-      group: deploy-songs-josh-ch
+      group: deploy-lied-li
       cancel-in-progress: false
 
     steps:
@@ -95,7 +95,7 @@ jobs:
         run: bundle exec ./build
 
       # The deploy key is locked on the server (authorized_keys
-      # command="…/rrsync …/songs.josh.ch") to rsync into that one directory, so
+      # command="…/rrsync …/lied.li") to rsync into that one directory, so
       # the rsync target is relative to it. The host key is pinned — no
       # StrictHostKeyChecking=no; refresh with `ssh-keyscan greip.uberspace.de`
       # if the server's key ever changes.
@@ -111,8 +111,8 @@ jobs:
       # Same rsync as `./build --deploy` does by hand (index.html + sw.js, each
       # with its .br, + style/ + .htaccess, with --delete), but the destination path is relative:
       # rrsync chdirs into the locked directory, so the `.` target resolves
-      # to songs.josh.ch itself. print.html is intentionally not deployed.
-      - name: Deploy to songs.josh.ch
+      # to lied.li itself. print.html is intentionally not deployed.
+      - name: Deploy to lied.li
         run: |
           rsync -avz --delete \
             -e "ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes" \

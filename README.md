@@ -2,7 +2,7 @@
 
 A collection of songs I perform on guitar. Written in Markdown with inline chord notation, compiled into an interactive Reveal.js slideshow and a print-friendly version.
 
-A live version is at [lied.li](https://lied.li) (songs.josh.ch, its old address, redirects there).
+A live version is at [lied.li](https://lied.li).
 
 ## Features
 

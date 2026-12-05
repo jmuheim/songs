@@ -18,7 +18,7 @@ MASTER_PASSWORD   = ENV.fetch('MASTER_PASSWORD', 'guitar')
 options = { deploy: false, dev: false }
 OptionParser.new do |opts|
   opts.banner = "Usage: build [options]"
-  opts.on("--deploy", "Deploy to songs.josh.ch via rsync") { options[:deploy] = true }
+  opts.on("--deploy", "Deploy to lied.li via rsync") { options[:deploy] = true }
   opts.on("--dev", "No service worker (./dev): a reload shows the build, not the cache") { options[:dev] = true }
 end.parse!
 abort "A --dev build has no service worker, and isn't deployed" if options[:dev] && options[:deploy]
@@ -78,9 +78,9 @@ step("✨", "Post-processing print.html") do
 end
 
 if options[:deploy]
-  step("🚀", "Deploying to songs.josh.ch") do
+  step("🚀", "Deploying to lied.li") do
     puts
-    system("rsync -avz --delete index.html index.html.br sw.js sw.js.br style .htaccess maroni@greip.uberspace.de:/var/www/virtual/maroni/songs.josh.ch/")
+    system("rsync -avz --delete index.html index.html.br sw.js sw.js.br style .htaccess maroni@greip.uberspace.de:/var/www/virtual/maroni/lied.li/")
   end
 end
 

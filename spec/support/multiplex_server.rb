@@ -5,7 +5,7 @@ require 'timeout'
 
 # The browser specs' own reveal-multiplex (multiplex-server/, the package the
 # public Railway server runs), so a spec that logs in as host never broadcasts
-# through the relay songs.josh.ch uses. The sessions' secrets come from the
+# through the relay lied.li uses. The sessions' secrets come from the
 # page itself, like on the live site. It listens on whichever port the OS
 # gives it, like FileServer: two runs at once, in two checkouts (two
 # sessions, each in its worktree), used to collide on a fixed one, and the
