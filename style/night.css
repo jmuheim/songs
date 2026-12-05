@@ -702,6 +702,48 @@ section.level2 > .slide-content:not([data-fitted]) {
   to { visibility: visible; }
 }
 
+/* „Liederbuch lädt …" (body-controls.html), until reveal.js has started
+   (.reveal.ready). Before that the slides show nothing, and on a slow
+   connection that is the whole page's download: many seconds of a blank
+   screen. It comes early in the page, so it shows long before the slides
+   can. Only after a second, or every load would flash it; in the controls'
+   sans-serif, which needs no download; pulsing, so a long wait doesn't look
+   frozen. */
+#book-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--r-main-color);
+  font-family: sans-serif;
+  font-size: 1.5rem;
+  pointer-events: none;
+  opacity: 0;
+  animation: book-loading-show 0.3s 1s forwards, book-loading-pulse 1.2s 1.3s ease-in-out infinite alternate;
+}
+
+body:has(.reveal.ready) #book-loading {
+  display: none;
+}
+
+@keyframes book-loading-show {
+  to { opacity: 1; }
+}
+
+@keyframes book-loading-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #book-loading {
+    animation: book-loading-show 0.3s 1s forwards;
+  }
+}
+
 /* slide-zoom.js scales a slide by its content's natural size. The overview
    gives every slide the full screen height (reveal.css: .reveal.overview
    .slides section { height: 100% }), and the flex default would stretch the

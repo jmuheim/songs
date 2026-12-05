@@ -206,6 +206,16 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       # title-slide + TOC + Introduction + fixture songs
       expect(all('.slides > section', visible: :all).size).to eq(3 + song_count)
+
+      # „Liederbuch lädt …" is gone once Reveal has started, and shows for as
+      # long as it hasn't (night.css: until .reveal.ready), from a second on.
+      # Last, since taking Reveal's class away is no state to read anything else in.
+      # Its display, not Capybara's visibility: for its first second it is
+      # transparent anyway, which Cuprite counts as hidden too.
+      expect(page.evaluate_script("getComputedStyle(document.getElementById('book-loading')).display")).to eq('none')
+      page.execute_script("document.querySelector('.reveal').classList.remove('ready')")
+      expect(page).to have_visible('#book-loading')
+      expect(page).to have_css('#book-loading', text: 'Liederbuch lädt …')
     end
 
     it 'centers the title slide content vertically' do

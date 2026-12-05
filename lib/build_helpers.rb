@@ -841,13 +841,19 @@ module BuildHelpers
     # SERVICE_WORKER: where sw.js is, or null (./dev), which unregisters any
     html = html.sub('<body>', "<body>#{icon_sprite}<script>window.MULTIPLEX=#{multiplex.to_json};window.SERVICE_WORKER=#{service_worker.to_json};</script>" + controls)
     # slide-zoom.js first: the slides are already on screen once Reveal has
-    # initialised, and nothing may hold up their first fit. socket.io's client
-    # comes from style/ too, not from the relay's host: there, a slow relay
-    # held up every script after it (the chords, the TOC filter), and one out
-    # of reach left 🔥 dead until a reload.
-    scripts = ["#{assets}slide-zoom.js", "#{assets}socketio/socket.io.js", "#{assets}sha256.js", "#{assets}qrcodejs/qrcode.min.js", "#{assets}chords.js", "#{assets}toc-filter.js", "#{assets}wishes.js", "#{assets}screen-reader.js"]
-    html = html.sub('</body>', scripts.map { |src| %(  <script src="#{src}"></script>\n) }.join + '</body>')
-    wrap_slide_content(chord_buttons(inject_next_song_buttons(inject_next_line_previews(inject_song_languages(inject_song_infos(inject_song_wishes(inject_toc_filter(external_links(split_song_artist(html)), tags: tags))), tags: tags)))))
+    # initialised, and nothing may hold up their first fit. The song book's own
+    # scripts go in the page, like its stylesheets: no request each to wait
+    # for. The vendored two load `async`, and no script waits for them: 🔥
+    # starts on `load`, which waits for them too, and the QR code is drawn once
+    # its dialog opens. socket.io's client comes from style/, not from the
+    # relay's host: there, a slow relay held up every script after it (the
+    # chords, the TOC filter), and one out of reach left 🔥 dead until a reload.
+    own = ->(name) { "  <script>\n#{style_file(name)}</script>\n" }
+    vendored = ->(path) { %(  <script src="#{assets}#{path}" async></script>\n) }
+    scripts = [own['slide-zoom.js'], vendored['socketio/socket.io.js'], own['sha256.js'], vendored['qrcodejs/qrcode.min.js'],
+               own['chords.js'], own['toc-filter.js'], own['wishes.js'], own['screen-reader.js']]
+    html = html.sub('</body>') { scripts.join + '</body>' }
+    without_comments(wrap_slide_content(chord_buttons(inject_next_song_buttons(inject_next_line_previews(inject_song_languages(inject_song_infos(inject_song_wishes(inject_toc_filter(external_links(split_song_artist(html)), tags: tags))), tags: tags))))))
   end
 
   def post_process_print(html, assets:)
@@ -866,6 +872,36 @@ module BuildHelpers
 
   def style_file(name)
     File.read(File.join(STYLE_DIR, name), encoding: 'UTF-8')
+  end
+
+  # The song book's own code is written for whoever works on it next, its
+  # comments often as long as the code. A phone needs none of them, and on a
+  # slow connection they were a fifth of the page's download: prose, which
+  # compresses far worse than markup does. So they stay in style/ and are left
+  # out of the page that ships: those of its inline scripts and its <style>
+  # (ours and Pandoc's template's), and its <!-- -->. No minifier, nothing it
+  # could get wrong: only what is surely a comment goes.
+  def without_comments(page)
+    page.split(%r{(<script>.*?</script>|<style>.*?</style>)}m).each_with_index.map do |part, i|
+      if i.even? then part.gsub(/^[ \t]*<!--.*?-->[ \t]*\n/m, '').gsub(/<!--.*?-->/m, '')
+      elsif part.start_with?('<script>') then js_without_comments(part)
+      else css_without_comments(part)
+      end
+    end.join
+  end
+
+  # JavaScript: a line that is nothing but a `//` comment. One after code
+  # stays, since telling it from a `//` in a string or a regular expression
+  # takes a parser, and few are left. A template literal spanning lines could
+  # hold such a line and lose it; none does.
+  def js_without_comments(js)
+    js.gsub(%r{^[ \t]*//.*\n}, '')
+  end
+
+  # CSS: every /* */, with its line where it has one to itself. No string or
+  # url() in the stylesheets holds a "/*".
+  def css_without_comments(css)
+    css.gsub(%r{^[ \t]*/\*(?:(?!\*/).)*\*/[ \t]*\n}m, '').gsub(%r{[ \t]*/\*(?:(?!\*/).)*\*/}m, '')
   end
 
   # The icons' <symbol>s (see icon), in the page itself: no request to wait

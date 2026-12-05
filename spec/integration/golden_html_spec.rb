@@ -194,6 +194,24 @@ RSpec.describe 'HTML golden files' do
     end
   end
 
+  # On a slow connection the page is what is waited for: its own code ships
+  # in it, without the comments (without_comments), and only the two vendored
+  # scripts are files of their own, loaded async. „Liederbuch lädt …" comes
+  # before any of its code but the one line of its configuration, to show long
+  # before the slides can.
+  it 'ships its own code in the page without comments, the vendored scripts async, and says early that it is loading' do
+    expect(doc.css('script[src]').map { |script| [File.basename(script['src']), script.has_attribute?('async')] })
+      .to eq([['reveal.js', false], ['socket.io.js', true], ['qrcode.min.js', true]])
+    doc.css('script:not([src])').each { |script| expect(script.text).not_to match(%r{^[ \t]*//}) }
+    expect(doc.css('style').map(&:text).join).not_to include('/*')
+    expect(doc.xpath('//comment()')).to be_empty
+
+    html = File.read(FixtureBuilder::OUTPUT, encoding: 'UTF-8')
+    loading = html.index('<p id="book-loading">Liederbuch lädt …</p>')
+    expect(loading).not_to be_nil
+    expect(html[html.index('<body>')...loading].scan('<script>').size).to eq(1) # window.MULTIPLEX
+  end
+
   it 'Imagine Strophe 1 HTML matches golden' do
     imagine_title = doc.at_css('section#imagine---john-lennon')
     section = imagine_title
