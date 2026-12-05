@@ -19,7 +19,7 @@ A live version is at [lied.li](https://lied.li) (songs.josh.ch, its old address,
 - **Live sync** — open the song book on your phone and follow along as the host, or a volunteer, scrolls through the evening's songs (see below)
 - **A playlist, and song wishes** — tap the ⭐ on a song (in the table of contents or on its title slide) to put it on your playlist, kept on your device; „Nächstes Lied" on a song's last slide goes on to the next one, to play the book through alone or for an evening. In a session the host's playlist is everyone's, and the stars become ❤️: tap one to wish for the song, everyone sees how many want each song, and the wishes are gone with the evening
 - **Offline** — once a device has opened the song book, it opens again without the network, and at once on a slow one: a service worker keeps it. A new version shows from the second visit after it went live, or at once: as soon as the device has fetched it, a dialog offers „Neu laden"
-- **A small first visit** — the page carries its own code without the comments, which stay in the source, and loads only reveal.js, the session's socket client and the QR code generator as files of their own, the last two without holding anything up. Until the slides are ready, „Liederbuch lädt …" says they are coming
+- **A small first visit** — the page carries its own code without the comments, which stay in the source, and loads only reveal.js, the session's socket client and the QR code generator as files of their own, the last two without holding anything up, and all of it compressed with Brotli at build time (the page some 96 KB over the wire). Until the slides are ready, „Liederbuch lädt …" says they are coming
 - Its controls wear line icons of their own, in the text's colour whatever the scheme, not emoji, which every device draws differently ([Tabler Icons](https://tabler.io/icons), MIT). This README names them by the emoji they stand for
 - Print-friendly version: open `print.html?print-pdf` in Chrome and print
 
@@ -27,6 +27,7 @@ A live version is at [lied.li](https://lied.li) (songs.josh.ch, its old address,
 
 - [Ruby](https://www.ruby-lang.org/) 3.x
 - [Pandoc](https://pandoc.org/): `brew install pandoc`
+- [Brotli](https://github.com/google/brotli): `brew install brotli`
 - [fswatch](https://github.com/emcrisostomo/fswatch) (dev watch only): `brew install fswatch`
 - [browser-sync](https://browsersync.io/) (dev watch only): `npm install -g browser-sync`
 - [Node.js](https://nodejs.org/) 18+ (tests only)
@@ -34,9 +35,9 @@ A live version is at [lied.li](https://lied.li) (songs.josh.ch, its old address,
 ## Build
 
 ```bash
-./build           # Build index.html, sw.js (the service worker) and print.html
+./build           # Build index.html, sw.js (the service worker), each with a .br for Brotli, and print.html
 ./build --deploy  # HTML + deploy to lied.li (manual fallback)
-./build --dev     # Without the service worker
+./build --dev     # Without the service worker and the .br files
 ./dev             # Watch, rebuild, and live-reload on every change (local only; builds with --dev)
 ```
 

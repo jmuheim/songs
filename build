@@ -63,6 +63,12 @@ unless options[:dev]
   end
 end
 
+# .br files for Brotli (.htaccess serves them), or none at all for ./dev,
+# so no .br of an earlier build outlives the file it stands for
+step("🗜️", options[:dev] ? "Removing .br files" : "Compressing for Brotli") do
+  precompress!(__dir__, options[:dev] ? [] : ["index.html", "sw.js", *page_files(File.read("index.html"))])
+end
+
 step("🖨️", "Generating print.html (Pandoc)") do
   print pandoc!("all-songs.md", "print.html", theme: "serif", revealjs_url: "./style/revealjs")
 end
@@ -74,7 +80,7 @@ end
 if options[:deploy]
   step("🚀", "Deploying to songs.josh.ch") do
     puts
-    system("rsync -avz --delete index.html sw.js style .htaccess maroni@greip.uberspace.de:/var/www/virtual/maroni/songs.josh.ch/")
+    system("rsync -avz --delete index.html index.html.br sw.js sw.js.br style .htaccess maroni@greip.uberspace.de:/var/www/virtual/maroni/songs.josh.ch/")
   end
 end
 

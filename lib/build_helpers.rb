@@ -788,16 +788,40 @@ module BuildHelpers
   # where style/ is: the build's paths (`style/…`, `./style/…`) and the
   # fixtures' (`/style/…`) both start from there.
   def service_worker(index_html, root:)
-    files = Nokogiri::HTML(index_html, nil, 'UTF-8').css('script[src], link[rel="stylesheet"][href]')
-                .map { |el| el['src'] || el['href'] }
-                .reject { |url| url.match?(%r{\A(?:[a-z]+:)?//}i) }
-                .uniq
+    files = page_files(index_html)
     version = Digest::SHA256.new
     version << index_html
     files.each { |url| version << File.binread(File.join(root, url.sub(%r{\A\.?/}, ''))) }
     File.read(File.expand_path('service-worker.js', __dir__), encoding: 'UTF-8')
         .sub('{{version}}', version.hexdigest[0, 16])
         .sub('{{files}}', JSON.generate(files))
+  end
+
+  # The scripts and stylesheets the page loads from its own site, as it names
+  # them: what the service worker keeps, and what the build compresses
+  def page_files(index_html)
+    Nokogiri::HTML(index_html, nil, 'UTF-8').css('script[src], link[rel="stylesheet"][href]')
+            .map { |el| el['src'] || el['href'] }
+            .reject { |url| url.match?(%r{\A(?:[a-z]+:)?//}i) }
+            .uniq
+  end
+
+  # A .br beside each of `paths` (relative to `root`), for .htaccess to serve
+  # to a browser that takes Brotli. Uberspace's nginx gzips on the fly, at its
+  # lowest level, and speaks no Brotli: the page went over the wire as 158 KB,
+  # as a .br it is 96 KB. Every .br of an earlier build goes first, so none is
+  # left to stand for a file that has changed since: `paths` empty (./build
+  # --dev) only clears them.
+  def precompress!(root, paths)
+    Dir[File.join(root, '{index.html,sw.js}.br'), File.join(root, 'style', '**', '*.br')].each { |file| File.delete(file) }
+    paths.each do |path|
+      file = File.join(root, path.sub(%r{\A\.?/}, ''))
+      output, status = Open3.capture2e('brotli', '--best', '--force', "--output=#{file}.br", file)
+      raise "brotli failed for #{file}:\n#{output}" unless status.success?
+    end
+  rescue Errno::ENOENT => e
+    raise e unless e.message.include?('brotli')
+    raise 'brotli is missing: brew install brotli'
   end
 
   # Everything below is shared by `build` and spec/support/fixture_builder.rb,

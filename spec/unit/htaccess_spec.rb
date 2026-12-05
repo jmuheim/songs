@@ -16,4 +16,22 @@ RSpec.describe '.htaccess' do
     hosts = rules.scan(/RewriteCond %\{HTTP_HOST\} (\S+)/).flatten
     expect(hosts).to eq(['^(songs\.josh\.ch|www\.lied\.li)$'])
   end
+
+  # Tried on lied.li before it went in: without RewriteBase the rewrite
+  # answered 404, and nginx passes a .br through as it is
+  it "serves a browser that takes Brotli the .br the build wrote, where there is one, for .html, .css and .js alone" do
+    expect(rules).to match(/RewriteEngine On\s+RewriteBase \/\s/)
+    expect(rules).to match(
+      /RewriteCond %\{HTTP:Accept-Encoding\} \\bbr\\b\s+RewriteCond %\{REQUEST_FILENAME\}\.br -f\s+RewriteRule \^\(\.\+\\\.\(\?:html\|css\|js\)\)\$ \$1\.br \[L\]/
+    )
+  end
+
+  it "serves a .br as what it stands for, encoded, uncached like it, and never gzipped again" do
+    { 'html' => 'text/html;charset=UTF-8', 'css' => 'text/css', 'js' => 'application/javascript' }.each do |ext, type|
+      expect(rules).to match(/<FilesMatch "\\\.#{ext}\\\.br\$">\s+ForceType #{Regexp.escape(type)}\s+<\/FilesMatch>/)
+    end
+    expect(rules).to match(/<FilesMatch "\\\.br\$">\s+SetEnv no-gzip 1\s+<\/FilesMatch>/)
+    expect(rules).to match(/<FilesMatch "\\\.br\$">\s+Header set Content-Encoding br\s+Header merge Vary Accept-Encoding\s+<\/FilesMatch>/)
+    expect(rules).to match(/<FilesMatch "\\\.\(html\|css\|js\)\(\\\.br\)\?\$">\s+Header set Cache-Control "no-cache, must-revalidate"/)
+  end
 end

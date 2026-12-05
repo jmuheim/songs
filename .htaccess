@@ -20,19 +20,53 @@
 # both hosts read this one file, and the rule below tells them apart by host.
 # songs.josh.ch is the old address and www.lied.li a variant: both go to lied.li.
 # 301: the move is for good, and a browser keeps it so.
+#
+# Brotli: ./build writes a .br beside index.html, sw.js and every script and
+# stylesheet the page loads (precompress! in lib/build_helpers.rb), and a
+# browser that takes Brotli is given that instead. Uberspace's nginx gzips on
+# the fly, but at its lowest level and without Brotli: the page went over the
+# wire as 158 KB, as a .br it is 96 KB. nginx passes the .br through as it is
+# (tried on lied.li). On Uberspace a relative target points nowhere without
+# RewriteBase. Only .html, .css and .js are rewritten, so a .br never is again.
+# Every answer says Vary: Accept-Encoding, a .br by the rule further down,
+# the others by nginx, which adds it to whatever it may gzip.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteBase /
 
   RewriteCond %{HTTP_HOST} ^(songs\.josh\.ch|www\.lied\.li)$ [NC]
   RewriteRule ^ https://lied.li%{REQUEST_URI} [R=301,L]
+
+  RewriteCond %{HTTP:Accept-Encoding} \bbr\b
+  RewriteCond %{REQUEST_FILENAME}.br -f
+  RewriteRule ^(.+\.(?:html|css|js))$ $1.br [L]
 </IfModule>
 
+# A .br is served as what it stands for, encoded, and never compressed again
+<FilesMatch "\.html\.br$">
+  ForceType text/html;charset=UTF-8
+</FilesMatch>
+<FilesMatch "\.css\.br$">
+  ForceType text/css
+</FilesMatch>
+<FilesMatch "\.js\.br$">
+  ForceType application/javascript
+</FilesMatch>
+<FilesMatch "\.br$">
+  SetEnv no-gzip 1
+</FilesMatch>
+
 <IfModule mod_headers.c>
-  <FilesMatch "\.(html|css|js)$">
+  <FilesMatch "\.(html|css|js)(\.br)?$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 
   <FilesMatch "\.(woff2?|ttf|otf)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  <FilesMatch "\.br$">
+    Header set Content-Encoding br
+    Header merge Vary Accept-Encoding
   </FilesMatch>
 </IfModule>

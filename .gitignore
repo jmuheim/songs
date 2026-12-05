@@ -12,6 +12,9 @@
 /index.html
 /print.html
 /sw.js
+# The Brotli copies ./build writes beside index.html, sw.js and the files under
+# style/ the page loads (precompress! in lib/build_helpers.rb)
+*.br
 /spec/fixtures/index.html
 /spec/fixtures/print.html
 /spec/fixtures/sw.js
