@@ -45,8 +45,9 @@ module BuildHelpers
     errors << "has chord names with spaces: #{bad_chords.inspect}" unless bad_chords.empty?
 
     by_category = song_tags(content).group_by { |(cat, _)| cat }
-    errors << "is missing a Sprache tag in its \"#{ABOUT_HEADING}\" section" if (by_category['Sprache'] || []).empty?
-    errors << "is missing a Genre tag in its \"#{ABOUT_HEADING}\" section"   if (by_category['Genre']   || []).empty?
+    errors << "is missing a Sprache tag in its \"#{ABOUT_HEADING}\" section"   if (by_category['Sprache']   || []).empty?
+    errors << "is missing a Genre tag in its \"#{ABOUT_HEADING}\" section"     if (by_category['Genre']     || []).empty?
+    errors << "is missing a Gastgeber tag in its \"#{ABOUT_HEADING}\" section" if (by_category['Gastgeber'] || []).empty?
 
     return if errors.empty?
     abort "#{name}: #{errors.join('; ')}"

@@ -50,7 +50,7 @@ RSpec.describe 'HTML golden files' do
     expect(connells['data-genre']).to     eq('Rock')
     expect(connells['data-gastgeber']).to eq('Josua')
     expect(across['data-gastgeber']).to   eq('Josua,Monika') # a comma-separated Gastgeber line splits into one value per name, rejoined here
-    expect(riptide['data-gastgeber']).to  be_nil # Gastgeber is optional, unlike Sprache/Genre
+    expect(riptide['data-gastgeber']).to  eq('Daniel')
   end
 
   it 'drops the Introduction from the TOC entirely — it has no song/tags behind it' do

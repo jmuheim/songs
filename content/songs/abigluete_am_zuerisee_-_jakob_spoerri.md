@@ -4,6 +4,7 @@
 
 - Sprache: Mundart
 - Genre: Traditionell
+- Gastgeber: Josua, Monika
 - Transponiert von F-Dur nach C-Dur
 - [Noten-Quelle](https://kuv.ch/wp-content/uploads/2018/08/Abigluete_neue_Noten-1.pdf)
 

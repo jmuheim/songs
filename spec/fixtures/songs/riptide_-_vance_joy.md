@@ -4,6 +4,7 @@
 
 - Sprache: Englisch
 - Genre: Mantra
+- Gastgeber: Daniel
 
 ## Strophe 1
 

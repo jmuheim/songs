@@ -5,6 +5,7 @@
 - Capo: 1. Bund
 - Sprache: Englisch
 - Genre: Pop
+- Gastgeber: Josua, Monika
 - [Tab-Quelle](https://tabs.ultimate-guitar.com/tab/bob-marley/one-love-people-get-ready-chords-641253)
 
 ## Intro

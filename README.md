@@ -80,7 +80,7 @@ GitHub Actions runs the whole suite on every push to `master` and on every pull 
 
 Add a Markdown file to `content/songs/`, named after its own H1: lowercase the `Title - Artist` heading, drop any `.`/`,`/`'`, transliterate umlauts (`ä`→`ae`, `ö`→`oe`, `ü`→`ue`, `ß`→`ss`), and turn spaces into underscores, e.g. `# Kiss the Earth - Ajeet` → `kiss_the_earth_-_ajeet.md`, `# Über den Wolken - Reinhard Mey` → `ueber_den_wolken_-_reinhard_mey.md`. Drop the artist (just `Title`, no file suffix) for a traditional/folk song with nobody specific to credit. Chords go inline as `[Am]`, `[G7]`, etc.
 
-Every song needs an `## Infos über das Lied` section at the top with its Sprache (language) and Genre tags plus its resource links, one per list item:
+Every song needs an `## Infos über das Lied` section at the top with its Sprache (language), Genre and Gastgeber (host) tags plus its resource links, one per list item:
 
 ```markdown
 # Kiss the Earth - Ajeet
@@ -89,6 +89,7 @@ Every song needs an `## Infos über das Lied` section at the top with its Sprach
 
 - Sprache: Englisch
 - Genre: Mantra
+- Gastgeber: Josua, Monika
 - [Lied auf YouTube](https://youtube.com/...)
 
 ## Strophe 1
@@ -96,7 +97,7 @@ Every song needs an `## Infos über das Lied` section at the top with its Sprach
 ...
 ```
 
-The tags and links show in the song's „Infos über das Lied", a dialog opened by ℹ️ on its title slide (together with, if present, a Spielhinweise section — see `CLAUDE.md`) and drive the Sprache/Genre filter dropdowns on the table of contents — pick a language and/or a genre to narrow the list (the two combine), „Zurücksetzen" to clear both. At least one Sprache and one Genre tag are **required**: the build aborts on a song missing either. Tags are free text, so pick a vocabulary and keep it consistent (e.g. `Deutsch`, `Englisch`, `Mundart` for the Sprache; `Pop`, `Rock`, `Schlager`, `Country`, `Traditionell`, `Mantra`, `Kids` for the Genre). A song in more than one genre names them on its one Genre line, comma-separated: `- Genre: Traditionell, Kids`.
+The tags and links show in the song's „Infos über das Lied", a dialog opened by ℹ️ on its title slide (together with, if present, a Spielhinweise section — see `CLAUDE.md`) and drive the Sprache/Genre filter dropdowns on the table of contents — pick a language and/or a genre to narrow the list (the two combine), „Zurücksetzen" to clear both. The Gastgeber names whoever hosts the evening the song is meant for (`Josua`, or `Josua, Monika` for more than one), for the table of contents' „Lieder von". At least one Sprache, one Genre and one Gastgeber tag are **required**: the build aborts on a song missing any of them. Tags are free text, so pick a vocabulary and keep it consistent (e.g. `Deutsch`, `Englisch`, `Mundart` for the Sprache; `Pop`, `Rock`, `Schlager`, `Country`, `Traditionell`, `Mantra`, `Kids` for the Genre). A song in more than one genre names them on its one Genre line, comma-separated: `- Genre: Traditionell, Kids`.
 
 Nothing but blank lines may sit between the H1 and the first H2 — a capo note or any other aside goes into the `## Infos über das Lied` list instead (e.g. `- Capo: 3. Bund`); the build aborts otherwise.
 

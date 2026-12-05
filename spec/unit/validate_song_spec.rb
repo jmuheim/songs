@@ -3,7 +3,7 @@ require_relative '../../lib/build_helpers'
 RSpec.describe 'BuildHelpers#validate_song!' do
   include BuildHelpers
 
-  ABOUT = "## Infos über das Lied\n\n- Sprache: Englisch\n- Genre: Pop\n\n"
+  ABOUT = "## Infos über das Lied\n\n- Sprache: Englisch\n- Genre: Pop\n- Gastgeber: Josua\n\n"
 
   def valid_content
     "# My Song\n\n#{ABOUT}## Strophe\n\nLyrics here\n"
@@ -68,34 +68,44 @@ RSpec.describe 'BuildHelpers#validate_song!' do
     end
   end
 
-  describe 'Sprache/Genre tags' do
+  describe 'Sprache/Genre/Gastgeber tags' do
     it 'rejects a song with no "Infos über das Lied" section at all' do
       expect_abort(
         "# My Song\n\n## Strophe\n\nLyrics\n",
-        'is missing a Sprache tag in its "Infos über das Lied" section; is missing a Genre tag in its "Infos über das Lied" section'
+        'is missing a Sprache tag in its "Infos über das Lied" section; is missing a Genre tag in its "Infos über das Lied" section; ' \
+        'is missing a Gastgeber tag in its "Infos über das Lied" section'
       )
     end
 
     it 'rejects a song missing the Genre tag' do
       expect_abort(
-        "# My Song\n\n## Infos über das Lied\n\n- Sprache: Englisch\n\n## Strophe\n\nLyrics\n",
+        "# My Song\n\n## Infos über das Lied\n\n- Sprache: Englisch\n- Gastgeber: Josua\n\n## Strophe\n\nLyrics\n",
         'is missing a Genre tag in its "Infos über das Lied" section'
       )
     end
 
     it 'rejects a song missing the Sprache tag' do
       expect_abort(
-        "# My Song\n\n## Infos über das Lied\n\n- Genre: Pop\n\n## Strophe\n\nLyrics\n",
+        "# My Song\n\n## Infos über das Lied\n\n- Genre: Pop\n- Gastgeber: Josua\n\n## Strophe\n\nLyrics\n",
         'is missing a Sprache tag in its "Infos über das Lied" section'
       )
     end
 
-    it 'accepts a song with both tags present' do
+    # Every song is earmarked for someone's evening: one with no Gastgeber
+    # hides from a session's list as soon as its host unticks anybody
+    it 'rejects a song missing the Gastgeber tag' do
+      expect_abort(
+        "# My Song\n\n## Infos über das Lied\n\n- Sprache: Englisch\n- Genre: Pop\n\n## Strophe\n\nLyrics\n",
+        'is missing a Gastgeber tag in its "Infos über das Lied" section'
+      )
+    end
+
+    it 'accepts a song with all three tags present' do
       expect_valid(valid_content)
     end
 
-    it 'accepts a Sprache/Genre value this book has never seen before (category comes from the label, not a fixed vocabulary)' do
-      expect_valid("# My Song\n\n## Infos über das Lied\n\n- Sprache: Spanisch\n- Genre: Traditionell\n\n## Strophe\n\nLyrics\n")
+    it 'accepts a Sprache/Genre/Gastgeber value this book has never seen before (category comes from the label, not a fixed vocabulary)' do
+      expect_valid("# My Song\n\n## Infos über das Lied\n\n- Sprache: Spanisch\n- Genre: Traditionell\n- Gastgeber: Vreni\n\n## Strophe\n\nLyrics\n")
     end
   end
 

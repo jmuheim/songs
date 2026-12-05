@@ -8,11 +8,11 @@ require 'capybara/rspec'
 # filtering within a category and AND across categories. Riptide
 # (Englisch/Mantra) is the fixture for split_song_artist's "Title - Artist"
 # H1 (see spec/unit/split_song_artist_spec.rb); it's Englisch too but tagged
-# with its own Genre so it never joins the Pop/Rock sets above, and carries no
-# Gastgeber at all (the untagged case). Gastgeber itself is Josua =
-# {74-75, Across}, Monika = {Across, I Have a Dream}, Daniel = {Imagine} —
-# Josua and Monika overlap on Across so checking both exercises the OR
-# combination, and Daniel is disjoint from both.
+# with its own Genre so it never joins the Pop/Rock sets above. Gastgeber
+# itself is Josua = {74-75, Across}, Monika = {Across, I Have a Dream},
+# Daniel = {Imagine, Riptide} — Josua and Monika overlap on Across so
+# checking both exercises the OR combination, and Daniel is disjoint from
+# both.
 RSpec.describe 'TOC tag filter', :js, type: :feature do
   before(:all) do
     FixtureBuilder.build!
@@ -123,15 +123,15 @@ RSpec.describe 'TOC tag filter', :js, type: :feature do
     expect(visible_entries).to include('74-75 - The Connells') # filters cleared, back to everything
   end
 
-  it 'hides untagged entries while a Gastgeber is unchecked, and checks every Gastgeber again on „Zurücksetzen"' do
+  it 'checks every Gastgeber again on „Zurücksetzen"' do
     open_gastgeber
     uncheck 'Josua'
     uncheck 'Monika'
     close_gastgeber
-    expect(visible_entries).to eq(['Imagine - John Lennon']) # Riptide has no Gastgeber at all
+    expect(visible_entries).to eq(['Imagine - John Lennon', 'Riptide - Vance Joy']) # Daniel's
 
     click_button 'Zurücksetzen'
-    expect(visible_entries).to include('Riptide - Vance Joy')
+    expect(page).to have_css(VISIBLE_ENTRY, count: 5, visible: :all)
     expect(page).to have_css('#toc-filter-gastgeber-open', text: 'Lieder von: Alle')
     open_gastgeber
     expect(page).to have_checked_field('Josua')

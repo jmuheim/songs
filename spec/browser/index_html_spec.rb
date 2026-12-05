@@ -2672,7 +2672,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       end
 
       # The fixture's Gastgeber: Josua = {74-75, Across}, Monika = {Across,
-      # I Have a Dream}, Daniel = {Imagine}; Riptide names none.
+      # I Have a Dream}, Daniel = {Imagine, Riptide}.
       it 'the host picks whose songs the evening has, at login, and every list in the session shows only those' do
         button = '#toc-filter-gastgeber-open'
 
@@ -2684,8 +2684,8 @@ RSpec.describe 'index.html', :js, type: :feature do
           secret = session_secret
           click_link 'Inhaltsverzeichnis'
           expect(page).to have_css('#TOC.present')
-          wait_for_js("document.querySelectorAll('#TOC nav li:not(.toc-hidden)').length === 1")
-          expect(toc_entries).to eq(['Imagine - John Lennon'])
+          wait_for_js("document.querySelectorAll('#TOC nav li:not(.toc-hidden)').length === 2")
+          expect(toc_entries).to eq(['Imagine - John Lennon', 'Riptide - Vance Joy'])
           expect(page).to have_css(button, text: 'Lieder von: Daniel')
         end
 
@@ -2695,7 +2695,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_css('#TOC.present')
           # The host's choice arrives with its heartbeat, and is not the guest's to change
           expect(page).to have_css(button, text: 'Lieder von: Daniel')
-          expect(toc_entries).to eq(['Imagine - John Lennon'])
+          expect(toc_entries).to eq(['Imagine - John Lennon', 'Riptide - Vance Joy'])
           click_button('Lieder von')
           within('#gastgeber-modal') do
             expect(page).to have_css('#gastgeber-info', text: 'Der Gastgeber wählt für alle')
@@ -2715,7 +2715,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         using_session(:guest) do
           expect(page).to have_css(button, text: 'Lieder von: Daniel, Monika')
           expect(toc_entries).to contain_exactly(
-            'Across the universe - Beatles', 'I Have a Dream - ABBA', 'Imagine - John Lennon'
+            'Across the universe - Beatles', 'I Have a Dream - ABBA', 'Imagine - John Lennon', 'Riptide - Vance Joy'
           )
         end
 
@@ -2740,7 +2740,7 @@ RSpec.describe 'index.html', :js, type: :feature do
           end
         end
         using_session(:guest) do
-          expect(page).to have_css(button, text: 'Lieder von: Alle') # all of them: no filter, and Riptide, who has no Gastgeber, is back
+          expect(page).to have_css(button, text: 'Lieder von: Alle') # all of them: no filter, 74-75 is back
           expect(toc_entries.size).to eq(5)
 
           # Out of the session, the checkboxes are a filter of the guest's own again, all checked
@@ -2760,7 +2760,7 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       # The fixture's tags: 74-75 is Deutsch/Rock (Josua's), Across the
       # universe and I Have a Dream Englisch/Pop (Josua's and Monika's),
-      # Imagine Englisch/Pop (Daniel's), Riptide Englisch/Mantra (nobody's).
+      # Imagine Englisch/Pop and Riptide Englisch/Mantra (Daniel's).
       it 'the host filters Sprache and Genre for the whole session too; the guests filter only where the host has not' do
         button = '#toc-filter-gastgeber-open'
 
