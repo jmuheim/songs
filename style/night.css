@@ -828,7 +828,8 @@ body.theme-light #multiplex-status-button.multiplex-following::before {
    they are. Each is 1em in from its edge and 4.8em and its 2px borders
    wide, at the body's 16px; the toast keeps half a rem from them. A longer
    one wraps, growing upward. It rises with them in the iPhone's kept
-   Vollbild (--runway-lift). */
+   Vollbild (--runway-lift). Ringed in the background's colour (black in
+   Dunkel), or it merged with a title in the links' colour behind it. */
 #multiplex-toast {
   position: fixed;
   left: 50%;
@@ -841,7 +842,7 @@ body.theme-light #multiplex-status-button.multiplex-following::before {
   padding: 0.35em 1em;
   transform: translateX(-50%);
   background: var(--r-link-color);
-  border: none;
+  border: 2px solid var(--r-background-color);
   border-radius: 0.6em;
   color: var(--r-background-color);
   font-family: sans-serif;

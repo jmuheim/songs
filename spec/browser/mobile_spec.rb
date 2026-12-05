@@ -77,6 +77,13 @@ RSpec.describe 'mobile layout', :js, type: :feature do
       JS
       expect(in_toast).to be false
       expect(page.evaluate_script("['multiplex-status-button', 'open-settings'].map(function (id) { return document.getElementById(id).getBoundingClientRect().bottom; })")).to eq(bottoms)
+      # Ringed in the background's colour, or it merged with a title in the
+      # links' colour behind it
+      ring, background = page.evaluate_script(<<~JS)
+        (function (style) { return [style.borderTopWidth + ' ' + style.borderTopStyle + ' ' + style.borderTopColor, getComputedStyle(document.body).backgroundColor]; })(
+          getComputedStyle(document.getElementById('multiplex-toast')))
+      JS
+      expect(ring).to eq("2px solid #{background}")
 
       page.driver.browser.resize(width: 1280, height: 800)
       load_presentation
