@@ -16,7 +16,8 @@
 # instead.
 #
 # The song book lives at lied.li, in the server's directory of that name.
-# www.lied.li reads this file too, and the rule below sends it to lied.li.
+# www.lied.li, a symlink to that directory, reads this file too, and the rule
+# below sends it to lied.li.
 # 301: lied.li is the address for good, and a browser keeps it so.
 #
 # Brotli: ./build writes a .br beside index.html, sw.js and every script and
