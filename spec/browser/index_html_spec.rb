@@ -415,21 +415,38 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('#open-settings')
     end
 
-    it 'shows them with their labels at first, fades them out, brings them back on a tap anywhere, a moving mouse, the focus or a scroll of the TOC, but not on a swipe or a tap on a chord, and puts them away on the next tap' do
+    # The fade's delay twice over, counted in the page: nothing is to happen
+    # meanwhile, so there is no state to wait for
+    def after_a_while
+      page.evaluate_async_script("var done = arguments[0]; setTimeout(function () { done(document.body.classList.contains('controls-idle')); }, 1200)")
+    end
+
+    it 'stays up but for a live scroll, its labels shown at first; in one fades them out, brings them back on a tap anywhere, a moving mouse, the focus or a scroll of the TOC, but not on a swipe or a tap on a chord, and puts them away on the next tap' do
       # At first with their labels, to say what they are
       expect(page).to have_visible('#open-settings')
       expect(tooltip_shown?('go-to-toc')).to be true
       expect(tooltip_shown?('open-settings')).to be true
 
-      # Then they fade, the chevrons with them. The labels fade with the
-      # buttons, their children, and go only once the fade is over (they used
-      # to vanish at once, the buttons still there), and are gone for good
-      wait_until_idle
-      expect(page).to have_no_css('#go-to-toc')
-      expect(page).to have_no_css('.reveal .controls')
-      expect(tooltip_shown?('go-to-toc')).to be true
+      # Then the labels go, and the buttons stay: most people at a test
+      # evening never knew how to bring them back. Neither a tap nor time
+      # puts them away
+      wait_for_js("!document.body.classList.contains('controls-intro')", timeout: 4)
       expect(page).to have_no_css('body.controls-intro', visible: :all)
       expect(tooltip_shown?('go-to-toc')).to be false
+      expect(page).to have_visible('#open-settings')
+      expect(page).to have_visible('.reveal .controls')
+      finger_tap(640, 700)
+      expect(after_a_while).to be false
+      expect(page).to have_visible('#open-settings')
+
+      # While a song is live-scrolled, they fade: the lyrics are read, and the
+      # deck moves by itself. For the scroller (as here) and the room alike.
+      # The chevrons nobody sees there anyway
+      log_in_as_host
+      go_to_first_song
+      start_live(mode: :self)
+      wait_until_idle
+      expect(page).to have_no_css('#go-to-toc')
 
       # A tap where ⚙️ was only brings them back: faded, it lets the tap
       # through to the slide. The next one opens it.
@@ -454,7 +471,6 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.driver.browser.mouse.move(x: 600, y: 400)
       page.driver.browser.mouse.move(x: 620, y: 420)
       expect(page).to have_visible('#open-settings')
-      expect(page).to have_visible('.reveal .controls')
 
       # 🔥 stays while its connection is down, or nobody would notice
       wait_until_idle
@@ -510,6 +526,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       finger_swipe('#TOC nav li a', -200)
       wait_for_js("document.getElementById('TOC').scrollTop > 0")
       expect(page.evaluate_script("document.getElementById('TOC').scrollTop")).to be > 0
+      expect(page).to have_visible('#open-settings')
+
+      # The live scroll ended, they are back for good. 🔥 pressed from
+      # script: it may have faded again by the time a click reached it
+      page.execute_script("document.getElementById('multiplex-status-button').click()")
+      within('#multiplex-info-modal') { click_button('Live-Scrollen beenden') }
+      expect(idle?).to be false
+      expect(after_a_while).to be false
       expect(page).to have_visible('#open-settings')
     end
   end

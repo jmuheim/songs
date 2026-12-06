@@ -654,46 +654,64 @@
     }, true);
   })();
 
-  // The corner buttons, and a desktop's chevrons, fade out a few seconds after
-  // the page loads, the first time with their labels shown. A tap anywhere, a
-  // mouse that moves, the keyboard's focus on one or a scroll of the table of
+  // The corner buttons stay up, but for while a song is live-scrolled
+  // (`cornerControls.fade`, from the multiplex code below): at a test evening
+  // most people had trouble with buttons that went by themselves, and never
+  // knew how to bring them back. The first time they show, their labels show
+  // too, for a few seconds. In a live scroll the buttons fade out a few
+  // seconds after they last showed: the lyrics are read, and the deck moves
+  // by itself or by a swipe (the chevrons nobody sees there anyway). A tap anywhere, a mouse
+  // that moves, the keyboard's focus on one or a scroll of the table of
   // contents brings them back, to fade again (night.css); a finger's next tap
   // puts them away at once, quickly. A swipe or a key that pages doesn't:
   // they would be up on every slide. Nor does a tap that does something of
   // its own, on a chord, a link or the TOC's filter, or one that closes a
   // chord's fingering (chords.js closes it on any click). Faded, they let a
   // tap through to the slide, so one on an invisible ⚙️ only brings them back.
+  // See decisions/2026-12-06-the-corner-buttons-stay-but-for-a-live-scroll.md.
   (function() {
-    if (window.CONTROLS_STAY) return; // the specs, but the one about this
+    var stay = !!window.CONTROLS_STAY; // the specs, but the one about this
     var ms = window.CONTROLS_MS || { first: 5000, again: 3000 }; // which shortens these
     var ACTS = 'a, button, select, input, label, #chord-tooltip';
-    var body = document.body, timer = null, introTimer = null, down = null, downOn = null, acts = false, mouse = null;
+    var body = document.body, active = false, timer = null, introTimer = null, down = null, downOn = null, acts = false, mouse = null;
+    // The labels of the intro go after a while, slowly, or as quickly as the
+    // buttons they belong to are put away (night.css: 1 s, 0.2 s)
+    function endIntro() {
+      clearTimeout(introTimer);
+      introTimer = null;
+      body.classList.remove('controls-intro', 'controls-intro-end');
+    }
+    function introEnds(quick) {
+      if (!body.classList.contains('controls-intro')) return;
+      body.classList.add('controls-intro-end');
+      clearTimeout(introTimer);
+      introTimer = setTimeout(endIntro, quick ? 250 : 1100);
+    }
     function rest(quick) {
       clearTimeout(timer);
       body.classList.toggle('controls-dismissed', quick);
       body.classList.add('controls-idle');
-      // The labels of the intro are the buttons' children and fade with them:
-      // they stay until the fade is over (night.css: 1 s, 0.2 s dismissed),
-      // or they would vanish while the buttons are still there
-      if (body.classList.contains('controls-intro')) {
-        clearTimeout(introTimer);
-        introTimer = setTimeout(endIntro, quick ? 250 : 1100);
-      }
-    }
-    function endIntro() {
-      clearTimeout(introTimer);
-      introTimer = null;
-      body.classList.remove('controls-intro');
+      introEnds(quick);
     }
     function wake(delay) {
       // Coming back mid-fade: the labels have had their time
-      if (introTimer) endIntro();
+      if (body.classList.contains('controls-intro-end')) endIntro();
       body.classList.remove('controls-idle');
       clearTimeout(timer);
       timer = setTimeout(function() { rest(false); }, delay || ms.again);
     }
+    window.cornerControls = {
+      fade: function(on) {
+        if (stay || on === active) return;
+        active = on;
+        if (on) return wake();
+        clearTimeout(timer);
+        body.classList.remove('controls-idle', 'controls-dismissed');
+      }
+    };
+    if (stay) return;
     body.classList.add('controls-intro');
-    wake(ms.first);
+    introTimer = setTimeout(function() { introEnds(false); }, ms.first);
     // Capture phase, on window: before Reveal or a live scroll's swipe guard
     window.addEventListener('pointerdown', function(e) {
       down = { x: e.clientX, y: e.clientY };
@@ -704,7 +722,7 @@
       var tap = down && Math.abs(e.clientX - down.x) < 10 && Math.abs(e.clientY - down.y) < 10;
       // A finger's tap while they're up puts them away. A mouse's click keeps
       // them up: its next move would bring them back anyway.
-      if ((tap || e.pointerType === 'mouse') && !acts) {
+      if (active && (tap || e.pointerType === 'mouse') && !acts) {
         if (e.pointerType !== 'mouse' && !body.classList.contains('controls-idle')) rest(true);
         else wake();
       }
@@ -714,20 +732,20 @@
     // browser picks the click's target only after pointerup, when that one is
     // back. So a click on a button the pointer didn't come down on is dropped.
     window.addEventListener('click', function(e) {
-      var ctrl = e.detail > 0 && e.target.closest('.ctrl, .reveal .controls');
+      var ctrl = active && e.detail > 0 && e.target.closest('.ctrl');
       if (ctrl && downOn && !ctrl.contains(downOn)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     // A mouse that moved, not one Chrome reports again as the page moves under it
     window.addEventListener('pointermove', function(e) {
       if (e.pointerType !== 'mouse') return;
-      if (mouse && (mouse.x !== e.screenX || mouse.y !== e.screenY)) wake();
+      if (active && mouse && (mouse.x !== e.screenX || mouse.y !== e.screenY)) wake();
       mouse = { x: e.screenX, y: e.screenY };
     }, true);
-    document.addEventListener('focusin', function(e) { if (e.target.closest('.controls-group')) wake(); });
+    document.addEventListener('focusin', function(e) { if (active && e.target.closest('.controls-group')) wake(); });
     // The table of contents is where a song is picked, not a page turned:
     // whoever scrolls it is looking for something, 🔥 or ⚙️ perhaps. Capture
     // phase: a scroll doesn't bubble.
-    document.addEventListener('scroll', function(e) { if (e.target.id === 'TOC') wake(); }, true);
+    document.addEventListener('scroll', function(e) { if (active && e.target.id === 'TOC') wake(); }, true);
   })();
 </script>
 
@@ -1453,6 +1471,9 @@ window.addEventListener('load', function() {
     // an unwanted flash). The scroller keeps it: it is its way to the next
     // song, the whole room following it there.
     goToTocLink.hidden = mode === 'follower';
+    // The corner buttons stay up, but for a live scroll, for the scroller
+    // and the room alike: the lyrics are read, and the deck moves by itself
+    if (window.cornerControls) cornerControls.fade(mode !== 'free');
     // Whoever scrolls keeps the up and down chevrons, invisible (night.css):
     // with a screen reader on, the swipes are its own, and the chevrons the
     // only way to scroll the song (screen-reader.js).

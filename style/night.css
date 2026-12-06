@@ -303,31 +303,38 @@ body.controls-intro .controls-bottom .ctrl > .visually-hidden::before {
   bottom: -0.4rem;
 }
 
-/* A few seconds after they last showed, the buttons and the chevrons fade
-   out (body-controls.html), slowly, and come back quickly. Faded, they let a
-   tap through to the slide, which brings them back. One the mouse is on, or
-   the keyboard's focus, stays; so does 🔥 while its connection is down, or
-   nobody would notice. Faded by their opacity, so a screen reader still finds
-   them. */
-.ctrl,
-.reveal .controls {
+/* The intro's labels go by themselves after a few seconds, the buttons
+   stay (body-controls.html): slowly, or as quickly as the buttons they
+   belong to are put away. Not the one under the mouse or the keyboard's
+   focus, which is a tooltip by then. */
+body.controls-intro-end .ctrl:not(.tooltip-hover, :focus-visible) > .visually-hidden {
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+body.controls-intro-end.controls-dismissed .ctrl > .visually-hidden {
+  transition-duration: 0.2s;
+}
+
+/* In a live scroll, a few seconds after they last showed, the buttons fade
+   out (body-controls.html), slowly, and come back quickly. Faded, they let
+   a tap through to the slide, which brings them back. One the mouse is on,
+   or the keyboard's focus, stays; so does 🔥 while its connection is down,
+   or nobody would notice. Faded by their opacity, so a screen reader still
+   finds them. The chevrons need none of this: in a live scroll nobody sees
+   them anyway (whoever scrolls has them invisible, below, a follower none). */
+.ctrl {
   transition: opacity 0.2s ease;
 }
 
-body.controls-idle .ctrl:not(.tooltip-hover, :focus-visible, .multiplex-disconnected),
-body.controls-idle .reveal .controls {
+body.controls-idle .ctrl:not(.tooltip-hover, :focus-visible, .multiplex-disconnected) {
   opacity: 0;
   pointer-events: none;
   transition: opacity 1s ease;
 }
 
-body.controls-idle .reveal .controls button {
-  pointer-events: none;
-}
-
 /* Put away by a tap, they go as quickly as they came */
-body.controls-idle.controls-dismissed .ctrl,
-body.controls-idle.controls-dismissed .reveal .controls {
+body.controls-idle.controls-dismissed .ctrl {
   transition-duration: 0.2s;
 }
 
@@ -677,11 +684,10 @@ body.live-scroller .reveal .controls .navigate-right {
 }
 
 /* The keyboard's focus on a chevron shows them, wherever they are invisible:
-   the selectors of every rule above that hides them, and of the fade's.
-   reveal.css takes the buttons' outline away, so they get the ring the table
-   of contents' controls have. */
+   the selectors of every rule above that hides them. reveal.css takes the
+   buttons' outline away, so they get the ring the table of contents'
+   controls have. */
 .reveal .controls:has(:focus-visible),
-body.controls-idle .reveal .controls:has(:focus-visible),
 body.live-scroller .reveal .controls:has(:focus-visible) {
   opacity: 1;
 }
