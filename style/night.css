@@ -400,6 +400,18 @@ section#TOC > .slide-content {
   align-self: flex-start;
 }
 
+/* Scrolled to its end, the last songs stand clear of 🔥 and ⚙️ below them:
+   as high as those (a 3rem icon, its padding and border) and their 1rem off
+   the edge, risen in the iPhone's Vollbild. Under ⚙️ the last song's ⭐ took
+   no tap. A block of its own, not padding: the sticky filter bar stays in
+   its containing block's content, and was pushed off the top by the padding
+   at the list's end. */
+section#TOC > .slide-content::after {
+  content: "";
+  display: block;
+  height: calc(5rem + var(--runway-lift, 0px));
+}
+
 section#TOC::-webkit-scrollbar {
   width: .3em;
 }

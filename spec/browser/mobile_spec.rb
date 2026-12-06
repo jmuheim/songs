@@ -295,5 +295,36 @@ RSpec.describe 'mobile layout', :js, type: :feature do
       )
       expect(height_style.to_f).to be > 0
     end
+
+    # Under ⚙️ (and 🔥) the last songs' ⭐ took no tap: scrolled to its end,
+    # the list leaves them room. The fixture's five songs fit any screen, so
+    # the list is made as long as the book's, by copies of its rows
+    it 'scrolls the last song clear of the bottom corners' do
+      [[1280, 800], [375, 667]].each do |width, height|
+        page.driver.browser.resize(width: width, height: height)
+        load_presentation
+        page.execute_script('Reveal.slide(1)')
+        expect(page).to have_css('section#TOC.present')
+        hits = page.evaluate_script(<<~JS)
+          (function () {
+            var toc = document.getElementById('TOC'), list = toc.querySelector('ol');
+            var rows = Array.prototype.slice.call(list.children);
+            for (var i = 0; i < 16; i++) rows.forEach(function (row) { list.appendChild(row.cloneNode(true)); });
+            toc.scrollTop = toc.scrollHeight;
+            if (toc.scrollTop === 0) return 'no scroll'; // else this proves nothing
+            var stars = toc.querySelectorAll('ol li button.song-wish');
+            var star = stars[stars.length - 1].getBoundingClientRect();
+            var corners = ['multiplex-status-button', 'open-settings'].map(function (id) { return document.getElementById(id).getBoundingClientRect(); });
+            return {
+              tapped: !!document.elementFromPoint(star.right - 8, star.top + star.height / 2).closest('button.song-wish'),
+              clear: corners.every(function (c) { return star.bottom <= c.top; })
+            };
+          })()
+        JS
+        expect(hits).to eq('tapped' => true, 'clear' => true), "at #{width}×#{height}"
+      end
+    ensure
+      page.driver.browser.resize(width: 1280, height: 800)
+    end
   end
 end
