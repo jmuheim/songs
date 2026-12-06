@@ -303,6 +303,39 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_heart(toc_heart(CONNELLS), pressed: true, count: '1.', visible: :all)
     expect(page).to have_visible('#playlist-modal') # a drag is no click on the backdrop
 
+    # Let go of above the list, to put a song first: the row moved in the
+    # document lost the pointer it held captured, the drag was never told,
+    # and hung until the dialog closed
+    from = point_of('#playlist-list li:nth-child(3) .playlist-grip')
+    to = point_of('#playlist-title')
+    mouse.move(x: from[0], y: from[1])
+    mouse.down
+    mouse.move(x: to[0], y: to[1], steps: 8)
+    mouse.up
+    expect_playlist('Imagine - John Lennon', '74-75 - The Connells', 'Riptide - Vance Joy')
+    expect(page).to have_no_css('.playlist-dragging')
+
+    # Held below a list that scrolls, it scrolls to the list's end and no
+    # further: a row moved past the end widened what there was to scroll,
+    # and the list scrolled on after it for good. Made low, so it scrolls.
+    # The frames are counted in the page: there is no state to wait for
+    page.execute_script("document.getElementById('playlist-list').style.cssText = 'flex: none; height: 3em'")
+    content = page.evaluate_script("document.getElementById('playlist-list').scrollHeight")
+    expect(content).to be > page.evaluate_script("document.getElementById('playlist-list').clientHeight") # else this proves nothing
+    from = point_of('#playlist-list li:nth-child(1) .playlist-grip')
+    to = point_of('#playlist-start')
+    mouse.move(x: from[0], y: from[1])
+    mouse.down
+    mouse.move(x: to[0], y: to[1], steps: 8)
+    scrolled = page.evaluate_async_script(<<~JS)
+      var done = arguments[0], list = document.getElementById('playlist-list'), frames = 60;
+      (function wait() { if (--frames) requestAnimationFrame(wait); else done([list.scrollHeight, list.scrollTop + list.clientHeight]); })();
+    JS
+    expect(scrolled).to eq([content, content])
+    mouse.up
+    expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy', 'Imagine - John Lennon')
+    page.execute_script("document.getElementById('playlist-list').style.cssText = ''")
+
     # ✕ takes a song off, its star with it
     click_button('Imagine - John Lennon entfernen')
     expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy')

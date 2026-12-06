@@ -2705,19 +2705,29 @@ window.addEventListener('load', function() {
   // as its middle passes theirs; let go, the order is taken. Held near the
   // list's top or bottom edge, the list scrolls. touch-action: none on the
   // grip (night.css) keeps a finger's drag from scrolling the list instead.
+  // The row itself never moves in the document, the others move round it:
+  // moved, it lost the pointer it held captured, and a drag let go of above
+  // the list (to put a song first) was never told, and hung until the dialog
+  // closed. Nor does it leave the list: a row moved past its end widened
+  // what there is to scroll, and the list scrolled on after it for good.
   function naturalTop(li) {
     return playlistList.getBoundingClientRect().top + playlistList.clientTop + li.offsetTop - playlistList.scrollTop;
   }
 
   function dragTo(y) {
-    var li = dragging.li, middle = y - dragging.offset + li.offsetHeight / 2, next, prev;
-    while ((next = li.nextElementSibling) && middle > naturalTop(next) + next.offsetHeight / 2) {
+    var li = dragging.li, first = playlistList.firstElementChild, last = playlistList.lastElementChild;
+    var top = Math.min(Math.max(y - dragging.offset, naturalTop(first)),
+                       naturalTop(last) + last.offsetHeight - li.offsetHeight);
+    // At an end of the list, its middle reaches the end row's, and no
+    // further: reaching it is enough
+    var middle = top + li.offsetHeight / 2, next, prev;
+    while ((next = li.nextElementSibling) && middle >= naturalTop(next) + next.offsetHeight / 2) {
       playlistList.insertBefore(next, li);
     }
-    while ((prev = li.previousElementSibling) && middle < naturalTop(prev) + prev.offsetHeight / 2) {
-      playlistList.insertBefore(li, prev);
+    while ((prev = li.previousElementSibling) && middle <= naturalTop(prev) + prev.offsetHeight / 2) {
+      playlistList.insertBefore(prev, li.nextElementSibling);
     }
-    li.style.transform = 'translateY(' + (y - dragging.offset - naturalTop(li)) + 'px)';
+    li.style.transform = 'translateY(' + (top - naturalTop(li)) + 'px)';
   }
 
   function dragFrame() {
@@ -2750,12 +2760,15 @@ window.addEventListener('load', function() {
     li.classList.add('playlist-dragging');
     dragFrame();
   });
-  playlistList.addEventListener('pointermove', function(e) {
+  // On the document, wherever the pointer is let go: a pointer the row holds
+  // captured comes by the list, but should the browser let go of it, it
+  // would come by wherever it is
+  document.addEventListener('pointermove', function(e) {
     if (!dragging || e.pointerId !== dragging.id) return;
     dragging.y = e.clientY;
     dragTo(e.clientY);
   });
-  playlistList.addEventListener('pointerup', function(e) {
+  document.addEventListener('pointerup', function(e) {
     if (!dragging || e.pointerId !== dragging.id) return;
     var slug = stopDragging().dataset.song;
     var order = Array.prototype.map.call(playlistList.children, function(row) { return row.dataset.song; });
@@ -2769,7 +2782,7 @@ window.addEventListener('load', function() {
     stopDragging();
     renderPlaylist(true);
   }
-  playlistList.addEventListener('pointercancel', cancelDrag);
+  document.addEventListener('pointercancel', cancelDrag);
   playlistModal.addEventListener('close', function(e) { cancelDrag(e); });
 
   // The guests' hearts count, or the host's playlist alone: for the session
