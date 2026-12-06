@@ -117,11 +117,27 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     end
   end
 
+  # A finger's drag from the middle of `from` to the point `to`, through CDP's
+  # touches (the browser's own, which scroll and are captured). `hold`: it
+  # holds still first, long enough for a row to take it as a drag (HOLD_MS,
+  # body-controls.html): a sleep, as it is the gesture's own length, no
+  # state to wait for
+  def finger_drag(from, to, hold: false)
+    (x, y), (_, to_y) = point_of(from), to
+    cdp = page.driver.browser.page
+    cdp.command('Input.dispatchTouchEvent', type: 'touchStart', touchPoints: [{ x: x, y: y }])
+    sleep 0.5 if hold
+    (1..10).each { |i| cdp.command('Input.dispatchTouchEvent', type: 'touchMove', touchPoints: [{ x: x, y: y + (to_y - y) * i / 10.0 }]) }
+    cdp.command('Input.dispatchTouchEvent', type: 'touchEnd', touchPoints: [])
+  end
+
   # The middle of the first element `selector` finds, or its top (`top: 2`
-  # pixels below it), in the window's coordinates
-  def point_of(selector, top: nil)
+  # pixels below it) or its bottom (`bottom: 2` pixels above it), in the
+  # window's coordinates
+  def point_of(selector, top: nil, bottom: nil)
+    y = if top then "r.top + #{top}" elsif bottom then "r.bottom - #{bottom}" else 'r.top + r.height / 2' end
     page.evaluate_script(<<~JS)
-      (function (r) { return [r.left + r.width / 2, #{top ? "r.top + #{top}" : 'r.top + r.height / 2'}]; })(
+      (function (r) { return [r.left + r.width / 2, #{y}]; })(
         document.querySelector(#{selector.to_json}).getBoundingClientRect())
     JS
   end
@@ -224,7 +240,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
   end
 
-  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ (shown to the keyboard) and dragging by the ⭐ put it in order, ✕ takes a song off, „Zufällig ordnen“ shuffles it, a title opens a song; „Playlist starten“ runs it, and the select says what comes after it' do
+  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ (shown to the keyboard) and a row dragged put it in order, ✕ takes a song off, „Zufällig ordnen“ shuffles it, a title is no link; „Playlist starten“ runs it, and the select says what comes after it' do
     visit FixtureBuilder::URL_PATH
     wait_for_reveal
     go_to_toc
@@ -243,9 +259,9 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page).to have_css("#playlist-list li[data-song='#{RIPTIDE}'] .playlist-up span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true, visible: :all)
     expect(page).to have_no_css("#playlist-list li[data-song='#{CONNELLS}'] [lang]", visible: :all)
 
-    # ↑ ↓ are the keyboard's and a screen reader's (a pointer drags by the
-    # ⭐): out of sight, though in the page, until the keyboard's focus is in
-    # their row, which then stands out from edge to edge. ✕ always shows.
+    # ↑ ↓ are the keyboard's and a screen reader's (a pointer drags the
+    # row): out of sight, though in the page, until the keyboard's focus is
+    # in their row, which then stands out from edge to edge. ✕ always shows.
     shown = lambda do
       page.evaluate_script(<<~JS)
         Array.prototype.map.call(document.querySelectorAll('#playlist-list li'), function (li) {
@@ -259,9 +275,9 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     list_background = page.evaluate_script("getComputedStyle(document.getElementById('playlist-list')).backgroundColor")
     expect(shown.call).to eq([[false, false, true]] * 3)
     expect(shade.call(3)).to eq(list_background)
-    # Into Riptide's row from its title (focused from script: a click opens
-    # the song), on to its ↑ by the keyboard
-    page.execute_script("document.querySelector('#playlist-list li:nth-child(3) .playlist-song').focus()")
+    # Into Riptide's row from the ✕ before it (focused from script: a click
+    # takes its song off), on to its ↑ by the keyboard
+    page.execute_script("document.querySelector('#playlist-list li:nth-child(2) .playlist-remove').focus()")
     press(:tab)
     expect(page).to have_css('#playlist-list li:nth-child(3) .playlist-up:focus-visible')
     expect(shown.call).to eq([[false, false, true], [false, false, true], [true, true, true]])
@@ -278,8 +294,8 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page).to have_css('#playlist-status', text: 'Riptide - Vance Joy: Platz 2', visible: :all)
     expect(page).to have_css("#playlist-status span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true, visible: :all)
     expect_heart(toc_heart(RIPTIDE), pressed: true, count: '2.', visible: :all)
-    # Back over Riptide's title and Imagine's ✕ to its ↓
-    3.times { press([:shift, :tab]) }
+    # Back over Imagine's ✕ to its ↓
+    2.times { press([:shift, :tab]) }
     expect(page).to have_css("#playlist-list li[data-song='#{IMAGINE}'] .playlist-down:focus-visible")
     press(:enter)
     expect_playlist('Riptide - Vance Joy', 'Imagine - John Lennon', '74-75 - The Connells')
@@ -289,10 +305,10 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     find('#playlist-list li:nth-child(3)').hover
     expect(shade.call(3)).to eq(focused)
 
-    # Dragged by its ⭐ with a real mouse (CDP's own input, not made-up
-    # events: the row holds the pointer captured), a song goes where it is
-    # let go: the Connells to the top
-    from = point_of('#playlist-list li:nth-child(3) .playlist-grip')
+    # Dragged by its row with a real mouse (CDP's own input, not made-up
+    # events: the row holds the pointer captured), its title included, a
+    # song goes where it is let go: the Connells to the top
+    from = point_of('#playlist-list li:nth-child(3) .playlist-song')
     to = point_of('#playlist-list li:nth-child(1)', top: 2)
     mouse = page.driver.browser.mouse
     mouse.move(x: from[0], y: from[1])
@@ -336,6 +352,15 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy', 'Imagine - John Lennon')
     page.execute_script("document.getElementById('playlist-list').style.cssText = ''")
 
+    # A finger scrolls the list as well: on a row, it drags only once it has
+    # held still a moment, and on its ⭐ at once
+    finger_drag('#playlist-list li:nth-child(1) .playlist-song', point_of('#playlist-list li:nth-child(3)', bottom: 2))
+    expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy', 'Imagine - John Lennon')
+    finger_drag('#playlist-list li:nth-child(3) .playlist-song', point_of('#playlist-list li:nth-child(1)', top: 2), hold: true)
+    expect_playlist('Imagine - John Lennon', '74-75 - The Connells', 'Riptide - Vance Joy')
+    finger_drag('#playlist-list li:nth-child(1) .playlist-grip', point_of('#playlist-list li:nth-child(3)', bottom: 2))
+    expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy', 'Imagine - John Lennon')
+
     # ✕ takes a song off, its star with it
     click_button('Imagine - John Lennon entfernen')
     expect_playlist('74-75 - The Connells', 'Riptide - Vance Joy')
@@ -347,12 +372,10 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page).to have_css('#playlist-status', text: 'Zufällig geordnet', visible: :all)
     expect_heart(toc_heart(RIPTIDE), pressed: true, count: '1.', visible: :all)
 
-    # A title opens its song, the dialog closed
-    within('#playlist-list') { click_button('74-75 - The Connells') }
-    expect(page).not_to have_visible('#playlist-modal')
-    wait_for_js('Reveal.getIndices().h === 3')
-    expect(slide_indices).to eq([3, 0])
-    # Played „einfach so", not started: its end offers no way on
+    # A title is no link: the playlist plays by „Playlist starten"
+    within('#playlist-list') { expect(page).to have_no_button('74-75 - The Connells', exact: true) }
+    within('#playlist-modal') { click_button('Schliessen') }
+    # A song played „einfach so", not started: its end offers no way on
     to_the_end_of(3)
     expect(page).to have_css('section.present .next-line-end', visible: :all)
     expect(page).to have_no_css(NEXT_BUTTON)

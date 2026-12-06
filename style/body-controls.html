@@ -976,7 +976,7 @@
 </dialog>
 
 <!-- Every device's stars are its playlist, kept on it (⚙️ › „Playlist"),
-     listed here to put in order (↑ ↓, or dragged by the ⭐) and to take songs off. In
+     listed here to put in order (↑ ↓, or a row dragged) and to take songs off. In
      a session the host's counts, and the guests' waits for afterwards, which
      the dialog says only there: a phone held sideways has no room to spare.
      „Playlist starten" runs it: only then does a song's end offer „Nächstes
@@ -2557,13 +2557,15 @@ window.addEventListener('load', function() {
 
   // ---- Playlist: its dialog's list ----
   // The dialog lists this device's playlist, its stars in their order. A song
-  // moves up or down by ↑ ↓, or dragged by its ⭐ (the pointer's way; ↑ ↓ are
-  // the keyboard's and a screen reader's, shown only while the row has the
-  // keyboard's focus: night.css), comes off by ✕, and opens by its title. A
-  // song the room has played (on the host's list) wears a ✓ instead of its
-  // place. The list is built afresh only when it changed, and never while a
-  // row is dragged: the stars are counted again every few seconds.
-  // See decisions/2026-12-01-the-playlist-dialog-lists-the-songs-to-order-them.md.
+  // moves up or down by ↑ ↓, or dragged by its row (the pointer's way; ↑ ↓
+  // are the keyboard's and a screen reader's, shown only while the row has
+  // the keyboard's focus: night.css), and comes off by ✕. Its title is no
+  // link: the playlist is played by „Playlist starten", and a row is all
+  // handle. A song the room has played (on the host's list) wears a ✓
+  // instead of its place. The list is built afresh only when it changed, and
+  // never while a row is dragged: the stars are counted again every few
+  // seconds. See decisions/2026-12-01-the-playlist-dialog-lists-the-songs-to-order-them.md
+  // and decisions/2026-12-06-the-playlists-rows-are-handles-not-links.md.
   var listKey = null;
   var dragging = null; // { li, id, y, offset, frame } while a row is dragged
 
@@ -2610,8 +2612,7 @@ window.addEventListener('load', function() {
     var inBook = playlist.filter(function(slug) { return slug in songIndex; });
     if (inBook.length !== playlist.length) { playlist = inBook; savePlaylist(); }
     var playedHere = isHost ? played : [];
-    var follower = navMode === 'follower';
-    var key = playlist.join(',') + '|' + playedHere.join(',') + '|' + follower;
+    var key = playlist.join(',') + '|' + playedHere.join(',');
     if (!force && key === listKey) return;
     listKey = key;
     playlistList.textContent = '';
@@ -2621,7 +2622,7 @@ window.addEventListener('load', function() {
       var li = document.createElement('li');
       var grip = document.createElement('span');
       var mark = document.createElement('span');
-      var open = document.createElement('button');
+      var name = document.createElement('span');
       li.className = 'playlist-item' + (done ? ' playlist-played' : '');
       li.dataset.song = slug;
       grip.className = 'playlist-grip';
@@ -2630,19 +2631,17 @@ window.addEventListener('load', function() {
       mark.className = 'playlist-place';
       mark.setAttribute('aria-hidden', 'true');
       mark.textContent = done ? '✓' : ++place + '.';
-      open.type = 'button';
-      open.className = 'playlist-song';
-      open.appendChild(songNameIn(slug));
-      open.disabled = follower; // the scroller takes the room along
+      name.className = 'playlist-song';
+      name.appendChild(songNameIn(slug));
       if (done) {
         var gespielt = document.createElement('span');
         gespielt.className = 'visually-hidden';
         gespielt.textContent = ', gespielt';
-        open.appendChild(gespielt);
+        name.appendChild(gespielt);
       }
       li.appendChild(grip);
       li.appendChild(mark);
-      li.appendChild(open);
+      li.appendChild(name);
       li.appendChild(listButton('playlist-up', '↑', [songNameIn(slug), ' nach oben'], i === 0));
       li.appendChild(listButton('playlist-down', '↓', [songNameIn(slug), ' nach unten'], i === playlist.length - 1));
       li.appendChild(listButton('playlist-remove', '✕', [songNameIn(slug), ' entfernen']));
@@ -2674,12 +2673,6 @@ window.addEventListener('load', function() {
     if (!li) return;
     var slug = li.dataset.song, i = playlist.indexOf(slug);
     if (i < 0) return;
-    if (button.classList.contains('playlist-song')) {
-      if (navMode === 'follower') return;
-      playlistModal.close();
-      Reveal.slide(songIndex[slug], 0);
-      return;
-    }
     if (button.classList.contains('playlist-remove')) {
       playlist.splice(i, 1);
       playlistChanged();
@@ -2694,18 +2687,20 @@ window.addEventListener('load', function() {
     playlist.splice(to, 0, playlist.splice(i, 1)[0]);
     playlistChanged(slug);
     // The focus stays with the song, on the button pressed; at an end of the
-    // list, where that one is disabled, on the other
+    // list, where that one is disabled, on the other; with neither, on ✕
     var row = rowOf(slug);
     var same = row.querySelector(up ? '.playlist-up' : '.playlist-down');
     var other = row.querySelector(up ? '.playlist-down' : '.playlist-up');
-    (!same.disabled ? same : !other.disabled ? other : row.querySelector('.playlist-song')).focus();
+    (!same.disabled ? same : !other.disabled ? other : row.querySelector('.playlist-remove')).focus();
   });
 
-  // Dragged by its ⭐: the row follows the pointer, and the others make way
+  // Dragged by its row: the row follows the pointer, and the others make way
   // as its middle passes theirs; let go, the order is taken. Held near the
-  // list's top or bottom edge, the list scrolls. touch-action: none on the
-  // grip (night.css) keeps a finger's drag from scrolling the list instead.
-  // The row itself never moves in the document, the others move round it:
+  // list's top or bottom edge, the list scrolls. A mouse drags a row at once,
+  // wherever it takes it but by ✕ (or ↑ ↓). A finger, which scrolls the list
+  // as well, drags a row by its ⭐ at once (touch-action: none there,
+  // night.css), and elsewhere once it has held still on it for a moment
+  // (HOLD_MS): a finger that moves before that scrolls the list. The row itself never moves in the document, the others move round it:
   // moved, it lost the pointer it held captured, and a drag let go of above
   // the list (to put a song first) was never told, and hung until the dialog
   // closed. Nor does it leave the list: a row moved past its end widened
@@ -2750,15 +2745,48 @@ window.addEventListener('load', function() {
     return li;
   }
 
-  playlistList.addEventListener('pointerdown', function(e) {
-    var grip = e.target.closest('.playlist-grip');
-    if (!grip || e.button > 0 || dragging) return;
-    e.preventDefault();
-    var li = grip.closest('li');
-    grip.setPointerCapture(e.pointerId);
+  function startDragging(li, e) {
+    li.setPointerCapture(e.pointerId);
     dragging = { li: li, id: e.pointerId, y: e.clientY, offset: e.clientY - naturalTop(li) };
     li.classList.add('playlist-dragging');
     dragFrame();
+  }
+
+  var HOLD_MS = 300;
+  var holding = null; // { id, x, y, timer } while a finger holds on a row, not yet dragging
+  function letGo() {
+    if (!holding) return;
+    clearTimeout(holding.timer);
+    holding = null;
+  }
+
+  playlistList.addEventListener('pointerdown', function(e) {
+    var li = e.target.closest('li');
+    if (!li || e.target.closest('button') || e.button > 0 || dragging) return;
+    letGo();
+    if (e.pointerType !== 'touch' || e.target.closest('.playlist-grip')) {
+      e.preventDefault();
+      startDragging(li, e);
+      return;
+    }
+    holding = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(function() {
+      holding = null;
+      startDragging(li, e);
+    }, HOLD_MS) };
+  });
+  // A finger that moved before it held still long enough scrolls the list
+  document.addEventListener('pointermove', function(e) {
+    if (holding && e.pointerId === holding.id &&
+        Math.abs(e.clientX - holding.x) + Math.abs(e.clientY - holding.y) > 8) letGo();
+  });
+  // Once a finger drags, it scrolls nothing: touchmove is where that is said
+  // (pointer events can't), before the browser takes it to scroll
+  playlistList.addEventListener('touchmove', function(e) {
+    if (dragging) e.preventDefault();
+  }, { passive: false });
+  // Nor does holding it open a menu
+  playlistList.addEventListener('contextmenu', function(e) {
+    if (dragging || holding) e.preventDefault();
   });
   // On the document, wherever the pointer is let go: a pointer the row holds
   // captured comes by the list, but should the browser let go of it, it
@@ -2769,6 +2797,7 @@ window.addEventListener('load', function() {
     dragTo(e.clientY);
   });
   document.addEventListener('pointerup', function(e) {
+    if (holding && e.pointerId === holding.id) letGo();
     if (!dragging || e.pointerId !== dragging.id) return;
     var slug = stopDragging().dataset.song;
     var order = Array.prototype.map.call(playlistList.children, function(row) { return row.dataset.song; });
@@ -2778,6 +2807,7 @@ window.addEventListener('load', function() {
   });
   // Cancelled (the browser took the pointer over): back as it was
   function cancelDrag(e) {
+    if (holding && (e.pointerId === undefined || e.pointerId === holding.id)) letGo();
     if (!dragging || (e.pointerId !== undefined && e.pointerId !== dragging.id)) return;
     stopDragging();
     renderPlaylist(true);

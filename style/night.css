@@ -1227,8 +1227,9 @@ dialog.overlay-modal::backdrop {
   margin-top: -0.4em;
 }
 
-/* The playlist, a song to a row (body-controls.html): its ⭐ to drag it by, its
-   place, its title (a button: it opens the song), ↑ ↓ and ✕. Wider than the
+/* The playlist, a song to a row (body-controls.html): its ⭐, its place, its
+   title (no link: the playlist plays by „Playlist starten"), ↑ ↓ and ✕. The
+   row is dragged by any of it but its buttons. Wider than the
    other dialogs, for the titles. The box is as tall as the dialog may be
    (the browser's own margin, 1em and 3px each side, svh: a phone's bars
    shown), and the list takes what its select and its buttons leave, and
@@ -1284,6 +1285,11 @@ dialog.overlay-modal::backdrop {
   gap: 0.3em;
   padding: 0.1em 0.4em;
   background: var(--r-background-color);
+  cursor: grab;
+  /* A finger held on it to drag it selects no text, and opens no menu */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* The row under the mouse, or with the keyboard's focus, a shade lighter
@@ -1306,15 +1312,13 @@ dialog.overlay-modal::backdrop {
   white-space: nowrap;
 }
 
-/* The song's star, filled as in the table of contents, and the handle it is
-   dragged by: a finger's drag on it moves the row, never the list */
+/* The song's star, filled as in the table of contents: a finger's drag on
+   it moves the row at once, never the list (elsewhere on the row, a finger
+   holds still a moment first, body-controls.html) */
 .playlist-grip {
   padding: 0.2em 0.1em;
   line-height: 1;
-  cursor: grab;
   touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
 }
 
 /* Lifted by a line in the links' colour rather than a shadow */
@@ -1323,7 +1327,7 @@ dialog.overlay-modal::backdrop {
   outline: 2px solid var(--r-link-color);
 }
 
-.playlist-dragging .playlist-grip {
+.playlist-dragging {
   cursor: grabbing;
 }
 
@@ -1348,7 +1352,7 @@ dialog.overlay-modal::backdrop {
 
 /* ↑ ↓ ✕ round, in the links' colour like the corner buttons, filled under
    the mouse */
-.modal-box .playlist-item button:not(.playlist-song) {
+.modal-box .playlist-item button {
   width: 1.75em;
   height: 1.75em;
   padding: 0;
@@ -1358,37 +1362,18 @@ dialog.overlay-modal::backdrop {
   color: var(--r-link-color);
 }
 
-.modal-box .playlist-item button:not(.playlist-song):hover {
+.modal-box .playlist-item button:hover {
   background: var(--r-link-color);
   color: var(--r-background-color);
 }
 
-.modal-box .playlist-item .playlist-song {
-  display: block;
+.playlist-item .playlist-song {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-align: left;
-  padding-left: 0.3em;
-  border-color: transparent;
-  border-radius: 0.3em;
-  background: none;
-  color: var(--r-main-color);
-}
-
-.modal-box .playlist-item .playlist-song:hover {
-  background: none;
-  color: var(--r-main-color);
-  text-decoration: underline;
-}
-
-/* A follower's: the scroller takes the room along */
-.modal-box .playlist-item .playlist-song:disabled {
-  opacity: 1;
-  cursor: default;
-  text-decoration: none;
+  padding: 0.25em 0 0.25em 0.3em;
 }
 
 .playlist-played .playlist-song {
@@ -1437,7 +1422,7 @@ dialog.overlay-modal::backdrop {
    is height to spare: it wraps rather than ending in „…". Held sideways,
    the list takes more of the little height there is. */
 @media (width < 500px) {
-  .modal-box .playlist-item .playlist-song {
+  .playlist-item .playlist-song {
     white-space: normal;
     overflow-wrap: anywhere;
   }
