@@ -334,8 +334,9 @@ body.controls-idle.controls-dismissed .reveal .controls {
 }
 
 /* The button too, not just its pill: an empty chord button would still be a
-   Tab stop. */
-body.chords-hidden .reveal code,
+   Tab stop. Not a code block (:not(pre)): the Einleitung's Grundakkorde
+   stood there empty for everyone who never showed the chords. */
+body.chords-hidden .reveal :not(pre) > code,
 body.chords-hidden .reveal button.chord,
 body.chords-hidden .reveal .chord-spoken {
   display: none;

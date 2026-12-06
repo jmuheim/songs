@@ -973,6 +973,32 @@ RSpec.describe 'index.html', :js, type: :feature do
     end
   end
 
+  # Most of a room only sings, and never found the switch to hide them. The
+  # other examples see them (CHORDS_SHOWN, spec_helper.rb); this one, about
+  # the default a reader gets, doesn't
+  describe 'chords for a reader' do
+    it 'hides them until shown, keeps the Grundakkorde, and keeps the choice on the device' do
+      page.driver.browser.page.command('Page.addScriptToEvaluateOnNewDocument', source: 'window.CHORDS_SHOWN = false;')
+      load_presentation
+      expect(page).to have_css('body.chords-hidden')
+      go_to_first_song
+      finish_next_line_fade # the preview's chords too
+      within('section.slide.present') { expect(page).to have_no_css('code') }
+      # The Einleitung's chord chart is a code block, no chord: it stays
+      page.execute_script('Reveal.slide(2, 2)')
+      expect(page).to have_css('section.present pre code', text: 'Major:')
+
+      click_button('Einstellungen')
+      expect(page).to have_unchecked_field('Akkorde anzeigen')
+      check('Akkorde anzeigen')
+      expect(page).to have_no_css('body.chords-hidden')
+      page.refresh
+      wait_for_reveal
+      expect(page).to have_no_css('body.chords-hidden')
+      expect(page.evaluate_script("localStorage.getItem('show-chords')")).to eq('on')
+    end
+  end
+
   # -----------------------------------------------------------------------
   # Chord pills
   # -----------------------------------------------------------------------

@@ -198,7 +198,7 @@ RSpec.describe 'HTML golden files' do
     [doc, print_doc].each do |page|
       line = page.css('section#willkommen li').find { |li| li.text.include?('blendet die Akkorde') }
       expect(line.css('svg.icon > use').map { |use| use['href'] }).to eq(%w[#icon-settings #icon-arrows-maximize])
-      expect(line.text.gsub(/\s+/, ' ').strip).to eq('Einstellungen blendet die Akkorde aus, Vollbild schaltet auf Vollbild')
+      expect(line.text.gsub(/\s+/, ' ').strip).to eq('Einstellungen blendet die Akkorde ein, Vollbild schaltet auf Vollbild')
     end
   end
 

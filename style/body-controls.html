@@ -164,6 +164,18 @@
     applyVeil(veil);
     document.body.classList.toggle('background-parallax', parallax);
 
+    // The chords are hidden until a reader shows them („Akkorde anzeigen"):
+    // most of a room only sings, and never found the switch to hide them.
+    // Kept on the device ('show-chords'), and applied right away, so the
+    // slides are fitted as they will be read. The specs show them unless they
+    // say otherwise (CHORDS_SHOWN, spec_helper.rb).
+    var chordsShown = !!window.CHORDS_SHOWN;
+    try {
+      var storedChords = localStorage.getItem('show-chords');
+      if (storedChords) chordsShown = storedChords === 'on';
+    } catch (e) {}
+    document.body.classList.toggle('chords-hidden', !chordsShown);
+
     // The rest waits for 'load': the settings dialog markup sits further down
     // the document, after this script tag, so it isn't parsed yet at this point.
     window.addEventListener('load', function() {
@@ -347,7 +359,10 @@
         inWordCheckbox.disabled = fingeringsCheckbox.disabled = !chordsCheckbox.checked;
       }
       chordsCheckbox.checked = !document.body.classList.contains('chords-hidden');
-      chordsCheckbox.addEventListener('change', showChords);
+      chordsCheckbox.addEventListener('change', function() {
+        showChords();
+        try { localStorage.setItem('show-chords', chordsCheckbox.checked ? 'on' : 'off'); } catch (e) {}
+      });
       showChords();
       if (window.songChords) {
         var chordsHow = songChords.get();

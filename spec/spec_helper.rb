@@ -59,8 +59,11 @@ Capybara.register_driver(:cuprite) do |app|
     # specs they stay, on every page of every session; the spec of the fading
     # turns it back on (`fading_controls`). And no service worker: its cache
     # would outlast an example, and serve the next one; offline_spec.rb,
-    # which is about it, turns it back on.
-    extensions: [{ source: 'window.CONTROLS_STAY = true; window.SERVICE_WORKER_OFF = true;' }]
+    # which is about it, turns it back on. And the chords shown, hidden by
+    # default for a reader: the slide zoom's scales are measured with them,
+    # and most examples click them. The chord visibility example, which is
+    # about that default, takes it back.
+    extensions: [{ source: 'window.CONTROLS_STAY = true; window.SERVICE_WORKER_OFF = true; window.CHORDS_SHOWN = true;' }]
   )
 end
 

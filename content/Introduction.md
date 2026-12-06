@@ -9,7 +9,7 @@ Das ist eine Sammlung unserer liebsten Lieder, die man gut mit Gitarre und ander
 - Am Computer: Pfeiltasten oder die Pfeile am Bildschirmrand
 - Mit Screenreader: Blättere mit den Knöpfen unter „Blättern“
 - Tippe auf einen Akkord, um seinen Griff zu sehen
-- <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span class="visually-hidden">Einstellungen</span> blendet die Akkorde aus, <svg class="icon" aria-hidden="true"><use href="#icon-arrows-maximize"></use></svg><span class="visually-hidden">Vollbild</span> schaltet auf Vollbild
+- <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span class="visually-hidden">Einstellungen</span> blendet die Akkorde ein, <svg class="icon" aria-hidden="true"><use href="#icon-arrows-maximize"></use></svg><span class="visually-hidden">Vollbild</span> schaltet auf Vollbild
 
 Lasst uns zusammen singen und Spass haben! 💫
 
