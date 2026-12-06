@@ -27,7 +27,7 @@ The [G] baffled king [E] composing, halle[Am]lujah
 ## Refrain
 
 Halle[F]lujah, halle[Am]lujah
-Galle[F]lujah, halle[C]lu[G]jah [C] [G]
+Halle[F]lujah, halle[C]lu[G]jah [C] [G]
 
 ## Strophe 2
 
@@ -42,7 +42,7 @@ And [G] from your lips she [E] drew the [Am] hallelujah
 ## Refrain
 
 Halle[F]lujah, halle[Am]lujah
-Galle[F]lujah, halle[C]lu[G]jah [C] [G]
+Halle[F]lujah, halle[C]lu[G]jah [C] [G]
 
 ## Strophe 3
 
@@ -57,7 +57,7 @@ It's a [G] cold, and it's a [E] broken halle[Am]lujah
 ## Refrain
 
 Halle[F]lujah, halle[Am]lujah
-Galle[F]lujah, halle[C]lu[G]jah [C] [G]
+Halle[F]lujah, halle[C]lu[G]jah [C] [G]
 
 ## Strophe 4
 
@@ -72,7 +72,7 @@ And [G] every breath we [E] drew was halle[Am]lujah
 ## Refrain
 
 Halle[F]lujah, halle[Am]lujah
-Galle[F]lujah, halle[C]lu[G]jah [C] [G]
+Halle[F]lujah, halle[C]lu[G]jah [C] [G]
 
 ## Strophe 5
 
@@ -87,7 +87,7 @@ It's a [G] cold, and it's a [E] broken halle[Am]lujah
 ## Refrain
 
 Halle[F]lujah, halle[Am]lujah
-Galle[F]lujah, halle[C]lu[G]jah [C] [G]
+Halle[F]lujah, halle[C]lu[G]jah [C] [G]
 
 ## Strophe 6
 
@@ -102,7 +102,7 @@ The [G] holy or the [E] broken halle[Am]lujah
 ## Refrain
 
 Halle[F]lujah, halle[Am]lujah
-Galle[F]lujah, halle[C]lu[G]jah [C] [G]
+Halle[F]lujah, halle[C]lu[G]jah [C] [G]
 
 ## Strophe 7
 
@@ -117,6 +117,6 @@ With [G] nothing on my [E] tongue but halle[Am]lujah
 ## Refrain
 
 Halle[F]lujah, halle[Am]lujah
-Galle[F]lujah, halle[C]lu[G]jah [C] [G]
+Halle[F]lujah, halle[C]lu[G]jah [C] [G]
 
 _(4x)_
