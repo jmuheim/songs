@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 
-# Writes songs into a Word file to print and practise from, in the order given:
-#   ./word "Lieder zum Üben.docx" lueget_vo_baerg_und_tal stets_in_truure
+# Writes songs into a Word file to print and hand out, in the order given:
+#   ./word Playlist.docx lueget_vo_baerg_und_tal stets_in_truure
 # A song is its file name in content/songs/ (with or without .md), or a path.
 
 require_relative 'lib/word_export'

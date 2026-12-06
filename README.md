@@ -45,13 +45,15 @@ The usual way to publish is **not** `--deploy`: a push to `master` deploys to li
 
 > Song files contain non-ASCII characters; `build` sets `LANG` and the UTF-8 encoding itself, so no `LANG=…` prefix is needed.
 
-## Word file to print and practise from
+## Word file to print and hand out
 
 ```bash
-./word "Lieder zum Üben.docx" lueget_vo_baerg_und_tal stets_in_truure guggisbergerlied
+./word Playlist.docx lueget_vo_baerg_und_tal stets_in_truure guggisbergerlied
 ```
 
-Writes the songs named (by their file name in `content/songs/`, in the order given) into a Word file: one song to a page, the chords inline and shaded in the song book's colours, without the „Infos über das Lied" and „Spielhinweise" sections. Each chord letter has a character style of its own in Word („Akkord A" … „Akkord G"), so changing the style recolours every chord of that letter. Needs `zip`, which macOS ships with. `.docx` files in the repo root are gitignored.
+Writes the songs named (by their file name in `content/songs/`, in the order given) into a Word file to print and hand out — an evening's first songs on paper, say, before anyone needs the app: two columns, the songs running on, the chords inline as grey pills with their names in white (a black-and-white printer prints them as they are), without the „Infos über das Lied" and „Spielhinweise" sections. The names share one character style in Word, „Akkord". Needs `zip`, which macOS ships with. `.docx` files in the repo root are gitignored.
+
+To print a playlist: ⚙️ › „Playlist" › „Kopieren" puts it in the clipboard, a song to a line; paste it into Claude Code and ask for a Word file (the `songs-word-export` skill finds each song's file).
 
 > **Dev note:** `./dev` runs browser-sync with `--no-ghost-mode`. Ghost mode (enabled by default) syncs clicks across all open tabs, which interferes with the multiplex feature — every button press would appear to fire on all "clients" simultaneously during local testing.
 
