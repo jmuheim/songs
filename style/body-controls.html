@@ -4,9 +4,6 @@
 <div id="top-left-controls" class="controls-group">
   <a href="#/1" id="go-to-toc" class="ctrl"><svg class="icon" aria-hidden="true"><use href="#icon-book"></use></svg> <span class="visually-hidden">Inhaltsverzeichnis</span></a>
 </div>
-<div id="top-right-controls" class="controls-group">
-  <button id="fullscreen-toggle" class="ctrl" aria-pressed="false" hidden><svg class="icon fullscreen-enter" aria-hidden="true"><use href="#icon-arrows-maximize"></use></svg><svg class="icon fullscreen-leave" aria-hidden="true"><use href="#icon-arrows-minimize"></use></svg> <span class="visually-hidden">Vollbild</span></button>
-</div>
 <div id="multiplex-toast" role="status"></div>
 <div id="bottom-left-controls" class="controls-group controls-bottom">
   <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-campfire"></use></svg> <span class="visually-hidden" id="multiplex-status">Singrunde starten</span></button>
@@ -375,34 +372,37 @@
         });
       }
 
+      // ⚙️ is a menu, each thing to set a screen of its own (.settings-screen,
+      // its button's data-screen): the settings close first, so the focus
+      // returns to ⚙️ afterwards, as the 🔥 dialog's buttons do. Like the
+      // other dialogs, they keep their keys from Reveal, and a click on the
+      // backdrop closes them. „Playlist" opens its own (below, with the
+      // multiplex code), and Vollbild is no screen at all (↕️, below).
       var settingsModal = document.getElementById('settings-modal');
-      document.getElementById('open-settings').addEventListener('click', function() {
-        settingsModal.showModal();
-        // The font list scrolled to the first font picked down the list, the
-        // titles' or the text's, in the middle where it can; to its top while
-        // both are the scheme's
-        var list = settingsModal.querySelector('.settings-font-list');
+      document.getElementById('open-settings').addEventListener('click', function() { settingsModal.showModal(); });
+      document.getElementById('settings-close').addEventListener('click', function() { settingsModal.close(); });
+      Array.prototype.forEach.call(document.querySelectorAll('#settings-modal, dialog.settings-screen'), function(dialog) {
+        dialog.addEventListener('keydown', function(e) { e.stopPropagation(); });
+        dialog.addEventListener('keypress', function(e) { e.stopPropagation(); });
+        dialog.addEventListener('click', function(e) {
+          if (e.target === dialog || e.target.closest('.settings-ok')) dialog.close();
+        });
+      });
+      Array.prototype.forEach.call(settingsModal.querySelectorAll('[data-screen]'), function(button) {
+        button.addEventListener('click', function() {
+          settingsModal.close();
+          document.getElementById(button.dataset.screen).showModal();
+        });
+      });
+      // The font list scrolled to the first font picked down the list, the
+      // titles' or the text's, in the middle where it can; to its top while
+      // both are the scheme's
+      document.getElementById('open-fonts').addEventListener('click', function() {
+        var list = document.querySelector('#fonts-modal .settings-font-list');
         var picked = Array.prototype.filter.call(list.querySelectorAll('input:checked'), function(radio) { return radio.value; })[0];
         var row = picked && picked.closest('.settings-font-row');
         list.scrollTop = row ? row.offsetTop - (list.clientHeight - row.offsetHeight) / 2 : 0;
       });
-      document.getElementById('settings-close').addEventListener('click', function() { settingsModal.close(); });
-      settingsModal.addEventListener('keydown', function(e) { e.stopPropagation(); });
-      settingsModal.addEventListener('keypress', function(e) { e.stopPropagation(); });
-      settingsModal.addEventListener('click', function(e) { if (e.target === settingsModal) settingsModal.close(); });
-
-      // The background has a dialog of its own (its button „Hintergrund"): in
-      // the settings it didn't fit a phone held sideways. The settings close first, so the focus returns
-      // to ⚙️ afterwards, as the 📡 dialog's buttons do.
-      var backgroundModal = document.getElementById('background-modal');
-      document.getElementById('open-background').addEventListener('click', function() {
-        settingsModal.close();
-        backgroundModal.showModal();
-      });
-      document.getElementById('background-close').addEventListener('click', function() { backgroundModal.close(); });
-      backgroundModal.addEventListener('keydown', function(e) { e.stopPropagation(); });
-      backgroundModal.addEventListener('keypress', function(e) { e.stopPropagation(); });
-      backgroundModal.addEventListener('click', function(e) { if (e.target === backgroundModal) backgroundModal.close(); });
     });
   })();
 
@@ -499,7 +499,9 @@
     });
   })();
 
-  // ↕️ „Vollbild", a toggle: the real Fullscreen API wherever there is one
+  // ↕️ „Vollbild", a toggle in ⚙️'s menu (a corner button of its own until
+  // the corners were made fewer): the menu closes first, and the focus goes
+  // back to ⚙️. The real Fullscreen API wherever there is one
   // (desktop, Android, iPad). iPhone Safari only has it for <video>, but it
   // hides its own bars once a finger scrolls the page — which never happens in
   // the deck (touch-action on .reveal, and the page is one screen tall). So
@@ -517,6 +519,8 @@
 
     window.addEventListener('load', function() {
       var button = document.getElementById('fullscreen-toggle');
+      var gear = document.getElementById('open-settings');
+      var menu = document.getElementById('settings-modal');
       var runway = document.getElementById('fullscreen-runway');
       // ?runway forces the runway, to try it (and spec it) in a desktop browser.
       var forceRunway = /[?&]runway\b/.test(location.search);
@@ -528,6 +532,7 @@
         var fullscreenElement = function() { return document.fullscreenElement || document.webkitFullscreenElement; };
         var update = function() { setPressed(!!fullscreenElement()); };
         button.addEventListener('click', function() {
+          menu.close();
           if (fullscreenElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
           else (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
         });
@@ -580,7 +585,7 @@
       // OK: the runway fades out, its room stays (see above).
       function dismiss() {
         runway.classList.add('runway-done');
-        button.focus({ preventScroll: true });
+        gear.focus({ preventScroll: true });
       }
       // ↕️ pressed again, cancelled, given up, the bars came back (a tap on the
       // address strip), or the phone was turned: back to a page of one screen.
@@ -595,7 +600,7 @@
         root.classList.remove('fullscreen-runway');
         root.style.removeProperty('--runway-lift');
         window.scrollTo(0, 0);
-        if (wasOpen) button.focus({ preventScroll: true });
+        if (wasOpen) gear.focus({ preventScroll: true });
       }
       function check() {
         if (state === 'off' || zoomed()) return; // pinching shrinks innerHeight, too
@@ -608,7 +613,10 @@
         if (state === 'kept') root.style.setProperty('--runway-lift', (window.innerHeight - base.h) + 'px');
       }
 
-      button.addEventListener('click', function() { if (state === 'off') open(); else reset(); });
+      button.addEventListener('click', function() {
+        menu.close();
+        if (state === 'off') open(); else reset();
+      });
       document.getElementById('runway-cancel').addEventListener('click', reset);
       document.getElementById('runway-giveup').addEventListener('click', reset);
       // Like the dialogs: keys stay out of Reveal's reach, Esc closes.
@@ -723,14 +731,46 @@
   })();
 </script>
 
+<!-- ⚙️ is a menu: a screen of its own for each thing to set, so none is
+     crowded, and Vollbild, which ↕️ in a corner used to toggle. Each item
+     closes the menu first, so the focus returns to ⚙️ afterwards. Above ⚙️,
+     where it was opened (night.css). -->
 <dialog id="settings-modal" class="overlay-modal" aria-labelledby="settings-title">
   <div class="modal-box">
     <h2 id="settings-title" tabindex="-1" autofocus>Einstellungen</h2>
     <button type="button" id="settings-close" class="dialog-close"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg><span class="visually-hidden">Schliessen</span></button>
-    <!-- A scheme each (night.css), and the reader's own: a picker changed
-         makes it „Eigene". Light and dark ones, the playful ones last. -->
+    <div class="modal-buttons modal-buttons-stacked settings-menu">
+      <button type="button" id="fullscreen-toggle" aria-pressed="false" hidden><svg class="icon fullscreen-enter" aria-hidden="true"><use href="#icon-arrows-maximize"></use></svg><svg class="icon fullscreen-leave" aria-hidden="true"><use href="#icon-arrows-minimize"></use></svg> Vollbild</button>
+      <button type="button" id="open-playlist" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-playlist"></use></svg> Playlist</button>
+      <button type="button" id="open-chords" data-screen="chords-modal" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-guitar-pick"></use></svg> Akkorde</button>
+      <button type="button" id="open-colors" data-screen="colors-modal" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-palette"></use></svg> Farben</button>
+      <button type="button" id="open-fonts" data-screen="fonts-modal" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-typography"></use></svg> Schriften</button>
+      <button type="button" id="open-background" data-screen="background-modal" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-photo"></use></svg> Hintergrund</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Whether the chords show, and, mostly for a screen reader, how they sit
+     in a line (chords.js) -->
+<dialog id="chords-modal" class="overlay-modal settings-screen" aria-labelledby="chords-title">
+  <div class="modal-box">
+    <h2 id="chords-title" tabindex="-1" autofocus>Akkorde</h2>
+    <div class="settings-chords">
+      <label class="settings-checkbox"><input type="checkbox" role="switch" id="show-chords-checkbox"> Akkorde anzeigen</label>
+      <label class="settings-checkbox"><input type="checkbox" role="switch" id="chords-in-words-checkbox"> Akkorde auch mitten im Wort</label>
+      <label class="settings-checkbox"><input type="checkbox" role="switch" id="chord-fingerings-checkbox"> Griffbild beim Antippen</label>
+    </div>
+    <button type="button" class="settings-ok">OK</button>
+  </div>
+</dialog>
+
+<!-- A scheme each (night.css), and the reader's own: a picker changed makes
+     it „Eigene". Light and dark ones, the playful ones last. -->
+<dialog id="colors-modal" class="overlay-modal settings-screen" aria-labelledby="colors-title">
+  <div class="modal-box">
+    <h2 id="colors-title" tabindex="-1" autofocus>Farben</h2>
     <div class="settings-field">
-      <label for="theme-select"><svg class="icon" aria-hidden="true"><use href="#icon-palette"></use></svg> Farben</label>
+      <label for="theme-select">Farbschema</label>
       <select id="theme-select">
         <option value="dark">Dunkel</option>
         <option value="bright">Hell</option>
@@ -755,11 +795,18 @@
         <label><input type="color" name="bold"> Fett</label>
       </div>
     </div>
-    <!-- One list, a font to a row, its name a picture set in it; a radio
-         button for the titles and one for the text in each. „Passend zum
-         Thema" ('') is the scheme's own (night.css). -->
+    <button type="button" class="settings-ok">OK</button>
+  </div>
+</dialog>
+
+<!-- One list, a font to a row, its name a picture set in it; a radio button
+     for the titles and one for the text in each. „Passend zum Thema" ('') is
+     the scheme's own (night.css). -->
+<dialog id="fonts-modal" class="overlay-modal settings-screen" aria-labelledby="fonts-title">
+  <div class="modal-box">
+    <h2 id="fonts-title" tabindex="-1" autofocus>Schriften</h2>
     <fieldset class="settings-fonts">
-      <legend><svg class="icon" aria-hidden="true"><use href="#icon-typography"></use></svg> Schriften</legend>
+      <legend class="visually-hidden">Schriften</legend>
       <div class="settings-font-list">
         <div class="settings-font-head" aria-hidden="true">
           <span id="font-column-title">Titel</span>
@@ -872,22 +919,14 @@
         </div>
       </div>
     </fieldset>
-    <div class="settings-chords">
-      <label class="settings-checkbox"><input type="checkbox" role="switch" id="show-chords-checkbox"> Akkorde anzeigen</label>
-      <label class="settings-checkbox"><input type="checkbox" role="switch" id="chords-in-words-checkbox"> Akkorde auch mitten im Wort</label>
-      <label class="settings-checkbox"><input type="checkbox" role="switch" id="chord-fingerings-checkbox"> Griffbild beim Antippen</label>
-    </div>
-    <div class="settings-footer">
-      <button type="button" id="open-playlist" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-playlist"></use></svg> Playlist</button>
-      <button type="button" id="open-background" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-photo"></use></svg> Hintergrund</button>
-    </div>
+    <button type="button" class="settings-ok">OK</button>
   </div>
 </dialog>
 
 <!-- A picture of one's own behind the slides, kept in this browser only; its
      veil and its movement once there is one. No backdrop: the slides around
      the dialog show what the veil does. -->
-<dialog id="background-modal" class="overlay-modal" aria-labelledby="background-title">
+<dialog id="background-modal" class="overlay-modal settings-screen" aria-labelledby="background-title">
   <div class="modal-box">
     <h2 id="background-title" tabindex="-1" autofocus>Hintergrund</h2>
     <p id="background-info">Ein Bild von deinem Gerät, hinter den Folien. Es bleibt in diesem Browser.</p>
@@ -902,7 +941,7 @@
       <input type="range" id="background-veil" min="0" max="90" step="5">
     </div>
     <label class="settings-checkbox background-picture-only"><input type="checkbox" role="switch" id="background-parallax"> Hintergrund-Bewegung (Parallax) aktivieren</label>
-    <button id="background-close">OK</button>
+    <button type="button" id="background-close" class="settings-ok">OK</button>
   </div>
 </dialog>
 

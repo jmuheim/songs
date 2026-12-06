@@ -138,8 +138,12 @@ RSpec.describe 'Screen readers', :js, type: :feature do
     it 'stays in the Vollbild runway while the deck moves behind it' do
       visit "#{FixtureBuilder::URL_PATH}?runway"
       wait_for_reveal
-      click_button('Vollbild')
+      # From ⚙️'s menu, which closes as the runway opens: the focus it would
+      # give back to ⚙️ stays in the runway
+      click_button('Einstellungen')
+      within('#settings-modal') { click_button('Vollbild') }
       expect(page).to have_visible('#fullscreen-runway')
+      expect(page).to have_no_css('#settings-modal[open]')
       expect(active_element_id).to eq('runway-title')
 
       # As a follower's deck is moved by whoever scrolls. The dialogs are
@@ -177,7 +181,7 @@ RSpec.describe 'Screen readers', :js, type: :feature do
       press_button.('settings-close')
       expect_focus_on.('open-settings')
 
-      # ⚙️ › Hintergrund: the settings close as the background's dialog opens
+      # ⚙️ › Hintergrund: the menu closes as the background's dialog opens
       page.execute_script('document.activeElement.blur()')
       press_button.('open-settings')
       press_button.('open-background')

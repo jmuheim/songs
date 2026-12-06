@@ -204,12 +204,14 @@
     document.addEventListener('close', function (e) {
       var dialog = e.target;
       if (dialog.localName !== 'dialog') return;
-      // Not out of the next dialog, nor off a slide's heading the deck moved
-      // to meanwhile (the live scroll ended). Otherwise even where the browser
-      // has given the focus back: to what had it before the errand, which,
-      // with a pressed button never focused, is the wrong one
+      // Not out of the next dialog (one of its own, like the Vollbild
+      // runway, which ⚙️'s menu opens as it closes), nor off a slide's
+      // heading the deck moved to meanwhile (the live scroll ended).
+      // Otherwise even where the browser has given the focus back: to what
+      // had it before the errand, which, with a pressed button never
+      // focused, is the wrong one
       var el = document.activeElement;
-      if (el && (el.closest('dialog[open]') || el.hasAttribute('data-slide-start'))) return;
+      if (el && (el.closest('dialog[open], [role="dialog"]:not([hidden])') || el.hasAttribute('data-slide-start'))) return;
       var to = openers.get(dialog);
       if (to && to !== el) to.focus({ preventScroll: true });
       // Nowhere to go back to, or no way there (a link on a slide the deck

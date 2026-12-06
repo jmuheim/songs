@@ -18,6 +18,15 @@ RSpec.describe 'index.html', :js, type: :feature do
     wait_for_reveal
   end
 
+  # ⚙️'s menu, and the screen +name+ in it („Farben", „Schriften", …). One
+  # open already closes first, from script: it is not what is tested here
+  def settings_screen(name)
+    page.execute_script("document.querySelectorAll('dialog.settings-screen[open]').forEach(function (d) { d.close(); })")
+    click_button('Einstellungen')
+    within('#settings-modal') { click_button(name) }
+    expect(page).to have_css('dialog.settings-screen[open]')
+  end
+
   def go_to_first_song
     # v=0 is the song's title slide; the first slide that carries chords is
     # v=1 (its „Infos über das Lied" are a dialog, inject_song_infos).
@@ -174,10 +183,16 @@ RSpec.describe 'index.html', :js, type: :feature do
     it 'has the correct DOM structure and initial state' do
       expect(page).to have_css('section.deck-title-slide.present')
       expect(page.evaluate_script("document.documentElement.lang")).to eq('de-CH')
-      # One control per corner, nothing more
-      expect(page).to have_css('.controls-group .ctrl', count: 4)
+      # Three corners, a control each: Vollbild went into ⚙️'s menu, with
+      # every other thing to set, a screen each
+      expect(page).to have_css('.controls-group .ctrl', count: 3)
       within('#top-left-controls') { expect(page).to have_link('Inhaltsverzeichnis') }
-      within('#top-right-controls') { expect(page).to have_button('Vollbild') }
+      expect(page).to have_no_css('#top-right-controls .ctrl')
+      click_button('Einstellungen')
+      within('#settings-modal') do
+        expect(page.all('.settings-menu button').map(&:text)).to eq(%w[Vollbild Playlist Akkorde Farben Schriften Hintergrund])
+        click_button('Schliessen')
+      end
       within('#bottom-left-controls') do
         expect(page).to have_css('#multiplex-status-button[aria-haspopup="dialog"] use[href="#icon-campfire"]', visible: :all)
       end
@@ -851,21 +866,25 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.execute_script('Reveal.slide(3)')
       expect(page).to have_no_css('#go-to-toc[aria-current]', visible: :all)
 
+      # ⚙️ filled while its menu is open, and while a screen of it is
       expect(corner.('open-settings', 'backgroundColor')).not_to eq(link_rgb)
       click_button('Einstellungen')
       expect(page).to have_css('#settings-modal[open]', visible: :all)
       expect(corner.('open-settings', 'backgroundColor')).to eq(link_rgb)
-      within('#settings-modal') { click_button('Schliessen') }
+      within('#settings-modal') { click_button('Farben') }
+      expect(page).to have_css('#colors-modal[open]', visible: :all)
+      expect(corner.('open-settings', 'backgroundColor')).to eq(link_rgb)
+      within('#colors-modal') { click_button('OK') }
+      expect(page).to have_no_css('#colors-modal[open]', visible: :all)
       expect(corner.('open-settings', 'backgroundColor')).not_to eq(link_rgb)
 
       # The border is always there, so a button doesn't merge with a dark
       # background; under a mouse it fills in, its icon cut out. That is
       # tooltip-hover, which body-controls.html sets for a mouse alone, where
       # there is hover (the QR modal spec hovers for real)
-      expect(corner.('fullscreen-toggle', 'borderTopColor')).to eq(link_rgb)
-      expect(corner.('fullscreen-toggle', 'backgroundColor')).not_to eq(link_rgb)
-      page.execute_script("document.getElementById('fullscreen-toggle').classList.add('tooltip-hover')")
-      expect(corner.('fullscreen-toggle', 'backgroundColor')).to eq(link_rgb)
+      expect(corner.('open-settings', 'borderTopColor')).to eq(link_rgb)
+      page.execute_script("document.getElementById('open-settings').classList.add('tooltip-hover')")
+      expect(corner.('open-settings', 'backgroundColor')).to eq(link_rgb)
     end
   end
 
@@ -877,7 +896,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       load_presentation
       go_to_first_song
       finish_next_line_fade # its chords count among the slide's visible ones
-      click_button('Einstellungen')
+      settings_screen('Akkorde')
     end
 
     it 'toggles chord visibility from the settings dialog, and fits the slide again' do
@@ -959,7 +978,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('.reveal .slides button.chord', visible: :all)
 
       # Hidden with the chords
-      click_button('Einstellungen')
+      settings_screen('Akkorde')
       expect(page).to have_unchecked_field('Griffbild beim Antippen')
       uncheck('Akkorde anzeigen')
       expect(page.evaluate_script("getComputedStyle(document.querySelector('.chord-spoken')).display")).to eq('none')
@@ -988,7 +1007,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.execute_script('Reveal.slide(2, 2)')
       expect(page).to have_css('section.present pre code', text: 'Major:')
 
-      click_button('Einstellungen')
+      settings_screen('Akkorde')
       expect(page).to have_unchecked_field('Akkorde anzeigen')
       check('Akkorde anzeigen')
       expect(page).to have_no_css('body.chords-hidden')
@@ -1127,13 +1146,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('body.theme-light')
       expect(body_background_color).to eq('#111111')
 
-      click_button('Einstellungen')
+      settings_screen('Farben')
       expect(page).to have_select('theme-select', selected: 'Dunkel')
 
       select('Hell', from: 'theme-select')
       expect(page).to have_css('body.theme-light[data-theme="bright"]')
       expect(body_background_color).to eq('#fffad5')
       expect(page.evaluate_script("localStorage.getItem('theme')")).to eq('bright')
+      settings_screen('Schriften')
 
       # A font each for the titles and the text, every one for either, the
       # scheme's until then: Hell's Montserrat and Open Sans. Each row shows
@@ -1188,16 +1208,18 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_css('body.theme-light[data-theme="bright"]')
       expect(page).to have_css('body[data-title-font="playfair"][data-text-font="lora"]')
 
-      click_button('Einstellungen')
-      expect(page).to have_select('theme-select', selected: 'Hell')
+      settings_screen('Schriften')
       expect(page).to have_checked_field('title-font', with: 'playfair')
       expect(page).to have_checked_field('text-font', with: 'lora')
       # The white pictures, darkened for the light dialog
       expect(page.evaluate_script("getComputedStyle(document.querySelector('.settings-fonts img')).filter")).to eq('invert(0.8)')
+      settings_screen('Farben')
+      expect(page).to have_select('theme-select', selected: 'Hell')
       select('Dunkel', from: 'theme-select')
       expect(page).to have_no_css('body.theme-light')
       expect(page).to have_no_css('body[data-theme]')
       expect(page.evaluate_script("localStorage.getItem('theme')")).to eq('dark')
+      settings_screen('Schriften')
       choose('title-font', option: '')
       expect(page).to have_css('body[data-title-font="montserrat"]')
       expect(font_of('section.deck-title-slide h1')).to start_with('Montserrat')
@@ -1209,9 +1231,8 @@ RSpec.describe 'index.html', :js, type: :feature do
       load_presentation
       expect(page).to have_css('body[data-text-font="opensans"]')
       expect(page).to have_no_css('body[data-theme]')
-      click_button('Einstellungen')
+      settings_screen('Schriften')
       expect(page).to have_checked_field('text-font', with: '')
-      expect(page).to have_select('theme-select', selected: 'Dunkel')
       # The fonts are a list that scrolls, each large enough to read, and it
       # opens scrolled to the one picked, here halfway down
       shown, scrolled = page.evaluate_script(<<~JS)
@@ -1223,6 +1244,9 @@ RSpec.describe 'index.html', :js, type: :feature do
       JS
       expect(shown).to be true
       expect(scrolled).to be true
+      offered = all("input[name='text-font']").map(&:value) - ['']
+      settings_screen('Farben')
+      expect(page).to have_select('theme-select', selected: 'Dunkel')
 
       # Every scheme sets five colours of its own, as its pickers show them,
       # and the page wears them, the dialogs too (a panel in the links'
@@ -1232,7 +1256,6 @@ RSpec.describe 'index.html', :js, type: :feature do
       # picked one (Comic Relief). Graustufen greys out the whole page
       light = %w[bright paper pink rainbow]
       text_fonts = { 'dark' => 'opensans', 'paper' => 'lora', 'terminal' => 'vt323', 'rainbow' => 'comic' }
-      offered = all("input[name='text-font']").map(&:value) - ['']
       schemes = all('#theme-select option').map { |option| [option.text, option.value] } - [%w[Eigene custom]]
       seen = schemes.map do |label, value|
         select(label, from: 'theme-select')
@@ -1242,8 +1265,8 @@ RSpec.describe 'index.html', :js, type: :feature do
         expect(computed('body', 'backgroundColor')).to eq(rgb(colors['background']))
         expect(computed('.reveal', 'color')).to eq(rgb(colors['text']))
         expect(computed('section.deck-title-slide h1', 'color')).to eq(rgb(colors['title']))
-        expect(computed('#settings-modal .modal-box', 'backgroundColor')).to eq(rgb(colors['link']))
-        expect(computed('#settings-modal .modal-box', 'color')).to eq(rgb(colors['background']))
+        expect(computed('#colors-modal .modal-box', 'backgroundColor')).to eq(rgb(colors['link']))
+        expect(computed('#colors-modal .modal-box', 'color')).to eq(rgb(colors['background']))
         expect(page).to(light.include?(value) ? have_css('body.theme-light') : have_no_css('body.theme-light'))
         expect(page).to have_css('body[data-title-font="comic"]')
         expect(offered).to include(find('body')['data-text-font']), "#{label}: #{find('body')['data-text-font']}"
@@ -1257,7 +1280,9 @@ RSpec.describe 'index.html', :js, type: :feature do
       # A colour picked makes them the reader's own, the other four the
       # scheme's they were picked from, and its fonts. The dialog wears them,
       # and whether they are light follows the background
+      settings_screen('Schriften')
       choose('title-font', option: '')
+      settings_screen('Farben')
       select('Kunterbunt', from: 'theme-select')
       expect(page).to have_css('body.theme-light[data-title-font="nabla"][data-text-font="comic"]')
       rainbow = picker_colors
@@ -1267,7 +1292,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_no_css('body.theme-light')
       expect(computed('body', 'backgroundColor')).to eq('rgb(32, 48, 64)')
       expect(computed('section.deck-title-slide h1', 'color')).to eq(rgb(rainbow['title']))
-      expect(computed('#settings-modal .modal-box', 'color')).to eq('rgb(32, 48, 64)')
+      expect(computed('#colors-modal .modal-box', 'color')).to eq('rgb(32, 48, 64)')
       own = rainbow.merge('background' => '#203040')
       expect(page.evaluate_script("localStorage.getItem('theme')")).to eq('custom')
       expect(JSON.parse(page.evaluate_script("localStorage.getItem('theme-colors')"))).to eq(own.merge('title-font' => 'nabla', 'text-font' => 'comic'))
@@ -1284,7 +1309,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       load_presentation
       expect(page).to have_css('body[data-theme="custom"][data-title-font="nabla"]')
       expect(computed('body', 'backgroundColor')).to eq('rgb(32, 48, 64)')
-      click_button('Einstellungen')
+      settings_screen('Farben')
       expect(page).to have_select('theme-select', selected: 'Eigene')
       expect(picker_colors).to eq(own)
 
@@ -1303,7 +1328,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         JS
         load_presentation
         expect { page.evaluate_script('localStorage') }.to raise_error(Ferrum::JavaScriptError)
-        click_button('Einstellungen')
+        settings_screen('Farben')
         select('Hell', from: 'theme-select')
         expect(page).to have_css('body.theme-light')
         # The reader's own colours outlast another scheme tried, if not a reload
@@ -1313,6 +1338,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         select('Eigene', from: 'theme-select')
         expect(computed('section.deck-title-slide h1', 'color')).to eq('rgb(255, 0, 0)')
         expect(computed('body', 'backgroundColor')).to eq('rgb(255, 250, 213)') # Hell's
+        settings_screen('Schriften')
         choose('title-font', option: 'oswald')
         expect(page).to have_css('body[data-title-font="oswald"]')
       end
@@ -1392,17 +1418,16 @@ RSpec.describe 'index.html', :js, type: :feature do
       rgba("getComputedStyle(document.getElementById('background-image'), '::after').backgroundColor")
     end
 
-    # Its own dialog, opened from the settings, which close first
+    # Its own screen of ⚙️'s menu, which closes first
     def open_background
-      click_button('Einstellungen')
-      click_button('Hintergrund')
+      settings_screen('Hintergrund')
       expect(page).to have_visible('#background-modal')
     end
 
     def pick_scheme(label)
-      click_button('Einstellungen')
+      settings_screen('Farben')
       select(label, from: 'theme-select')
-      click_button('Schliessen')
+      within('#colors-modal') { click_button('OK') }
     end
 
     # Of the copy of the picture shown
@@ -1680,8 +1705,40 @@ RSpec.describe 'index.html', :js, type: :feature do
 
       click_button('Einstellungen')
       expect(page).to have_visible('#settings-modal')
+      # A menu, so above ⚙️, where it was opened, its right edge on ⚙️'s
+      menu, gear = page.evaluate_script(<<~JS)
+        ['#settings-modal .modal-box', '#open-settings'].map(function (selector) {
+          var r = document.querySelector(selector).getBoundingClientRect();
+          return { right: r.right, top: r.top, bottom: r.bottom };
+        })
+      JS
+      expect(menu['bottom']).to be < gear['top']
+      expect(menu['right']).to be_within(1).of(gear['right'])
       backdrop_click('settings-modal')
       expect(page).not_to have_visible('#settings-modal')
+
+      # Each thing to set is a screen of its own: the menu closes first, and
+      # from the screen the focus goes back to ⚙️. Like the menu, it keeps
+      # its keys, and closes on OK, Esc and outside (Hintergrund: its own
+      # example)
+      %w[Akkorde Farben Schriften].each do |screen|
+        settings_screen(screen)
+        expect(page).not_to have_visible('#settings-modal')
+        dialog = find('dialog.settings-screen[open]')
+        expect(active_element_id).to eq(dialog['aria-labelledby'])
+        press(:right)
+        expect(slide_indices).to eq(before)
+        within(dialog) { click_button('OK') }
+        expect(page).to have_no_css('dialog.settings-screen[open]')
+        expect(active_element_id).to eq('open-settings')
+        settings_screen(screen)
+        press(:escape)
+        expect(page).to have_no_css('dialog.settings-screen[open]')
+        expect(page.evaluate_script("Reveal.isOverview()")).to be false
+        settings_screen(screen)
+        backdrop_click(dialog['id'])
+        expect(page).to have_no_css('dialog.settings-screen[open]')
+      end
     end
   end
 
@@ -1754,11 +1811,19 @@ RSpec.describe 'index.html', :js, type: :feature do
   # Vollbild (↕️)
   # -----------------------------------------------------------------------
   describe 'Vollbild' do
+    # In ⚙️'s menu, which closes as it is pressed
     def toggle_pressed
-      find('#fullscreen-toggle')['aria-pressed']
+      find('#fullscreen-toggle', visible: :all)['aria-pressed']
     end
 
-    # The icon ↕️ shows: arrows pointing out, or in while a press leaves Vollbild
+    def press_vollbild
+      click_button('Einstellungen')
+      within('#settings-modal') { click_button('Vollbild') }
+      expect(page).not_to have_visible('#settings-modal')
+    end
+
+    # The icon „Vollbild" shows: arrows pointing out, or in while a press
+    # leaves Vollbild
     def toggle_icon
       page.evaluate_script(<<~JS)
         Array.from(document.querySelectorAll('#fullscreen-toggle svg.icon'))
@@ -1781,14 +1846,14 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(toggle_pressed).to eq('false')
       expect(toggle_icon).to eq(['#icon-arrows-maximize'])
 
-      click_button('Vollbild')
+      press_vollbild
       wait_for_js('document.fullscreenElement === document.documentElement')
       expect(page.evaluate_script('document.fullscreenElement === document.documentElement')).to be true
       expect(toggle_pressed).to eq('true')
       expect(toggle_icon).to eq(['#icon-arrows-minimize'])
       expect(page).to have_css('#fullscreen-runway', visible: :hidden) # that one is for the iPhone
 
-      click_button('Vollbild')
+      press_vollbild
       wait_for_js('!document.fullscreenElement')
       expect(page.evaluate_script('document.fullscreenElement')).to be_nil
       expect(toggle_pressed).to eq('false')
@@ -1812,9 +1877,10 @@ RSpec.describe 'index.html', :js, type: :feature do
       JS
       gear_gap = bottom_gap('#open-settings')
 
-      # Like a dialog: it starts at its title, keeps the keys from Reveal, and
-      # Esc closes it without opening the overview
-      click_button('Vollbild')
+      # Like a dialog: it starts at its title, though the menu closed as it
+      # opened, keeps the keys from Reveal, and Esc closes it without opening
+      # the overview, the focus back on ⚙️
+      press_vollbild
       expect(page).to have_visible('#fullscreen-runway')
       expect(active_element_id).to eq('runway-title')
       expect(page).not_to have_visible('.runway-tip') # only once the bars are gone
@@ -1824,9 +1890,10 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).not_to have_visible('#fullscreen-runway')
       expect(page.evaluate_script('Reveal.isOverview()')).to be false
       expect(page.evaluate_script("document.documentElement.classList.contains('fullscreen-runway')")).to be false
+      expect(active_element_id).to eq('open-settings')
 
       # Open, the page itself scrolls, while the deck stays pinned to the screen
-      click_button('Vollbild')
+      press_vollbild
       expect(page).to have_visible('#fullscreen-runway')
       expect(page.evaluate_script('document.scrollingElement.scrollHeight > innerHeight * 5')).to be true
       expect(page.evaluate_script("getComputedStyle(document.querySelector('.reveal')).position")).to eq('fixed')
@@ -1852,6 +1919,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       click_button('OK')
       expect(page).to have_css('#fullscreen-runway.runway-done', visible: :hidden)
       expect(page).not_to have_visible('#runway-ok')
+      expect(active_element_id).to eq('open-settings')
       # The runway keeps its room: a page back to one screen would scroll to
       # the top, which brings Safari's bars right back
       expect(page.evaluate_script('scrollY')).to eq(300)
@@ -1890,18 +1958,18 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page.evaluate_script("document.getElementById('TOC').scrollTop")).to be > 0
       expect(page.evaluate_script('scrollY')).to eq(300)
 
-      # So do the settings' font lists, though their dialog has room to spare
-      click_button('Einstellungen')
+      # So does the settings' font list, though its dialog has room to spare
+      settings_screen('Schriften')
       expect(page.evaluate_script("document.querySelector('.settings-font-list').scrollTop")).to eq(0)
       finger_swipe('.settings-font-list', -150)
       wait_for_js("document.querySelector('.settings-font-list').scrollTop > 0")
       expect(page.evaluate_script("document.querySelector('.settings-font-list').scrollTop")).to be > 0
       expect(page.evaluate_script('scrollY')).to eq(300)
       press(:escape)
-      expect(page).not_to have_visible('#settings-modal')
+      expect(page).not_to have_visible('#fonts-modal')
 
       # A second press gives the room back
-      click_button('Vollbild')
+      press_vollbild
       expect(toggle_pressed).to eq('false')
       expect(page.evaluate_script("document.documentElement.classList.contains('fullscreen-runway')")).to be false
       expect(page.evaluate_script('scrollY')).to eq(0)
@@ -1916,7 +1984,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.driver.browser.resize(width: 812, height: 325)
       visit "#{FixtureBuilder::URL_PATH}?runway#/2/2"
       wait_for_reveal
-      click_button('Vollbild')
+      press_vollbild
       expect(page).to have_visible('#fullscreen-runway')
       page.scroll_to(0, 300)
       page.driver.browser.resize(width: 812, height: 375)
@@ -1962,8 +2030,12 @@ RSpec.describe 'index.html', :js, type: :feature do
       page.driver.browser.page.command('Page.addScriptToEvaluateOnNewDocument',
                                        source: "Object.defineProperty(navigator, 'standalone', { value: true });")
       load_presentation
-      expect(page).to have_button('Einstellungen')
       expect(page).to have_css('#fullscreen-toggle', visible: :hidden)
+      click_button('Einstellungen')
+      within('#settings-modal') do
+        expect(page).to have_button('Playlist')
+        expect(page).to have_no_button('Vollbild')
+      end
     end
   end
 

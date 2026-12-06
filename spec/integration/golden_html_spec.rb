@@ -166,9 +166,9 @@ RSpec.describe 'HTML golden files' do
       'section.level1 button.song-info' => %w[info-circle],
       'button.playlist-next' => %w[player-skip-forward], 'p.playlist-done' => %w[confetti],
       'button.playlist-toc' => %w[book],
-      # ⚙️'s, the playlist's, a field's way on, and who scrolls
-      'label[for="theme-select"]' => %w[palette], '.settings-fonts legend' => %w[typography],
-      '#open-playlist' => %w[playlist], '#open-background' => %w[photo], '#playlist-clear' => %w[trash],
+      # ⚙️'s menu, the playlist's, a field's way on, and who scrolls
+      '#open-playlist' => %w[playlist], '#open-chords' => %w[guitar-pick], '#open-colors' => %w[palette],
+      '#open-fonts' => %w[typography], '#open-background' => %w[photo], '#playlist-clear' => %w[trash],
       '#playlist-start' => %w[player-play], '#playlist-shuffle' => %w[arrows-shuffle],
       '#host-confirm' => %w[arrow-right], '#join-confirm' => %w[arrow-right],
       '#scroll-self' => %w[user], '#scroll-guest' => %w[users] }.each do |selector, icons|
@@ -194,11 +194,11 @@ RSpec.describe 'HTML golden files' do
     around = doc.xpath("//body//text()[not(ancestor::script) and not(ancestor::*[contains(concat(' ', @class, ' '), ' reveal ')])]")
     on_slides = doc.css('.reveal button.song-wish, .reveal button.song-info, .reveal button.playlist-next, .reveal button.playlist-toc, .reveal p.playlist-done').flat_map { |node| node.xpath('.//text()').to_a }
     expect((around.to_a + on_slides).map(&:text).join(' ')).not_to match(/\p{Extended_Pictographic}/)
-    # The Introduction names two of the buttons by their icons, in print.html too
+    # The Introduction names ⚙️ by its icon, in print.html too
     [doc, print_doc].each do |page|
-      line = page.css('section#willkommen li').find { |li| li.text.include?('blendet die Akkorde') }
-      expect(line.css('svg.icon > use').map { |use| use['href'] }).to eq(%w[#icon-settings #icon-arrows-maximize])
-      expect(line.text.gsub(/\s+/, ' ').strip).to eq('Einstellungen blendet die Akkorde ein, Vollbild schaltet auf Vollbild')
+      line = page.css('section#willkommen li').find { |li| li.text.include?('Akkorde einblenden') }
+      expect(line.css('svg.icon > use').map { |use| use['href'] }).to eq(%w[#icon-settings])
+      expect(line.text.gsub(/\s+/, ' ').strip).to eq('Einstellungen: Akkorde einblenden, Vollbild, Playlist und mehr')
     end
   end
 

@@ -28,12 +28,13 @@ RSpec.describe 'mobile layout', :js, type: :feature do
       )
       expect(mobile_px).to be_within(0.5).of(parent_px * 0.75)
 
-      # The filter bar starts below 📖 and ↕️, which left too little room
-      # between them for its selects: none of its controls lies under one.
-      # Its labels are hidden there, and still name their selects
+      # The filter bar starts below the top corners (📖, and ↕️ before it
+      # went into ⚙️'s menu), which left too little room between them for its
+      # selects: none of its controls lies under one. Its labels are hidden
+      # there, and still name their selects
       page.execute_script('Reveal.slide(1)')
       expect(page).to have_css('section#TOC.present')
-      corners = %w[go-to-toc fullscreen-toggle]
+      corners = %w[go-to-toc]
       overlapping = page.evaluate_script(<<~JS)
         (function () {
           function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
@@ -220,7 +221,7 @@ RSpec.describe 'mobile layout', :js, type: :feature do
 
   describe 'tooltips of the corner buttons' do
     let(:tooltips) do
-      %w[go-to-toc fullscreen-toggle multiplex-status-button open-settings].map do |id|
+      %w[go-to-toc multiplex-status-button open-settings].map do |id|
         "document.querySelector('##{id} > .visually-hidden')"
       end
     end
@@ -267,13 +268,11 @@ RSpec.describe 'mobile layout', :js, type: :feature do
             var tips = [#{tooltips.join(', ')}];
             var rects = tips.map(function (tip) { return tip.getBoundingClientRect(); });
             return { size: parseFloat(getComputedStyle(tips[0]).fontSize),
-                     // top row: 📖 and ↕️; bottom row: 🔥 and ⚙️
-                     topGap: rects[1].left - rects[0].right,
-                     bottomGap: rects[3].left - rects[2].right };
+                     // bottom row: 🔥 and ⚙️
+                     bottomGap: rects[2].left - rects[1].right };
           })()
         JS
         expect(measured['size']).to be_within(0.1).of(size), "font size at #{width}x#{height}"
-        expect(measured['topGap']).to be > 0, "top row at #{width}x#{height}"
         expect(measured['bottomGap']).to be > 0, "bottom row at #{width}x#{height}"
       end
     end

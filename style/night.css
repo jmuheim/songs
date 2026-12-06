@@ -187,14 +187,13 @@ body {
 }
 
 /* Filled, the icon cut out of it, where it stands for what is on: 📖 on the
-   table of contents (where a press takes its list back to the top), ↕️ in
-   Vollbild, 🔥 in a session (body-controls.html), and 🔥 and ⚙️ while their
-   dialogs are open (⚙️'s Playlist and Hintergrund among them) */
+   table of contents (where a press takes its list back to the top), 🔥 in a
+   session (body-controls.html), and 🔥 and ⚙️ while their dialogs are open
+   (every screen of ⚙️'s menu among them) */
 #go-to-toc[aria-current="page"],
-#fullscreen-toggle[aria-pressed="true"],
 #multiplex-status-button.multiplex-in-session,
 body:has(#multiplex-info-modal[open]) #multiplex-status-button,
-body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) #open-settings {
+body:has(#settings-modal[open], #playlist-modal[open], dialog.settings-screen[open]) #open-settings {
   background: var(--r-link-color);
   color: var(--r-background-color);
 }
@@ -216,10 +215,9 @@ body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) 
    on 📖 must show it has worked, and the mouse is still on it. The
    keyboard's focus is a ring off it. */
 :is(#go-to-toc[aria-current="page"],
-    #fullscreen-toggle[aria-pressed="true"],
     #multiplex-status-button.multiplex-in-session,
     body:has(#multiplex-info-modal[open]) #multiplex-status-button,
-    body:has(#settings-modal[open], #playlist-modal[open], #background-modal[open]) #open-settings):focus-visible {
+    body:has(#settings-modal[open], #playlist-modal[open], dialog.settings-screen[open]) #open-settings):focus-visible {
   outline: 2px solid var(--r-link-color);
   outline-offset: 2px;
 }
@@ -1654,32 +1652,49 @@ dialog.overlay-modal::backdrop {
   background: var(--r-link-color);
 }
 
-/* The fonts, a row each, its name a picture set in it (style/fonts/samples/,
-   `rake fonts:samples`): pictures, so opening the dialog downloads no font.
-   White on transparent, darkened on a light background below. A radio
-   button in the row for the titles and one for the text. Large enough to
-   read, in a list that scrolls: shrunk to fit the dialog all at once, they
-   were too small to tell apart. The dialog is wider for the colours' row,
-   and on a large screen set smaller than the others: in their 2rem, it ran
-   past the bottom of a laptop's. */
-#settings-modal .modal-box {
-  width: min(48rem, 94vw);
+/* ⚙️'s menu, above ⚙️ where it was opened, rather than in the middle like
+   the others (the browser's own margin on the other two sides), as wide as
+   its widest item. Held sideways, a phone has the height for three of them:
+   two columns there. */
+#settings-modal {
+  margin: auto 1rem calc(5.5rem + var(--runway-lift, 0px)) auto;
 }
 
+#settings-modal .modal-box {
+  width: auto;
+}
+
+#settings-modal .modal-buttons-stacked {
+  align-items: stretch;
+}
+
+@media (height < 500px) {
+  #settings-modal .modal-buttons-stacked {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The menu and the screens that were one dialog before it, on a large
+   screen set smaller than the other dialogs: in their 2rem, that one ran
+   past the bottom of a laptop's. The colours' is wider, for their row. */
 @media (width >= 500px) and (height >= 500px) {
-  #settings-modal .modal-box {
+  :is(#settings-modal, #chords-modal, #colors-modal, #fonts-modal) .modal-box {
     font-size: 1.5rem;
   }
 }
 
-/* The chords' three checkboxes in a row of their own, above the buttons */
-/* Close above the buttons: on a phone held sideways, the font list is at its
-   least already, and a wider gap ran the dialog off the bottom */
+#colors-modal .modal-box {
+  width: min(48rem, 94vw);
+}
+
+/* The chords' three switches, one under the other */
 .settings-chords {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.2em 1em;
-  margin: 0 0 0.2em;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6em;
+  margin: 0 0 1em;
 }
 
 .settings-chords .settings-checkbox {
@@ -1690,24 +1705,6 @@ dialog.overlay-modal::backdrop {
 .settings-checkbox:has(input:disabled) {
   opacity: 0.5;
   cursor: default;
-}
-
-/* „Playlist" and „Hintergrund", each with its icon, narrower than the
-   dialogs' other buttons (the dialog closes by its ✕) */
-.settings-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5em;
-}
-
-.modal-box .settings-footer button {
-  padding-left: 0.6em;
-  padding-right: 0.6em;
-}
-
-.settings-footer .settings-checkbox {
-  margin: 0;
 }
 
 .settings-fonts {
@@ -1724,19 +1721,18 @@ dialog.overlay-modal::backdrop {
   font-size: 0.8em;
 }
 
-/* „Farben" and „Schriften" with an icon each, like the buttons */
-.settings-field > label .icon,
-.settings-fonts legend .icon {
-  vertical-align: -0.2em;
-}
-
-/* Positioned, so a row's offsetTop is its place in the list (the dialog
-   scrolls a picked one into view as it opens). As tall as the screen leaves
-   room for beside the rest of the dialog, and no taller than seven rows:
+/* The fonts, a row each, its name a picture set in it (style/fonts/samples/,
+   `rake fonts:samples`): pictures, so opening the dialog downloads no font.
+   White on transparent, darkened on a light background below. A radio
+   button in the row for the titles and one for the text. Large enough to
+   read, in a list that scrolls: shrunk to fit the dialog all at once, they
+   were too small to tell apart. Positioned, so a row's offsetTop is its
+   place in the list (the dialog scrolls a picked one into view as it
+   opens). As tall as the screen leaves room for beside its title and OK:
    svh, the height with a phone's browser bars shown. */
 .settings-font-list {
   position: relative;
-  max-height: max(3.5em, min(14em, 100svh - 18.4em));
+  max-height: max(3.5em, min(30em, 100svh - 10em));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 0.15em 0.15em;
@@ -1819,13 +1815,6 @@ dialog.overlay-modal::backdrop {
   font-size: 0.8em;
 }
 
-/* On a phone held upright, the colours take two rows */
-@media (width < 500px) {
-  .settings-font-list {
-    max-height: max(3.5em, min(14em, 100svh - 26.4em));
-  }
-}
-
 /* On a phone held sideways, three selects with their labels above them made
    the settings dialog run off the bottom: there, each label goes beside its
    select */
@@ -1847,20 +1836,6 @@ dialog.overlay-modal::backdrop {
   .settings-colors {
     grid-column: 2;
     margin-top: 0.4em;
-  }
-
-  /* At its least a little lower than elsewhere, and with less of a gap
-     below it: the chords' row above the buttons takes that room */
-  .settings-font-list {
-    max-height: max(3em, 100svh - 16.7em);
-  }
-
-  .settings-fonts {
-    margin-bottom: 0.3em;
-  }
-
-  body.custom-background .settings-font-list {
-    max-height: max(3em, 100svh - 16.4em);
   }
 }
 
