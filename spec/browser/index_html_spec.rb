@@ -1146,6 +1146,13 @@ RSpec.describe 'index.html', :js, type: :feature do
       JS
     end
 
+    # The fonts on offer, by their radio buttons' values, read in one go: read
+    # node by node, Chrome on the CI runner lost the nodes' ids halfway
+    # („No node with given id found")
+    def font_values(name)
+      page.evaluate_script("Array.prototype.map.call(document.querySelectorAll(#{"input[name='#{name}']".to_json}), function (input) { return input.value; })")
+    end
+
     # A family only loads once a rendered text uses it; a missing file ends
     # in 'error', a rule that never applies in 'unloaded'
     def font_loaded(family)
@@ -1187,7 +1194,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_checked_field('text-font', with: '')
       expect(page).to have_css('body[data-title-font="montserrat"][data-text-font="opensans"]')
       expect(font_of('section.deck-title-slide h1')).to start_with('Montserrat')
-      expect(all("input[name='title-font']").map(&:value)).to eq(all("input[name='text-font']").map(&:value))
+      expect(font_values('title-font')).to eq(font_values('text-font'))
       wait_for_js("Array.prototype.every.call(document.querySelectorAll('.settings-fonts img'), function (img) { return img.complete && img.naturalWidth > 0; })")
       expect(page.evaluate_script(<<~JS)).to eq([20, 20])
         (function () {
@@ -1202,7 +1209,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       expect(page).to have_css('section.deck-title-slide > .slide-content[data-fitted]', visible: :all)
       title_scale = page.evaluate_script("document.querySelector('section.deck-title-slide > .slide-content').style.transform")
       { 'title-font' => 'section.deck-title-slide h1', 'text-font' => 'section.deck-title-slide p.author' }.each do |name, selector|
-        all("input[name='#{name}']", visible: :all).map(&:value).each do |value|
+        font_values(name).each do |value|
           choose(name, option: value)
           family = font_of(selector)[/\A"?([^",]+)/, 1]
           wait_for_js(font_loaded(family))
@@ -1268,7 +1275,7 @@ RSpec.describe 'index.html', :js, type: :feature do
       JS
       expect(shown).to be true
       expect(scrolled).to be true
-      offered = all("input[name='text-font']").map(&:value) - ['']
+      offered = font_values('text-font') - ['']
       settings_screen('Farben')
       expect(page).to have_select('theme-select', selected: 'Dunkel')
 
