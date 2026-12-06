@@ -166,6 +166,27 @@ RSpec.describe 'mobile layout', :js, type: :feature do
           expect(page.evaluate_script("document.querySelectorAll('dialog.overlay-modal').length")).to be >= 7 # else this proves little
           expect(overflowing).to eq([]), "at #{width}×#{height}#{' with a picture' if picture}: #{overflowing.join(', ')}"
         end
+        # The playlist's rows are a song to a line, on a phone held upright
+        # too, where its buttons leave a title little room: one too long
+        # ends in „…", it doesn't wrap
+        lines, cut = page.evaluate_script(<<~JS)
+          (function () {
+            var dialog = document.getElementById('playlist-modal');
+            dialog.showModal();
+            var songs = Array.prototype.slice.call(dialog.querySelectorAll('.playlist-song'));
+            var lines = songs.map(function (song) {
+              var range = document.createRange();
+              range.selectNodeContents(song);
+              var tops = Array.prototype.map.call(range.getClientRects(), function (rect) { return Math.round(rect.top); });
+              return new Set(tops).size;
+            });
+            var cut = songs.some(function (song) { return song.scrollWidth > song.clientWidth; });
+            dialog.close();
+            return [lines, cut];
+          })()
+        JS
+        expect(lines).to all(eq(1)), "at #{width}×#{height}: #{lines.inspect}"
+        expect(cut).to be(true) if width == 375 # else this proves little
       end
     ensure
       page.driver.browser.resize(width: 1280, height: 800)

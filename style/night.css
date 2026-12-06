@@ -1382,6 +1382,8 @@ dialog.overlay-modal::backdrop {
   color: var(--r-background-color);
 }
 
+/* A song to a line, on a phone too: one too long for its row ends in „…"
+   rather than wrapping, so every row is as high as the next */
 .playlist-item .playlist-song {
   flex: 1;
   min-width: 0;
@@ -1425,16 +1427,6 @@ dialog.overlay-modal::backdrop {
   #playlist-after-field select {
     flex: 1;
     min-width: 0;
-  }
-}
-
-/* On a phone held upright the buttons leave a title little room, and there
-   is height to spare: it wraps rather than ending in „…". Held sideways,
-   the list takes more of the little height there is. */
-@media (width < 500px) {
-  .playlist-item .playlist-song {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 }
 
