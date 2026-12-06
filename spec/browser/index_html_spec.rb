@@ -2453,12 +2453,21 @@ RSpec.describe 'index.html', :js, type: :feature do
         end
 
         using_session(:guest_a) do
+          page.execute_script('window.MULTIPLEX.heartbeat = 300') # its beat, as it starts scrolling
           within('#guest-invite-modal') { click_button('Ja, ich scrolle') }
           wait_for_js("Reveal.getIndices().h === 4")
           expect(page).to have_css('#multiplex-status', text: 'Du scrollst für alle')
           expect(page).to have_css('#multiplex-status-button.multiplex-driving')
           # Chosen as scroller: thanked for volunteering, not left to guess from the status line alone
           expect(page).to have_css('#multiplex-toast.visible', text: 'Danke für deine Bereitschaft! Lass uns gleich starten…')
+          # It repeats where it is on every beat of its own, sitting still
+          # too: started over by every word of the host's, which comes more
+          # often, its beat never came, and the host took it for gone
+          install_spy
+          page.execute_script("window._states = 0; window._spy.on(window.MULTIPLEX.socketId, function (d) { if (d && d.type === 'state') window._states++; })")
+          wait_for_js('window._states >= 3')
+          expect(page.evaluate_script('window._states')).to be >= 3
+          page.execute_script('window.MULTIPLEX.heartbeat = null')
         end
 
         using_session(:guest_b) do

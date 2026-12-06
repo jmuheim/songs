@@ -1596,10 +1596,18 @@ window.addEventListener('load', function() {
     emit({ type: 'state', liveId: live.id, state: scrollerPosition });
   }
 
+  // Started when this tab comes to host or scroll, stopped when it no longer
+  // does, and left running in between: called on every host message
+  // (reconcileLive), it used to start over each time, and a guest who
+  // scrolled, beating no faster than the host, was started over before its
+  // beat ever came. Its position went out only as it moved, so a latecomer
+  // caught up only then, and the host took it for gone on a long verse.
   function restartHeartbeat() {
+    var needed = isHost || amScroller();
+    if (needed && heartbeat) return;
     clearInterval(heartbeat);
     heartbeat = null;
-    if (isHost || amScroller()) {
+    if (needed) {
       heartbeat = setInterval(function() {
         broadcastHost();  // no-op unless host
         broadcastState(); // no-op unless scroller
