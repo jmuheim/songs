@@ -1045,7 +1045,9 @@
      „Playlist starten" runs it: only then does a song's end offer „Nächstes
      Lied", and what comes after the list is the select's. Held sideways, the
      list and its controls stand side by side (night.css), hence the two
-     wrappers. The list is the script's to fill. -->
+     wrappers. The list is the script's to fill. „Kopieren" puts it in the
+     clipboard as text, a song to a line, to share it or to print it
+     (./word). -->
 <dialog id="playlist-modal" class="overlay-modal" aria-labelledby="playlist-title">
   <div class="modal-box">
     <h2 id="playlist-title" tabindex="-1" autofocus>Playlist</h2>
@@ -1071,6 +1073,7 @@
       <div class="modal-buttons">
         <button type="button" id="playlist-start"><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg> <span id="playlist-start-label">Playlist starten</span></button>
         <button type="button" id="playlist-shuffle"><svg class="icon" aria-hidden="true"><use href="#icon-arrows-shuffle"></use></svg> Zufällig ordnen</button>
+        <button type="button" id="playlist-copy"><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg> Kopieren</button>
         <button type="button" id="playlist-clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg> Playlist leeren</button>
       </div>
     </div>
@@ -1240,6 +1243,7 @@ window.addEventListener('load', function() {
   var wishModeLabel    = document.getElementById('wish-mode-label');
   var wishModeBox      = document.getElementById('wish-mode');
   var playlistClearBtn = document.getElementById('playlist-clear');
+  var playlistCopyBtn  = document.getElementById('playlist-copy');
   var playlistStartBtn = document.getElementById('playlist-start');
   var playlistStartLabel = document.getElementById('playlist-start-label');
   var playlistShuffleBtn = document.getElementById('playlist-shuffle');
@@ -2583,6 +2587,7 @@ window.addEventListener('load', function() {
     document.getElementById('playlist-session-info').hidden = !inSession;
     wishModeBox.checked = wishMode === 'all';
     playlistClearBtn.disabled = !playlist.length;
+    playlistCopyBtn.disabled = !playlist.length;
     // The playlist's dialog: started and ended by the host in a session (a
     // guest's own waits for afterwards), with somewhere to start from; what
     // comes after it, the room's or this device's own for afterwards
@@ -2832,7 +2837,7 @@ window.addEventListener('load', function() {
     if (ownsPlaylist()) broadcastWishes();
     renderWishes();
     renderPlaylist();
-    updateControls(); // „Playlist leeren"
+    updateControls(); // „Kopieren", „Playlist leeren"
     var row = slug && rowOf(slug);
     if (row) {
       var mark = row.querySelector('.playlist-place').textContent;
@@ -3039,6 +3044,21 @@ window.addEventListener('load', function() {
     places.forEach(function(at, k) { playlist[at] = songs[k]; });
     playlistChanged();
     playlistStatus.textContent = 'Zufällig geordnet';
+  });
+
+  // „Kopieren": the list as text, a song to a line and numbered, its name as
+  // the table of contents gives it, to paste into a message, or to ask for
+  // it in print (./word, see the songs-word-export skill). Said in the
+  // status line, seen and heard: a toast behind the dialog nobody hears.
+  // Without a secure context (./dev reached by IP) there is no clipboard.
+  playlistCopyBtn.addEventListener('click', function() {
+    var text = playlist.map(function(slug, i) { return (i + 1) + '. ' + songName(slug); }).join('\n');
+    var count = playlist.length + (playlist.length === 1 ? ' Lied' : ' Lieder');
+    function said(line) { playlistStatus.textContent = line; }
+    if (!navigator.clipboard) { said('Kopieren geht hier nicht'); return; }
+    navigator.clipboard.writeText(text).then(function() {
+      said(count + ' in die Zwischenablage kopiert');
+    }, function() { said('Kopieren hat nicht geklappt'); });
   });
 
   playlistClearBtn.addEventListener('click', function() {

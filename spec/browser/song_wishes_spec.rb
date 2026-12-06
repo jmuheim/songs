@@ -240,7 +240,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect_heart(title_heart(IMAGINE), pressed: true, count: 1)
   end
 
-  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ (shown to the keyboard) and a row dragged put it in order, ✕ takes a song off, „Zufällig ordnen“ shuffles it, a title is no link; „Playlist starten“ runs it, and the select says what comes after it' do
+  it 'lists the playlist in ⚙️ › „Playlist“: ↑ ↓ (shown to the keyboard) and a row dragged put it in order, ✕ takes a song off, „Zufällig ordnen“ shuffles it, „Kopieren“ copies it as text, a title is no link; „Playlist starten“ runs it, and the select says what comes after it' do
     visit FixtureBuilder::URL_PATH
     wait_for_reveal
     go_to_toc
@@ -258,6 +258,19 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
     expect(page).to have_css("#playlist-list li[data-song='#{RIPTIDE}'] .playlist-song span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true)
     expect(page).to have_css("#playlist-list li[data-song='#{RIPTIDE}'] .playlist-up span[lang='en']", text: 'Riptide - Vance Joy', exact_text: true, visible: :all)
     expect(page).to have_no_css("#playlist-list li[data-song='#{CONNELLS}'] [lang]", visible: :all)
+
+    # „Kopieren": the list as text, a song to a line, its name as the table
+    # of contents gives it, to share it or to print it (./word). The
+    # clipboard is the browser's; what is written to it is caught here.
+    page.execute_script(<<~JS)
+      navigator.clipboard.writeText = function (text) { window.copied = text; return Promise.resolve(); };
+    JS
+    click_button('Kopieren')
+    expect(page).to have_css('#playlist-status', text: '3 Lieder in die Zwischenablage kopiert', visible: :all)
+    expect(page.evaluate_script('window.copied')).to eq("1. Imagine - John Lennon\n2. 74-75 - The Connells\n3. Riptide - Vance Joy")
+    page.execute_script("navigator.clipboard.writeText = function () { return Promise.reject(new Error('denied')); }")
+    click_button('Kopieren')
+    expect(page).to have_css('#playlist-status', text: 'Kopieren hat nicht geklappt', visible: :all)
 
     # ↑ ↓ are the keyboard's and a screen reader's (a pointer drags the
     # row): out of sight, though in the page, until the keyboard's focus is
@@ -696,6 +709,7 @@ RSpec.describe 'Song wishes (❤️)', :js, type: :feature do
       expect_heart(toc_heart(RIPTIDE), pressed: false, count: nil, visible: :all)
       open_playlist_dialog
       expect(page).to have_button('Playlist leeren', disabled: true) # nothing left to empty
+      expect(page).to have_button('Kopieren', disabled: true) # nor to copy
       within('#playlist-modal') { click_button('Schliessen') }
     end
     using_session(:guest) do
