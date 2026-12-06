@@ -2421,7 +2421,7 @@ RSpec.describe 'index.html', :js, type: :feature do
         end
       end
 
-      it 'guest-scroll: the first volunteer leads the room, keeps to the song by keys, moves it on to the next song by 📖, and is thanked when it starts and when it ends' do
+      it 'guest-scroll: the first volunteer leads the room, keeps to the song by keys, moves it on to the next song by 📖, is thanked when it starts and when it ends, scrolls the next live scroll unasked, and gives the scrolling up to whoever volunteers next' do
         secret = nil
         using_session(:presenter) do
           load_presentation
@@ -2575,6 +2575,77 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_no_css('#multiplex-toast', text: 'Vielen Dank fürs Scrollen!')
           wait_for_js("Reveal.getIndices().h === 1")
           expect(slide_indices).to eq([1, 0])
+        end
+
+        # The guest keeps the scrolling until it gives it up: its footsteps
+        # say so, top right, and the host's next live scroll starts with it
+        # scrolling, nobody asked
+        using_session(:guest_a) do
+          expect(page).to have_button('Scrollen abgeben')
+          expect(page).to have_css('#multiplex-status', text: 'Du scrollst beim nächsten Lied')
+        end
+        using_session(:guest_b) { expect(page).to have_no_button('Scrollen abgeben') }
+        using_session(:presenter) do
+          open_live_scroll_dialog
+          expect(page).to have_css('#live-delegate-hint', text: 'Es scrollt wieder der Gast')
+          within('#multiplex-info-modal') { click_button('Schliessen') }
+          page.evaluate_script("Reveal.slide(3, 0)") # 74-75
+          wait_for_js("Reveal.getIndices().h === 3")
+          press_live('Live-Scrollen starten')
+          expect(page).not_to have_visible('#scroll-choice-modal')
+          expect(page).to have_css('#multiplex-status', text: 'Gast scrollt')
+        end
+        using_session(:guest_a) do
+          wait_for_js("Reveal.getIndices().h === 3")
+          expect(page).to have_css('#multiplex-status', text: 'Du scrollst für alle')
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Du scrollst wieder für alle')
+          expect(page).not_to have_visible('#guest-invite-modal')
+          find('body').send_keys(:down)
+          wait_for_js("Reveal.getIndices().v === 1")
+        end
+        using_session(:guest_b) do
+          expect(page).not_to have_visible('#guest-invite-modal')
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Es geht gleich los!')
+          wait_for_js("Reveal.getIndices().h === 3 && Reveal.getIndices().v === 1")
+          expect(slide_indices).to eq([3, 1])
+        end
+
+        # Given up mid-song, once it has said so: the room is asked who takes
+        # over, not the guest who gave it up, and whoever does goes on from
+        # where the room was, however far it browsed meanwhile
+        using_session(:guest_a) do
+          click_button('Scrollen abgeben')
+          within('#resign-modal') { click_button('Abgeben') }
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Danke fürs Scrollen!')
+          expect(page).to have_no_button('Scrollen abgeben')
+        end
+        using_session(:presenter) do
+          expect(page).to have_css('#multiplex-status', text: 'Warte auf Gast …')
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Der Gast gibt das Scrollen ab')
+        end
+        using_session(:guest_b) do
+          expect(page).to have_visible('#guest-invite-modal')
+          expect(page).to have_css('#guest-invite-text', text: 'Wer gescrollt hat, gibt ab.')
+        end
+        # Not the guest who gave it up, once it has heard of the new live
+        # scroll (who gave up rides with it)
+        using_session(:guest_a) do
+          heard = "(JSON.parse(localStorage.getItem('multiplex-session')).live || {}).leftBy"
+          wait_for_js("!!#{heard}")
+          expect(page.evaluate_script(heard)).not_to be_nil
+          expect(page).not_to have_visible('#guest-invite-modal')
+        end
+        using_session(:guest_b) do
+          page.evaluate_script("Reveal.slide(5, 0)")
+          within('#guest-invite-modal') { click_button('Ja, ich scrolle') }
+          wait_for_js("Reveal.getIndices().h === 3 && Reveal.getIndices().v === 1")
+          expect(slide_indices).to eq([3, 1])
+          expect(page).to have_css('#multiplex-status', text: 'Du scrollst für alle')
+          expect(page).to have_button('Scrollen abgeben')
+        end
+        using_session(:guest_a) do
+          expect(page).to have_css('#multiplex-status', text: 'Folgt')
+          expect(slide_indices).to eq([3, 1])
         end
       end
 
@@ -3076,6 +3147,24 @@ RSpec.describe 'index.html', :js, type: :feature do
           expect(page).to have_no_css('#live-toggle.live-active', visible: :all)
           wait_for_js("Reveal.getIndices().h === 1")
           expect(slide_indices).to eq([1, 0])
+
+          # It keeps the scrolling: the next live scroll starts with it,
+          # nobody asked. Silent again, it keeps it no more once the host has
+          # ended that one: the next one asks again. Unheard for three of the
+          # guest's own heartbeats, shortened here like the host's
+          page.execute_script('window.MULTIPLEX.delegateGone = 900')
+          page.evaluate_script("Reveal.slide(4, 0)")
+          wait_for_js("Reveal.getIndices().h === 4")
+          press_live('Live-Scrollen starten')
+          expect(page).not_to have_visible('#scroll-choice-modal')
+          expect(page).to have_css('#multiplex-status', text: 'Gast scrollt')
+          expect(page).to have_css('#multiplex-toast.visible', text: 'Keine Rückmeldung mehr vom scrollenden Gerät')
+          press_live('Live-Scrollen beenden')
+          expect(page).to have_no_css('#live-toggle.live-active', visible: :all)
+          page.evaluate_script("Reveal.slide(4, 0)")
+          wait_for_js("Reveal.getIndices().h === 4")
+          press_live('Live-Scrollen starten')
+          expect(page).to have_visible('#scroll-choice-modal')
         end
       end
 

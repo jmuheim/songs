@@ -159,19 +159,22 @@ RSpec.describe 'HTML golden files' do
     # ❤️ (a ⭐ once wishes.js has a playlist to show), ℹ️, „Nächstes Lied" and
     # „Zum Inhaltsverzeichnis"
     { '#go-to-toc' => %w[book], '#fullscreen-toggle' => %w[arrows-maximize arrows-minimize],
-      '#multiplex-status-button' => %w[campfire], '#open-settings' => %w[settings],
+      '#multiplex-status-button' => %w[campfire], '#open-settings' => %w[settings], '#scroll-resign' => %w[footsteps],
       '#live-toggle' => %w[rocket], '#show-qr' => %w[qrcode], '#session-join' => %w[ticket],
       '#host-login' => %w[key], '#session-leave' => %w[door-exit], '#session-end' => %w[flag],
       '#TOC button.song-wish' => %w[heart], 'section.level1 button.song-wish' => %w[heart],
       'section.level1 button.song-info' => %w[info-circle],
       'button.playlist-next' => %w[player-skip-forward], 'p.playlist-done' => %w[confetti],
       'button.playlist-toc' => %w[book],
-      # ⚙️'s menu, the playlist's, a field's way on, and who scrolls
+      # ⚙️'s menu, the playlist's, a field's way on, and who scrolls; the
+      # footsteps on whatever takes the scrolling or keeps it, so the one
+      # who scrolls knows them again in the corner
       '#open-playlist' => %w[playlist], '#open-chords' => %w[guitar-pick], '#open-colors' => %w[palette],
       '#open-fonts' => %w[typography], '#open-background' => %w[photo], '#playlist-clear' => %w[trash],
       '#playlist-start' => %w[player-play], '#playlist-shuffle' => %w[arrows-shuffle],
       '#host-confirm' => %w[arrow-right], '#join-confirm' => %w[arrow-right],
-      '#scroll-self' => %w[user], '#scroll-guest' => %w[users] }.each do |selector, icons|
+      '#scroll-self' => %w[user], '#scroll-guest' => %w[users],
+      '#guest-accept' => %w[footsteps], '#resign-keep' => %w[footsteps] }.each do |selector, icons|
       control = doc.at_css(selector)
       expect(control.css('svg.icon[aria-hidden="true"] > use').map { |use| use['href'] }).to eq(icons.map { |icon| "#icon-#{icon}" }), selector
     end

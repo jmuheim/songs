@@ -110,10 +110,11 @@ Each evening is a **session** („Singrunde" on screen) of its own. Whoever lead
 | Button | Position | Function |
 |--------|----------|----------|
 | 📖 | Top left | Jump to the table of contents (hidden while you follow someone else's live scrolling); on the table of contents, back to the top of its list |
+| 🛞 | Top right | Only for a guest who keeps the scrolling: „Scrollen abgeben" — give it up (asked first); the room is then asked who takes over |
 | 🔥 | Bottom left | Live scrolling: a badge shows your connection/role at a glance; tap for the details, the login, 🚀 and 🔗 |
 | ⚙️ | Bottom right | Settings („Einstellungen"), a menu — full screen, your playlist, chords, colours, fonts, background picture |
 
-They fade out while they aren't needed: tap anywhere to bring them back, and again to put them away.
+They stay up, but for while a song is live-scrolled: then they fade out, and a tap anywhere brings them back, another puts them away.
 
 In the 🔥 dialog:
 
@@ -128,6 +129,8 @@ In the 🔥 dialog:
 | 🏁 | Host only: „Singrunde beenden" — everyone leaves the session |
 
 Navigate to a song, then tap 🔥 › 🚀 and choose **„Ich selber möchte scrollen"** to scroll it yourself, or **„Ein Gast soll scrollen"** to let someone in the audience take over. In guest mode everyone in the session is asked whether they want to scroll; the first to accept leads, and the rest follow. Within a song, whoever scrolls moves up and down only — the arrow keys and swipes sideways do nothing, so a slip never takes the room to the next song — and has no overview (Esc/O) meanwhile. At the end of a song, they move on themselves: 📖 to the table of contents and a song there, or „Nächstes Lied" on the song's last slide. The room follows them everywhere, and they keep scrolling until the host ends it.
+
+A guest who volunteered keeps the scrolling until they give it up themselves: when the host starts live scrolling again, that guest scrolls right away, and nobody is asked. Footsteps top right (👣, „Scrollen abgeben"), the icon „Ja, ich scrolle" wore when they took it on, are theirs to give it up with; mid-song, everyone else is then asked who takes over, and whoever does goes on from where the room is. A guest whose device has gone quiet loses it once the host ends that live scroll.
 
 While live scrolling, followers are held on the scroller's slide — their own navigation is off. The host and the scroller repeat themselves every two seconds, so whoever opens the song book late, or comes back from a dead spot, catches up by itself. Tap 🔥 › 🚀 „Live-Scrollen beenden" to end it: everyone lands on the table of contents, is told they can navigate freely again, and a guest who scrolled is thanked.
 

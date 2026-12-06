@@ -4,6 +4,11 @@
 <div id="top-left-controls" class="controls-group">
   <a href="#/1" id="go-to-toc" class="ctrl"><svg class="icon" aria-hidden="true"><use href="#icon-book"></use></svg> <span class="visually-hidden">Inhaltsverzeichnis</span></a>
 </div>
+<!-- Only for the guest who keeps the scrolling, to give it up (the multiplex
+     script below) -->
+<div id="top-right-controls" class="controls-group">
+  <button id="scroll-resign" class="ctrl" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#icon-footsteps"></use></svg> <span class="visually-hidden">Scrollen abgeben</span></button>
+</div>
 <div id="multiplex-toast" role="status"></div>
 <div id="bottom-left-controls" class="controls-group controls-bottom">
   <button id="multiplex-status-button" class="ctrl" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-campfire"></use></svg> <span class="visually-hidden" id="multiplex-status">Singrunde starten</span></button>
@@ -1022,6 +1027,7 @@
     <div class="modal-buttons modal-buttons-stacked">
       <button id="live-toggle" aria-haspopup="dialog" aria-pressed="false" aria-describedby="live-toggle-hint" hidden><svg class="icon" aria-hidden="true"><use href="#icon-rocket"></use></svg> <span id="live-toggle-label">Live-Scrollen starten</span></button>
       <p id="live-toggle-hint" hidden>Live-Scrollen lässt sich nur auf einem Lied starten.</p>
+      <p id="live-delegate-hint" hidden>Es scrollt wieder der Gast, der zuletzt gescrollt hat, bis er abgibt.</p>
       <label class="settings-checkbox" id="wish-mode-label" hidden><input type="checkbox" role="switch" id="wish-mode"> Gäste dürfen Lieder wünschen</label>
       <button id="show-qr" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#icon-qrcode"></use></svg> QR-Code zeigen</button>
       <button id="session-join" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"></use></svg> Mit Code beitreten</button>
@@ -1126,10 +1132,23 @@
 <dialog id="guest-invite-modal" class="overlay-modal" aria-labelledby="guest-invite-title">
   <div class="modal-box">
     <h2 id="guest-invite-title" tabindex="-1" autofocus>Live-Scrollen übernehmen?</h2>
-    <p>«<span id="guest-invite-song"></span>» wird als nächstes gespielt. Möchtest du das Live-Scrollen übernehmen?</p>
+    <p id="guest-invite-text">«<span id="guest-invite-song"></span>» wird als nächstes gespielt. Möchtest du das Live-Scrollen übernehmen?</p>
     <div class="modal-buttons">
       <button type="button" id="guest-decline">Nein danke</button>
-      <button id="guest-accept">Ja, ich scrolle</button>
+      <button id="guest-accept"><svg class="icon" aria-hidden="true"><use href="#icon-footsteps"></use></svg> Ja, ich scrolle</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- The guest who keeps the scrolling gives it up: asked first, since the
+     room is then asked who takes over -->
+<dialog id="resign-modal" class="overlay-modal" aria-labelledby="resign-title">
+  <div class="modal-box">
+    <h2 id="resign-title" tabindex="-1" autofocus>Scrollen abgeben?</h2>
+    <p id="resign-info"></p>
+    <div class="modal-buttons">
+      <button type="button" id="resign-keep"><svg class="icon" aria-hidden="true"><use href="#icon-footsteps"></use></svg> Weiterscrollen</button>
+      <button type="button" id="resign-confirm">Abgeben</button>
     </div>
   </div>
 </dialog>
@@ -1225,6 +1244,11 @@ window.addEventListener('load', function() {
   var playlistStartLabel = document.getElementById('playlist-start-label');
   var playlistShuffleBtn = document.getElementById('playlist-shuffle');
   var playlistAfter    = document.getElementById('playlist-after');
+  var resignBtn        = document.getElementById('scroll-resign');
+  var resignModal      = document.getElementById('resign-modal');
+  var resignInfo       = document.getElementById('resign-info');
+  var delegateHint     = document.getElementById('live-delegate-hint');
+  var inviteText       = document.getElementById('guest-invite-text');
 
   // ---- Session, host and live scrolling ----
   // A session is one evening. Whoever has its secret is in it, on the relay
@@ -1241,7 +1265,12 @@ window.addEventListener('load', function() {
   // who volunteered — moves the deck, down a song by its keys and swipes, on
   // to the next one by 📖 and the table of contents, and everyone else
   // follows and cannot navigate. This tab scrolls when
-  // live.scrollerId === senderId.
+  // live.scrollerId === senderId. A guest who volunteered keeps the
+  // scrolling (`delegate`) from one live scroll to the next until it gives it
+  // up itself (its button top right): the host's next live scroll starts with
+  // it scrolling, and nobody is asked. Given up mid-song, the room is asked
+  // who takes over, from where it is. See
+  // decisions/2026-12-06-a-guest-keeps-the-scrolling-until-it-gives-it-up.md.
   var SESSION_TTL_MS = 12 * 60 * 60 * 1000; // a session nothing was heard of for this long is a past evening
   var secret = null;          // the session this device is in, or null
   var socketId = null;        // sha256(secret): the session's relay channel
@@ -1252,7 +1281,9 @@ window.addEventListener('load', function() {
   var authed = false;         // the password was entered on this device
   var hostClaim = 0;          // this tab's claim while it hosts
   var heardClaim = 0;         // the highest host claim heard in this session
-  var live = null;            // { id, song, songTitle, mode, scrollerId } while live scrolling, song being the one it started on
+  var live = null;            // { id, song, songTitle, mode, scrollerId, leftBy, at } while live scrolling, song being the one it started on
+  var delegate = null;        // the guest who keeps the scrolling, as the host names it
+  var resigned = false;       // this tab gave the scrolling up, and the host hasn't heard yet
   var scrollerPosition = null; // where this tab scrolls the room to, kept for a reload
   // The Gastgeber whose songs this evening has, as the host ticked them: all of
   // them until the host says otherwise (and, for a guest, until it has heard)
@@ -1311,6 +1342,8 @@ window.addEventListener('load', function() {
   if (!ownRun || !(Date.now() - ownRun.at < SESSION_TTL_MS) || !Array.isArray(ownRun.passed)) ownRun = null;
 
   function amScroller() { return !!live && live.scrollerId === senderId; }
+  // This tab is the guest who keeps the scrolling, as far as it knows
+  function keepsScrolling() { return !!secret && !isHost && delegate === senderId && !resigned; }
 
   // A session's secret is its code: 8 characters of Crockford's base32 (the
   // digits, and the letters but I, L, O and U, which pass for 1, 1, 0 and V),
@@ -1496,6 +1529,8 @@ window.addEventListener('load', function() {
       try {
         if (scrollerPosition) {
           if (!sameState(scrollerPosition, Reveal.getState())) Reveal.setState(scrollerPosition);
+        } else if (live.at) { // taken over from a guest who gave it up: where the room was
+          if (!sameState(live.at, Reveal.getState())) Reveal.setState(live.at);
         } else if (Reveal.getIndices().h !== live.song) {
           Reveal.slide(live.song, 0);
         }
@@ -1556,9 +1591,10 @@ window.addEventListener('load', function() {
   });
 
   // ---- Broadcasting (everything rides on the one relayed event) ----
-  // Five types: `host` (the host's heartbeat), `state` (the scroller's
-  // position), `volunteer` (a guest's „Ja"), `wish` (a device's wishes, see
-  // below) and `end` (the session is over).
+  // Six types: `host` (the host's heartbeat), `state` (the scroller's
+  // position), `volunteer` (a guest's „Ja"), `resign` (the guest who keeps
+  // the scrolling gives it up), `wish` (a device's wishes, see below) and
+  // `end` (the session is over).
   function message(payload) {
     payload.secret = secret;
     payload.socketId = socketId;
@@ -1574,7 +1610,8 @@ window.addEventListener('load', function() {
 
   // Who hosts (by claim), who is present, the Sprache and Genre the lists show,
   // whose hearts make the playlist, whether it runs, what comes after it and
-  // what was played, and what is live-scrolled, if anything, on every beat
+  // what was played, which guest keeps the scrolling, and what is
+  // live-scrolled, if anything, on every beat
   // for as long as this tab hosts. A host that was offline while it was
   // taken over learns of it within one beat, and the end of a live scroll is
   // repeated with the rest, so one lost packet strands nobody. `fresh` marks a
@@ -1584,8 +1621,9 @@ window.addEventListener('load', function() {
   function broadcastHost(fresh) {
     if (!isHost) return;
     emit({ type: 'host', claim: hostClaim, fresh: !!fresh, present: present, filter: filter,
-           wishMode: wishMode, run: sessionRun, after: sessionAfter, played: played, live: live && {
-      id: live.id, song: live.song, songTitle: live.songTitle, mode: live.mode, scrollerId: live.scrollerId
+           wishMode: wishMode, run: sessionRun, after: sessionAfter, played: played, delegate: delegate, live: live && {
+      id: live.id, song: live.song, songTitle: live.songTitle, mode: live.mode, scrollerId: live.scrollerId,
+      leftBy: live.leftBy || null, at: live.at || null
     }});
   }
 
@@ -1623,6 +1661,7 @@ window.addEventListener('load', function() {
     if (data.type === 'host') onHostMessage(data);
     else if (data.type === 'state') onStateMessage(data);
     else if (data.type === 'volunteer') onVolunteerMessage(data);
+    else if (data.type === 'resign') onResignMessage(data);
     else if (data.type === 'wish') onWishMessage(data);
     else if (data.type === 'end') onEndMessage(data);
     trialHeard(); // a typed code: the session is there
@@ -1657,6 +1696,19 @@ window.addEventListener('load', function() {
       updateControls();
       if (sameHost && !before && listPlayed()) showToast(LIST_PLAYED_TOAST);
     }
+    // Which guest keeps the scrolling. One that gave it up says so again
+    // for as long as the host still names it: the word may have been lost
+    var heardDelegate = data.delegate || null;
+    if (heardDelegate !== delegate) {
+      delegate = heardDelegate;
+      persistSession();
+      updateControls();
+      updateStatus();
+    }
+    if (resigned) {
+      if (heardDelegate === senderId || (data.live && data.live.scrollerId === senderId)) emit({ type: 'resign' });
+      else resigned = false;
+    }
     var heardPresent = data.present || allHosts();
     var heardFilter = filterOf(data.filter);
     if (heardPresent.join(',') !== present.join(',') ||
@@ -1681,13 +1733,17 @@ window.addEventListener('load', function() {
     var wasInvited = invitedFor === s.id;
     var hadVolunteered = volunteeredFor === s.id;
     if (!live || live.id !== s.id) scrollerPosition = null; // another live scroll: none of this tab's yet
-    live = { id: s.id, song: s.song, songTitle: s.songTitle, mode: s.mode, scrollerId: s.scrollerId };
+    live = { id: s.id, song: s.song, songTitle: s.songTitle, mode: s.mode, scrollerId: s.scrollerId,
+             leftBy: s.leftBy || null, at: s.at || null };
     if (s.mode === 'guest' && !s.scrollerId) {
-      // Awaiting a volunteer: offer it once per live scroll.
-      if (invitedFor !== s.id) {
+      // Awaiting a volunteer: offer it once per live scroll, to everyone but
+      // the guest who just gave the scrolling up (leftBy)
+      if (invitedFor !== s.id && s.leftBy !== senderId) {
         invitedFor = s.id;
         inviteSong.textContent = s.songTitle;
         sameLanguage(inviteSong, songHeadingAt(s.song));
+        if (s.leftBy) inviteText.replaceChildren('Wer gescrollt hat, gibt ab. Möchtest du das Live-Scrollen von «', inviteSong, '» übernehmen?');
+        else inviteText.replaceChildren('«', inviteSong, '» wird als nächstes gespielt. Möchtest du das Live-Scrollen übernehmen?');
         if (!inviteModal.open) inviteModal.showModal();
       }
     } else {
@@ -1707,14 +1763,17 @@ window.addEventListener('load', function() {
         }
       }
     }
-    // Self-scroll: the host drives, so there is nothing to volunteer for —
-    // tell the room which song is coming, but only those here as it starts
-    // (`fresh`): a latecomer that catches up on a heartbeat just follows.
-    if (fresh && s.mode === 'self' && !amScroller() && announcedFor !== s.id) {
+    // A live scroll that starts with its scroller named, the host itself or
+    // the guest who keeps the scrolling: there is nothing to volunteer for —
+    // tell the room which song is coming, and that guest that it scrolls
+    // again, but only those here as it starts (`fresh`): a latecomer that
+    // catches up on a heartbeat just follows.
+    if (fresh && s.scrollerId && announcedFor !== s.id) {
       announcedFor = s.id;
       // Half a second late: the room is taken to the song right after this,
       // and the focus moving to its heading cut off what VoiceOver was saying
-      showToast(['Es geht gleich los!', ['Das nächste Lied ist «', titleIn(s.songTitle, songHeadingAt(s.song)), '».']], 500);
+      showToast([amScroller() ? 'Du scrollst wieder für alle' : 'Es geht gleich los!',
+                 ['Das nächste Lied ist «', titleIn(s.songTitle, songHeadingAt(s.song)), '».']], 500);
     }
     persistSession();
     applyNavMode();
@@ -1776,6 +1835,7 @@ window.addEventListener('load', function() {
     if (!isHost || !live || live.mode !== 'guest' || live.scrollerId) return;
     if (data.liveId !== live.id) return;
     live.scrollerId = data.from;
+    delegate = data.from; // and keeps the scrolling until it gives it up
     scrollerSilent = false; // fresh delegate: the silence clock restarts clean
     persistSession();
     broadcastHost();
@@ -1784,6 +1844,35 @@ window.addEventListener('load', function() {
     updateStatus();
     restartHeartbeat();
     showToast(['Jemand hat sich bereit erklärt, es geht gleich los']);
+  }
+
+  // The guest who keeps the scrolling gives it up (its button top right). It
+  // keeps it no more, and while a song is live-scrolled the room is asked
+  // who takes over, from where the room is: a live scroll of its own, so
+  // that everyone is asked anew, but the guest who gave it up (leftBy).
+  // Meanwhile the room may browse, as while a guest is sought anyway.
+  function onResignMessage(data) {
+    if (!isHost) return;
+    var scrolling = !!live && live.scrollerId === data.from;
+    if (data.from !== delegate && !scrolling) return;
+    delegate = null;
+    if (scrolling) {
+      var at = scrollerState() || stateToSend();
+      live = { id: newId(), song: at.indexh, songTitle: songTitleAt(at.indexh), mode: 'guest',
+               scrollerId: null, leftBy: data.from, at: at };
+      scrollerSilent = false;
+      persistSession();
+      broadcastHost(true);
+      applyNavMode();
+      showToast(['Der Gast gibt das Scrollen ab – die anderen werden gefragt, wer übernimmt']);
+    } else {
+      persistSession();
+      broadcastHost();
+      showToast(['Der Gast gibt das Scrollen ab']);
+    }
+    updateControls();
+    updateStatus();
+    restartHeartbeat();
   }
 
   // Only the session's current host ends it, not one that was taken over.
@@ -1820,6 +1909,7 @@ window.addEventListener('load', function() {
       if (live.scrollerId) return isHost ? 'Gast scrollt' : 'Folgt';
       if (isHost) return 'Warte auf Gast …';
     }
+    if (keepsScrolling()) return 'Du scrollst beim nächsten Lied';
     return isHost ? 'Du bist Gastgeber' : 'Kein Live-Scrollen aktiv';
   }
   function dialogStatusText() { return secret ? statusText() : 'Keine Singrunde'; }
@@ -1917,7 +2007,7 @@ window.addEventListener('load', function() {
           secret: secret, seenAt: seenAt, heardClaim: heardClaim,
           hostClaim: isHost ? hostClaim : 0, present: present, filter: filter, live: live, scrolling: amScroller(),
           position: amScroller() ? scrollerPosition : null, wishes: myWishes, wishMode: wishMode, played: played,
-          run: sessionRun, after: sessionAfter
+          run: sessionRun, after: sessionAfter, delegate: delegate
         }));
       } else {
         localStorage.removeItem('multiplex-session');
@@ -2331,6 +2421,7 @@ window.addEventListener('load', function() {
     hostClaim = Math.max(Date.now(), heardClaim + 1, hostClaim + 1);
     heardClaim = hostClaim;
     isHost = true;
+    if (opened || delegate === senderId) delegate = null; // a host is no guest who scrolls
     scrollerSilent = false;
     touch();
     broadcastHost();
@@ -2371,11 +2462,13 @@ window.addEventListener('load', function() {
 
   function startLive(mode) {
     var song = Reveal.getIndices().h;
+    // The guest who keeps the scrolling scrolls again, nobody asked
     live = {
       id: newId(), song: song, songTitle: songTitleAt(song),
-      mode: mode, scrollerId: mode === 'self' ? senderId : null
+      mode: mode, scrollerId: mode === 'self' ? senderId : delegate
     };
     scrollerSilent = false;
+    if (live.scrollerId && mode === 'guest') showToast(['Der Gast scrollt wieder für alle']);
     persistSession();
     // The live scroll first, then where the host scrolls it from (applyNavMode
     // sends that in 'self' mode): a state for a live scroll it hasn't heard of
@@ -2390,6 +2483,12 @@ window.addEventListener('load', function() {
   // Said once now, and again on every heartbeat that follows (live: null).
   function endLive() {
     if (!isHost || !live) return;
+    // A guest whose device went quiet keeps the scrolling no more: the next
+    // live scroll asks the room again. Unheard for three of its own
+    // heartbeats, not the host's: cfg.heartbeat shortens the host's alone
+    // (the specs), and a guest that kept on beating every two seconds was
+    // taken for gone (cfg.delegateGone lets the specs shorten this too)
+    if (live.scrollerId === delegate && Date.now() - lastLiveAt > (cfg.delegateGone || 3 * HEARTBEAT_MS)) delegate = null;
     forgetLive();
     persistSession();
     broadcastHost();
@@ -2422,6 +2521,8 @@ window.addEventListener('load', function() {
     sessionAfter = 'stop';
     passed = [];
     hostFrom = null;
+    delegate = null;
+    resigned = false;
     forgetWishes(); // they were this evening's
     persistSession();
     applyTocFilter();
@@ -2469,6 +2570,8 @@ window.addEventListener('load', function() {
     // of contents included, on the way to the next song.
     liveBtn.disabled = !active && !onSong();
     liveHint.hidden = !isHost || active || onSong();
+    delegateHint.hidden = !isHost || active || !delegate;
+    resignBtn.hidden = !keepsScrolling();
     showQrBtn.hidden = !inSession;
     hostLoginBtn.hidden = isHost;
     hostLoginLabel.textContent = inSession ? 'Gastgeber übernehmen' : 'Als Gastgeber anmelden';
@@ -2602,6 +2705,7 @@ window.addEventListener('load', function() {
     multiplexModal.close();
     if (!isHost) return;
     if (live) { endLive(); return; }
+    if (delegate) { startLive('guest'); return; } // it scrolls again: nobody to choose
     choiceSong.textContent = songTitleAt(Reveal.getIndices().h);
     sameLanguage(choiceSong, songHeadingAt(Reveal.getIndices().h));
     choiceModal.showModal();
@@ -2949,7 +3053,26 @@ window.addEventListener('load', function() {
 
   sessionLeaveBtn.addEventListener('click', function() {
     multiplexModal.close();
+    if (keepsScrolling() || amScroller()) emit({ type: 'resign' }); // the room is asked who takes over
     leaveSession(['Du hast die Singrunde verlassen'], false);
+  });
+
+  // The guest who keeps the scrolling gives it up, by its button top right,
+  // once it has said so in a dialog: the room is asked who takes over
+  resignBtn.addEventListener('click', function() {
+    resignInfo.textContent = amScroller()
+      ? 'Du scrollst für alle. Gibst du ab, werden die anderen gefragt, wer übernimmt.'
+      : 'Beim nächsten Lied scrollst du wieder für alle. Gibst du ab, wird beim nächsten Mal von Neuem gefragt.';
+    resignModal.showModal();
+  });
+  document.getElementById('resign-keep').addEventListener('click', function() { resignModal.close(); });
+  document.getElementById('resign-confirm').addEventListener('click', function() {
+    resignModal.close();
+    resigned = true;
+    emit({ type: 'resign' });
+    updateControls();
+    updateStatus();
+    showToast(['Danke fürs Scrollen!']);
   });
 
   document.getElementById('scroll-self').addEventListener('click', function() { choiceModal.close(); startLive('self'); });
@@ -3013,6 +3136,7 @@ window.addEventListener('load', function() {
     played = stored.played || [];
     sessionRun = !!stored.run;
     sessionAfter = afterOf(stored.after);
+    delegate = stored.delegate || null;
     if (stored.hostClaim) {
       isHost = true;
       hostClaim = stored.hostClaim;
@@ -3112,7 +3236,7 @@ window.addEventListener('load', function() {
   // showModal() makes the page behind inert and Esc closes natively. What is
   // left: Reveal listens for keys on the document, where they still arrive from
   // inside the dialog, and a click on the backdrop lands on the dialog itself.
-  [hostModal, joinModal, qrModal, choiceModal, inviteModal, multiplexModal, playlistModal].forEach(function(dialog) {
+  [hostModal, joinModal, qrModal, choiceModal, inviteModal, multiplexModal, playlistModal, resignModal].forEach(function(dialog) {
     dialog.addEventListener('keydown', function(e) { e.stopPropagation(); });
     dialog.addEventListener('keypress', function(e) { e.stopPropagation(); });
     dialog.addEventListener('click', function(e) { if (e.target === dialog) dialog.close(); });

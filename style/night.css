@@ -188,10 +188,12 @@ body {
 
 /* Filled, the icon cut out of it, where it stands for what is on: 📖 on the
    table of contents (where a press takes its list back to the top), 🔥 in a
-   session (body-controls.html), and 🔥 and ⚙️ while their dialogs are open
+   session (body-controls.html), the footsteps always (shown only to the
+   guest who keeps the scrolling), and 🔥 and ⚙️ while their dialogs are open
    (every screen of ⚙️'s menu among them) */
 #go-to-toc[aria-current="page"],
 #multiplex-status-button.multiplex-in-session,
+#scroll-resign,
 body:has(#multiplex-info-modal[open]) #multiplex-status-button,
 body:has(#settings-modal[open], #playlist-modal[open], dialog.settings-screen[open]) #open-settings {
   background: var(--r-link-color);
@@ -216,6 +218,7 @@ body:has(#settings-modal[open], #playlist-modal[open], dialog.settings-screen[op
    keyboard's focus is a ring off it. */
 :is(#go-to-toc[aria-current="page"],
     #multiplex-status-button.multiplex-in-session,
+    #scroll-resign,
     body:has(#multiplex-info-modal[open]) #multiplex-status-button,
     body:has(#settings-modal[open], #playlist-modal[open], dialog.settings-screen[open]) #open-settings):focus-visible {
   outline: 2px solid var(--r-link-color);
@@ -243,7 +246,14 @@ body:has(#settings-modal[open], #playlist-modal[open], dialog.settings-screen[op
 .ctrl:focus-visible:not(.tooltip-dismissed) > .visually-hidden,
 body.controls-intro .ctrl > .visually-hidden {
   top: 100%;
-  width: auto;
+  /* No wider than half the screen, beside the other of its row: a longer
+     one wraps (on a phone held upright, „Scrollen abgeben" overlapped
+     „Inhaltsverzeichnis"), but never within a word */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(50vw - 1.5rem);
+  min-width: min-content;
+  white-space: normal;
   height: auto;
   overflow: visible;
   clip-path: none;
@@ -1221,6 +1231,7 @@ dialog.overlay-modal::backdrop {
 #gastgeber-info,
 #qr-info,
 #live-toggle-hint,
+#live-delegate-hint,
 #multiplex-info-join,
 #multiplex-info-legend,
 #playlist-info,
@@ -1415,11 +1426,6 @@ dialog.overlay-modal::backdrop {
     flex: 1;
     min-width: 0;
   }
-}
-
-/* Three buttons: a row where they fit, two where they don't */
-#playlist-modal .modal-buttons {
-  flex-wrap: wrap;
 }
 
 /* On a phone held upright the buttons leave a title little room, and there
@@ -1857,8 +1863,11 @@ dialog.overlay-modal::backdrop {
   80%       { transform: translateX(8px); }
 }
 
+/* A row where they fit, two where they don't: the playlist's three, or
+   „Weiterscrollen" with its footsteps beside „Abgeben" on a phone */
 .modal-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5em;
   justify-content: center;
 }
@@ -1973,7 +1982,8 @@ dialog.song-info-modal .modal-box {
     grid-auto-flow: row dense;
   }
 
-  #live-toggle-hint {
+  #live-toggle-hint,
+  #live-delegate-hint {
     grid-column: 1 / -1;
   }
 
@@ -2009,12 +2019,13 @@ dialog.song-info-modal .modal-box {
 .modal-box button:hover,
 #playlist-clear,
 #guest-decline,
-#background-remove {
+#background-remove,
+#resign-confirm {
   background: transparent;
   color: var(--r-background-color);
 }
 
-:is(#playlist-clear, #guest-decline, #background-remove):hover {
+:is(#playlist-clear, #guest-decline, #background-remove, #resign-confirm):hover {
   background: var(--r-background-color);
   color: var(--r-link-color);
 }
